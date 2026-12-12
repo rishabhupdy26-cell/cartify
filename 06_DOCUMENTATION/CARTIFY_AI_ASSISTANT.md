@@ -38,4 +38,5 @@ python manage.py runserver
 
 - Google confirmed access to `models/gemini-3.5-flash-lite`. A direct general-knowledge request returned Tokyo.
 - Real Django-to-Gemini requests passed for a general question about Mars, a Hinglish follow-up about Phobos and Deimos, a misspelled budget search that returned Cartify’s ₹4,999 headphones, and a signed-in order question whose status was rendered privately from the test database.
+- A live vision request interpreted a synthetic headphone illustration and returned an actual product card from Cartify. The public Render service also passed the general, Hinglish follow-up, and catalog tests.
 - All 98 Django tests passed, including mocked coverage for provider failures, product image processing, Markdown safety, moderated reviews, authenticated order access, and confirmation before cart changes.
