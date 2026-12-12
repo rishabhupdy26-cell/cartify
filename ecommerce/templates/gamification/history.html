@@ -1,0 +1,53 @@
+﻿{% extends 'base.html' %}
+{% load static i18n %}
+{% load humanize %}
+{% block title %}{% trans "Points History" %} - Cartify{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/gamification.css' %}">{% endblock %}
+{% block content %}
+<div class="container page gam-dashboard">
+  <div class="gam-header" data-aos="fade-up">
+    <div class="gam-header-left">
+      <h1 class="gam-page-title"><i class="fa-solid fa-clock-rotate-left"></i> {% trans "Points History" %}</h1>
+      <p class="gam-subtitle">{% trans "Track every point you've earned and spent" %}</p>
+    </div>
+    <div class="gam-header-actions">
+      <div class="gam-points-badge"><i class="fa-solid fa-coins"></i> {{ profile.available_points|intcomma }} pts</div>
+      <a href="{% url 'gamification_dashboard' %}" class="btn btn-outline btn-sm"><i class="fa-solid fa-arrow-left me-1"></i>{% trans "Dashboard" %}</a>
+    </div>
+  </div>
+
+  <div class="gam-filter-bar" data-aos="fade-up" data-aos-delay="100">
+    <a href="?filter=all" class="gam-filter-btn {% if filter_type == 'all' %}active{% endif %}">{% trans "All" %}</a>
+    <a href="?filter=earned" class="gam-filter-btn {% if filter_type == 'earned' %}active{% endif %}">{% trans "Earned" %}</a>
+    <a href="?filter=spent" class="gam-filter-btn {% if filter_type == 'spent' %}active{% endif %}">{% trans "Spent" %}</a>
+  </div>
+
+  <div class="gam-section" data-aos="fade-up" data-aos-delay="200">
+    <div class="gam-history-list">
+      {% for txn in transactions %}
+      <div class="gam-history-item">
+        <div class="gam-history-icon {% if txn.points > 0 %}earned{% else %}spent{% endif %}">
+          {% if txn.points > 0 %}<i class="fa-solid fa-arrow-up"></i>{% else %}<i class="fa-solid fa-arrow-down"></i>{% endif %}
+        </div>
+        <div class="gam-history-info">
+          <div class="gam-history-desc">{{ txn.description }}</div>
+          <div class="gam-history-meta">{{ txn.get_category_display }} Â· {{ txn.created_at|date:"M d, Y H:i" }}</div>
+        </div>
+        <div class="gam-history-points {% if txn.points > 0 %}earned{% else %}spent{% endif %}">
+          {% if txn.points > 0 %}+{% endif %}{{ txn.points }}
+        </div>
+        <div class="gam-history-balance">{% trans "Bal:" %} {{ txn.balance_after|intcomma }}</div>
+      </div>
+      {% empty %}
+      <div class="gam-empty" style="padding:3rem;text-align:center;">
+        <div style="font-size:3rem;margin-bottom:1rem;">ðŸ“‹</div>
+        <p>{% trans "No transactions found" %}</p>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}<script src="{% static 'js/gamification.js' %}"></script>{% endblock %}
+
+

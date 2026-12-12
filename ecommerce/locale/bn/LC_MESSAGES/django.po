@@ -1,0 +1,198 @@
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Cartify 1.0\n"
+"Language: bn\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Loading"
+msgstr "লোড হচ্ছে"
+
+msgid "Home"
+msgstr "হোম"
+
+msgid "Products"
+msgstr "পণ্যসমূহ"
+
+msgid "Flash Sales"
+msgstr "ফ্ল্যাশ সেল"
+
+msgid "Offers"
+msgstr "অফার"
+
+msgid "Compare"
+msgstr "তুলনা"
+
+msgid "Spin & Win"
+msgstr "স্পিন ও জিতুন"
+
+msgid "Rewards"
+msgstr "পুরস্কার"
+
+msgid "Orders"
+msgstr "অর্ডার"
+
+msgid "My Coupons"
+msgstr "আমার কুপন"
+
+msgid "Change language"
+msgstr "ভাষা পরিবর্তন"
+
+msgid "Choose Language"
+msgstr "ভাষা নির্বাচন"
+
+msgid "Language"
+msgstr "ভাষা"
+
+msgid "Toggle theme"
+msgstr "থিম পরিবর্তন"
+
+msgid "Search products..."
+msgstr "পণ্য খুঁজুন..."
+
+msgid "Scan"
+msgstr "স্ক্যান"
+
+msgid "Scan products"
+msgstr "পণ্য স্ক্যান"
+
+msgid "View Cart"
+msgstr "কার্ট দেখুন"
+
+msgid "items in your cart"
+msgstr "কার্টে আইটেম"
+
+msgid "Wishlist"
+msgstr "উইশলিস্ট"
+
+msgid "items saved"
+msgstr "সংরক্ষিত আইটেম"
+
+msgid "Login"
+msgstr "লগইন"
+
+msgid "Register"
+msgstr "নিবন্ধন"
+
+msgid "My Profile"
+msgstr "আমার প্রোফাইল"
+
+msgid "My Orders"
+msgstr "আমার অর্ডার"
+
+msgid "Logout"
+msgstr "লগআউট"
+
+msgid "Quick View"
+msgstr "দ্রুত দেখুন"
+
+msgid "Shop"
+msgstr "দোকান"
+
+msgid "Browse"
+msgstr "ব্রাউজ"
+
+msgid "Quick Links"
+msgstr "দ্রুত লিঙ্ক"
+
+msgid "New Arrivals"
+msgstr "নতুন আগমন"
+
+msgid "Featured"
+msgstr "বৈশিষ্ট্যযুক্ত"
+
+msgid "Cart"
+msgstr "কার্ট"
+
+msgid "Account"
+msgstr "অ্যাকাউন্ট"
+
+msgid "Profile"
+msgstr "প্রোফাইল"
+
+msgid "Company"
+msgstr "কোম্পানি"
+
+msgid "About Us"
+msgstr "আমাদের সম্পর্কে"
+
+msgid "Careers"
+msgstr "ক্যারিয়ার"
+
+msgid "Press Kit"
+msgstr "প্রেস কিট"
+
+msgid "Admin Panel"
+msgstr "অ্যাডমিন প্যানেল"
+
+msgid "Privacy Policy"
+msgstr "গোপনীয়তা নীতি"
+
+msgid "Terms of Service"
+msgstr "সেবার শর্তাবলী"
+
+msgid "Support"
+msgstr "সহায়তা"
+
+msgid "Help Center"
+msgstr "সহায়তা কেন্দ্র"
+
+msgid "Returns & Exchanges"
+msgstr "রিটার্ন ও এক্সচেঞ্জ"
+
+msgid "Shipping Info"
+msgstr "শিপিং তথ্য"
+
+msgid "Contact Us"
+msgstr "যোগাযোগ করুন"
+
+msgid "Size Guide"
+msgstr "সাইজ গাইড"
+
+msgid "Continue Shopping"
+msgstr "কেনাকাটা চালিয়ে যান"
+
+msgid "Start Shopping"
+msgstr "কেনাকাটা শুরু করুন"
+
+msgid "Browse Products"
+msgstr "পণ্য ব্রাউজ করুন"
+
+msgid "Track Order"
+msgstr "অর্ডার ট্র্যাক"
+
+msgid "Order Details"
+msgstr "অর্ডার বিবরণ"
+
+msgid "Estimated Delivery"
+msgstr "আনুমানিক ডেলিভারি"
+
+msgid "Distance Remaining"
+msgstr "বাকি দূরত্ব"
+
+msgid "Current Speed"
+msgstr "বর্তমান গতি"
+
+msgid "Delivery Progress"
+msgstr "ডেলিভারি অগ্রগতি"
+
+msgid "Delivery Partner"
+msgstr "ডেলিভারি পার্টনার"
+
+msgid "Phone"
+msgstr "ফোন"
+
+msgid "Vehicle"
+msgstr "যানবাহন"
+
+msgid "Call Partner"
+msgstr "পার্টনারকে কল করুন"
+
+msgid "Delivery partner will be assigned soon."
+msgstr "ডেলিভারি পার্টনার শীঘ্রই নির্ধারিত হবে।"
+
+msgid "Order Timeline"
+msgstr "অর্ডার টাইমলাইন"

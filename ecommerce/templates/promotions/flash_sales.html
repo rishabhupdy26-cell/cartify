@@ -1,0 +1,56 @@
+{% extends 'base.html' %}
+{% load static i18n %}
+{% block title %}{% trans "Electronics Flash Sales" %} - Cartify{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/flash_sales.css' %}">{% endblock %}
+{% block content %}
+<div class="container page fs-page" id="fsPage" data-server-now="{{ now|date:'c' }}"
+     data-status-url="{% url 'flash_sales_status_api' %}?electronics=1">
+  <nav class="bb-breadcrumb" aria-label="{% trans 'Breadcrumb' %}">
+    <a href="{% url 'home' %}">{% trans "Home" %}</a>
+    <span class="sep" aria-hidden="true"><i class="fa-solid fa-chevron-right"></i></span>
+    <span aria-current="page">{% trans "Flash Sales" %}</span>
+  </nav>
+  {% include 'promotions/flash/hero.html' %}
+  {% include 'promotions/flash/filters.html' %}
+  <section class="fs-section" id="electronics-deals" aria-labelledby="deals-heading">
+    <header class="fs-heading">
+      <div>
+        <span class="fs-eyebrow">{% trans "Limited Time Only" %}</span>
+        <h2 id="deals-heading"><i class="fa-solid fa-bolt" aria-hidden="true"></i> {% trans "Active Electronics Flash Sales" %}</h2>
+      </div>
+      <a class="fs-text-link" href="{% url 'product_list' %}?category=electronics">{% trans "View All Electronics Deals" %} <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+    </header>
+    {% if load_error %}
+      <div class="fs-state" role="alert">
+        <i class="fa-solid fa-triangle-exclamation fs-state-icon" aria-hidden="true"></i>
+        <h3>{% trans "We couldn't load the flash sales" %}</h3>
+        <a class="fs-button fs-primary" href="{% url 'flash_sales' %}">{% trans "Retry" %}</a>
+      </div>
+    {% elif sales %}
+      <p id="fsResults" class="fs-muted" role="status">{{ live_count }} {% trans "deals" %}</p>
+      <div class="fs-grid" id="fsGrid">
+        {% for sale in sales %}{% include 'promotions/flash/card.html' %}{% endfor %}
+      </div>
+      <div class="fs-state" id="fsFilteredEmpty" hidden>
+        <h3>{% trans "No deals match these filters" %}</h3>
+        <button class="fs-button fs-outline" type="button" data-fs-reset>{% trans "Clear filters" %}</button>
+      </div>
+    {% else %}
+      {% include 'promotions/flash/empty.html' %}
+    {% endif %}
+    <p id="fsStatus" class="fs-muted fs-sync" role="status"></p>
+    <a id="fsRefresh" class="fs-text-link" href="{% url 'flash_sales' %}" hidden>{% trans "Refresh deals" %}</a>
+  </section>
+  {% include 'promotions/flash/upcoming.html' %}
+  {% include 'promotions/flash/notifications.html' %}
+  {% include 'promotions/flash/benefits.html' %}
+  <dialog id="fsPreview" class="fs-preview" aria-labelledby="fsPreviewName">
+    <form method="dialog"><button type="submit" class="fs-button fs-outline" aria-label="{% trans 'Close preview' %}"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></form>
+    <img alt="" id="fsPreviewImage" decoding="async" hidden>
+    <h2 id="fsPreviewName"></h2>
+    <p id="fsPreviewPrice"></p>
+    <a class="fs-button fs-primary" id="fsPreviewLink">{% trans "View Product" %}</a>
+  </dialog>
+</div>
+{% endblock %}
+{% block extra_js %}<script defer src="{% static 'js/flash_sales.js' %}"></script>{% endblock %}

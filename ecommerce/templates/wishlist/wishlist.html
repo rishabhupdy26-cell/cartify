@@ -1,0 +1,76 @@
+{% extends 'base.html' %}
+{% load i18n %}
+{% block title %}{% trans "My Wishlist" %} - Cartify{% endblock %}
+{% block content %}
+<div class="container page">
+  <div class="flex-between" style="margin-bottom:1.5rem;flex-wrap:wrap;gap:1rem;" data-aos="fade-up">
+    <div>
+      <h1 style="font-size:1.5rem;font-weight:700;margin:0;letter-spacing:-.3px;">
+        <i class="fa-solid fa-heart me-2" style="color:var(--accent);"></i>{% trans "My Wishlist" %}
+      </h1>
+      <p style="color:var(--text-light);margin:4px 0 0;font-size:.85rem;">
+        {{ products|length }} {% trans "items saved" %}
+      </p>
+    </div>
+    <a href="/products/" class="btn btn-outline"><i class="fa-solid fa-store me-1"></i> {% trans "Browse Products" %}</a>
+  </div>
+
+  {% if products and products|length > 0 %}
+    <div class="grid-3" data-aos="fade-up">
+      {% for p in products %}
+        <div class="product-card">
+          <div class="product-media">
+            {% with pimg=p.images.all.0 %}
+              <a href="/product/{{ p.slug }}/">
+                {% if pimg and pimg.image %}<img src="{{ pimg.image.url }}" alt="{{ p.name }}">
+                {% elif p.image %}<img src="{{ p.image.url }}" alt="{{ p.name }}">
+                {% else %}<div class="no-img"><i class="fa-solid fa-box-open"></i></div>{% endif %}
+              </a>
+            {% endwith %}
+            {% if p.discount_percent > 0 %}
+              <span class="bb-discount">-{{ p.discount_percent }}%</span>
+            {% endif %}
+            <div class="bb-wishlist-btn active">
+              <i class="fa-solid fa-heart"></i>
+            </div>
+            {% if not p.in_stock %}
+              <div class="bb-oos-overlay"><span>{% trans "Out of Stock" %}</span></div>
+            {% endif %}
+          </div>
+          <div class="product-card-body">
+            <div class="product-card-title"><a href="/product/{{ p.slug }}/">{{ p.name }}</a></div>
+            <div style="margin-top:4px;">
+              <span class="product-card-price">₹{{ p.price }}</span>
+              {% if p.compare_price %}
+                <span class="product-card-compare">₹{{ p.compare_price }}</span>
+              {% endif %}
+            </div>
+          </div>
+          <div class="product-card-footer">
+            <a href="/wishlist/remove/{{ p.id }}/" class="btn btn-outline btn-sm" style="flex:1;">
+              <i class="fa-regular fa-trash-can me-1"></i> {% trans "Remove" %}
+            </a>
+            <a href="/wishlist/move-to-cart/{{ p.id }}/" class="btn btn-primary btn-sm" style="flex:1;">
+              <i class="fa-solid fa-cart-plus me-1"></i> {% trans "Move to Cart" %}
+            </a>
+            {% if p.in_stock %}
+            <a href="/cart/buy-now/{{ p.id }}/" class="bb-buy-now">{% trans "Buy Now" %}</a>
+            {% endif %}
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <!-- Empty Wishlist -->
+    <div class="empty-state" data-aos="scale-in">
+      <span class="empty-state-icon"><i class="fa-regular fa-heart"></i></span>
+      <h3>{% trans "Your wishlist is empty" %}</h3>
+      <p>{% trans "Save your favorite products to your wishlist and come back to them later!" %}</p>
+      <div class="d-flex gap-3 justify-content-center flex-wrap">
+        <a href="/products/" class="btn btn-primary"><i class="fa-solid fa-store me-1"></i> {% trans "Browse Products" %}</a>
+        <a href="/cart/" class="btn btn-outline"><i class="fa-solid fa-cart-shopping me-1"></i> {% trans "View Cart" %}</a>
+      </div>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,25 @@
+{% extends "admin/base.html" %}
+{% load i18n static %}
+
+{% block title %}{% blocktrans with name=app_config.verbose_name %}{{ name }}{% endblocktrans %}{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+  <div class="d-flex align-items-center justify-content-between mb-3" style="gap:16px; flex-wrap:wrap;">
+    <div>
+      <div class="fw-bold" style="font-size:1.05rem;">{{ app_config.verbose_name }}</div>
+      {% if title %}<div class="text-muted" style="color: rgba(255,255,255,0.7) !important;">{{ title }}</div>{% endif %}
+    </div>
+    <div class="text-muted" style="font-size:0.9rem; color: rgba(255,255,255,0.7) !important;">
+      <i class="fa-solid fa-sparkles" style="color: #e94560;"></i> Premium UI
+    </div>
+  </div>
+
+  {% block object-tools %}
+    {{ block.super }}
+  {% endblock %}
+
+  {{ content }}
+</div>
+{% endblock %}
+

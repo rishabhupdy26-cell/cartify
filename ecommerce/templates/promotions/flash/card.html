@@ -1,0 +1,46 @@
+{% load i18n %}
+{% with product=sale.product %}
+<article class="fs-card" data-sale-id="{{ sale.pk }}" data-fs-groups="{{ sale.deal_groups|join:' ' }}"
+         data-fs-brand="{{ product.brand }}" data-fs-created="{{ sale.created_at|date:'c' }}"
+         data-fs-end="{{ sale.end_date|date:'c' }}" data-fs-price="{{ sale.sale_price|stringformat:'s' }}"
+         data-fs-discount="{{ sale.effective_discount_percent }}" data-fs-stock="{{ sale.remaining_stock }}">
+  <div class="fs-card-visual">
+    <a class="fs-media" href="{% url 'product_detail' product.slug %}" aria-label="{{ product.name }}">
+      {% include 'promotions/flash/image.html' with product=product only %}
+    </a>
+    <span class="fs-discount"><span data-fs-percent>{{ sale.effective_discount_percent }}</span>% {% trans "OFF" %}</span>
+    <form method="post" action="{% url 'wishlist_toggle' product.pk %}" class="fs-wish">
+      {% csrf_token %}
+      <button type="submit" aria-pressed="{% if product.pk in wishlist_ids %}true{% else %}false{% endif %}" aria-label="{% trans 'Wishlist' %}: {{ product.name }}">
+        <i class="{% if product.pk in wishlist_ids %}fa-solid{% else %}fa-regular{% endif %} fa-heart" aria-hidden="true"></i>
+      </button>
+    </form>
+  </div>
+  <div class="fs-card-body">
+    <div class="fs-product-category">{{ product.category.name }}</div>
+    <h3><a class="fs-product-link" href="{% url 'product_detail' product.slug %}">{{ product.name }}</a></h3>
+    <p class="fs-rating"><i class="fa-regular fa-star" aria-hidden="true"></i> {% trans "Reviews unavailable" %}</p>
+    <div class="fs-prices"><strong data-fs-sale-price>₹{{ sale.sale_price }}</strong> <del data-fs-original>₹{{ sale.original_price }}</del></div>
+    {% include 'promotions/flash/countdown.html' with deadline=sale.end_date compact=True only %}
+    <div class="fs-stock">
+      <span data-fs-stock-label>{% if sale.is_sold_out %}{% trans "Sold out" %}{% else %}{{ sale.remaining_stock }} {% trans "left" %}{% endif %}</span>
+      <progress max="100" value="{{ sale.claimed_percent }}" aria-label="{% trans 'Stock claimed' %}"></progress>
+    </div>
+    <button class="fs-button fs-outline fs-preview-button" type="button" data-fs-preview hidden><i class="fa-regular fa-eye" aria-hidden="true"></i> {% trans "Quick View" %}</button>
+    <form method="post" action="{% url 'cart_add' product.pk %}" class="fs-add-form">
+      {% csrf_token %}
+      <label class="fs-quantity">{% trans "Qty" %}
+        <input type="number" name="quantity" min="1" max="{% if sale.remaining_stock < max_qty_per_line %}{{ sale.remaining_stock }}{% else %}{{ max_qty_per_line }}{% endif %}" value="1" data-fs-limit="{{ max_qty_per_line }}" inputmode="numeric" {% if sale.is_sold_out %}disabled{% endif %}>
+      </label>
+      <input type="hidden" name="flash_sale" value="{{ sale.pk }}">
+      <button class="fs-button fs-outline" type="submit" data-fs-purchase {% if sale.is_sold_out %}disabled{% endif %}>{% trans "Add to Cart" %}</button>
+    </form>
+    <form method="post" action="{% url 'buy_now' product.pk %}">
+      {% csrf_token %}
+      <input type="hidden" name="flash_sale" value="{{ sale.pk }}">
+      <button class="fs-button fs-primary" type="submit" data-fs-purchase {% if sale.is_sold_out %}disabled{% endif %}>{% trans "Buy Now" %}</button>
+    </form>
+    <p class="fs-card-message" role="status"></p>
+  </div>
+</article>
+{% endwith %}

@@ -1,0 +1,124 @@
+﻿{% extends 'base.html' %}
+{% load static i18n %}
+{% block title %}{% trans "Spin & Win" %} - Cartify{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/spin_win.css' %}">
+{% endblock %}
+{% block content %}
+<section class="sw-hero">
+  <div class="sw-particle" style="top:15%;left:8%;background:#ff2d55;"></div>
+  <div class="sw-particle" style="top:25%;right:12%;background:#8b5cf6;animation-delay:1s;"></div>
+  <div class="sw-particle" style="top:70%;left:15%;background:#3b82f6;animation-delay:2s;"></div>
+  <div class="sw-particle" style="top:60%;right:8%;background:#f59e0b;animation-delay:3s;"></div>
+  <div class="container">
+    <div class="sw-layout">
+      <div class="sw-info" data-aos="fade-right">
+        <div class="sw-badge"><i class="fa-solid fa-gift"></i> {% trans "Exclusive Rewards" %}</div>
+        <h1 class="sw-title">{% trans "Spin & Win" %}</h1>
+        <p class="sw-subtitle">Try your luck once every {{ cooldown_hours }} hours!</p>
+        <div class="sw-countdown-box" id="swCountdownBox" style="{% if can_spin %}display:none{% endif %}">
+          <div class="sw-countdown-label"><i class="fa-regular fa-clock"></i> {% trans "You can spin again in" %}</div>
+          <div class="sw-countdown-timer">
+            <div class="sw-cd-unit"><span class="sw-cd-num" id="swCdHrs">00</span><span class="sw-cd-label">HRS</span></div>
+            <span class="sw-cd-sep">:</span>
+            <div class="sw-cd-unit"><span class="sw-cd-num" id="swCdMins">00</span><span class="sw-cd-label">MINS</span></div>
+            <span class="sw-cd-sep">:</span>
+            <div class="sw-cd-unit"><span class="sw-cd-num" id="swCdSecs">00</span><span class="sw-cd-label">SECS</span></div>
+          </div>
+        </div>
+        {% if last_prize and last_prize.coupon_code %}
+        <div class="sw-countdown-box" style="border-color:var(--success)">
+          <div style="font-size:.85rem;font-weight:700;color:var(--success);margin-bottom:6px"><i class="fa-solid fa-trophy me-1"></i> {% trans "Your Last Prize" %}</div>
+          <div style="font-weight:800;font-size:1.1rem;margin-bottom:4px">{{ last_prize.label }}</div>
+          <code style="font-size:.9rem;font-weight:700;color:var(--accent);letter-spacing:1px">{{ last_prize.coupon_code }}</code>
+        </div>
+        {% endif %}
+        <div class="sw-secure"><i class="fa-solid fa-shield-halved"></i><div><strong>{% trans "100% Secure" %}</strong><br><small>{% trans "Your information is safe" %}</small></div></div>
+      </div>
+      <div class="sw-wheel-container" data-aos="zoom-in" data-aos-delay="200">
+        <div class="sw-wheel-wrapper" id="swWheelWrapper">
+          <div class="sw-wheel-glow"></div>
+          <div class="sw-wheel-outer-ring"></div>
+          <canvas id="spinCanvas" width="840" height="840"></canvas>
+          <button class="sw-center-btn {% if not can_spin %}disabled{% endif %}" id="swSpinBtn" {% if not can_spin %}disabled{% endif %}>
+            <i class="fa-solid fa-play spin-icon"></i><span class="spin-text">SPIN</span>
+          </button>
+          <div class="sw-pointer"></div>
+          <button class="sw-sound-toggle" id="swSoundToggle" type="button" title="Sound ON"><i class="fa-solid fa-volume-high"></i></button>
+          <div class="sw-stand"><div class="sw-stand-neck"></div><div class="sw-stand-base"></div></div>
+        </div>
+      </div>
+      <div class="sw-how" data-aos="fade-left" data-aos-delay="300">
+        <h3 class="sw-how-title">{% trans "How It Works" %}</h3>
+        <div class="sw-step"><div class="sw-step-num">1</div><div class="sw-step-content"><h4>{% trans "Spin" %}</h4><p>{% trans "Click the wheel" %}</p></div></div>
+        <div class="sw-step"><div class="sw-step-num">2</div><div class="sw-step-content"><h4>{% trans "Win" %}</h4><p>{% trans "Land on a prize" %}</p></div></div>
+        <div class="sw-step"><div class="sw-step-num">3</div><div class="sw-step-content"><h4>{% trans "Get Coupon" %}</h4><p>{% trans "Unique code instantly" %}</p></div></div>
+        <div class="sw-step"><div class="sw-step-num">4</div><div class="sw-step-content"><h4>{% trans "Shop" %}</h4><p>{% trans "Apply at checkout" %}</p></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+<section class="sw-section sw-how-mobile">
+  <div class="container" data-aos="fade-up">
+    <h2 class="sw-section-title">How It Works</h2>
+    <div class="sw-rewards-grid" style="max-width:700px;margin:0 auto;">
+      <div class="sw-reward-card"><div class="sw-reward-icon" style="background:linear-gradient(135deg,#ff2d55,#ff6b8a)"><i class="fa-solid fa-hand-pointer"></i></div><div class="sw-reward-label">1. Spin</div></div>
+      <div class="sw-reward-card"><div class="sw-reward-icon" style="background:linear-gradient(135deg,#8b5cf6,#a78bfa)"><i class="fa-solid fa-trophy"></i></div><div class="sw-reward-label">2. Win</div></div>
+      <div class="sw-reward-card"><div class="sw-reward-icon" style="background:linear-gradient(135deg,#3b82f6,#60a5fa)"><i class="fa-solid fa-ticket"></i></div><div class="sw-reward-label">3. Coupon</div></div>
+      <div class="sw-reward-card"><div class="sw-reward-icon" style="background:linear-gradient(135deg,#10b981,#34d399)"><i class="fa-solid fa-bag-shopping"></i></div><div class="sw-reward-label">4. Shop</div></div>
+    </div>
+  </div>
+</section>
+<section class="sw-section" style="background:var(--bg0)">
+  <div class="container" data-aos="fade-up">
+    <h2 class="sw-section-title">{% trans "Possible Rewards" %}</h2>
+    <p class="sw-section-subtitle">{% trans "Every spin gives you a chance to win" %}</p>
+    <div class="sw-rewards-grid">
+      {% for reward in rewards %}
+      <div class="sw-reward-card" style="--card-accent:{{ reward.color }}" data-aos="fade-up">
+        <div class="sw-reward-icon" style="background:{{ reward.color }}"><i class="fa-solid {{ reward.icon }}"></i></div>
+        <div class="sw-reward-label">{{ reward.label }}</div>
+        <div class="sw-reward-desc">{% if reward.reward_type == 'none' %}{% trans "Try again!" %}{% else %}{% trans "On your order" %}{% endif %}</div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+<section class="sw-section">
+  <div class="container" data-aos="fade-up">
+    <div class="sw-trust-bar">
+      <div class="sw-trust-item"><div class="sw-trust-icon" style="background:rgba(0,200,83,.1);color:#00c853"><i class="fa-solid fa-shield-halved"></i></div><div class="sw-trust-text"><h4>Secure</h4><p>Data safe</p></div></div>
+      <div class="sw-trust-item"><div class="sw-trust-icon" style="background:rgba(255,45,85,.1);color:var(--accent)"><i class="fa-solid fa-percent"></i></div><div class="sw-trust-text"><h4>Big Discounts</h4><p>Best offers</p></div></div>
+      <div class="sw-trust-item"><div class="sw-trust-icon" style="background:rgba(139,92,246,.1);color:#8b5cf6"><i class="fa-solid fa-gift"></i></div><div class="sw-trust-text"><h4>Exclusive</h4><p>Just for you</p></div></div>
+      <div class="sw-trust-item"><div class="sw-trust-icon" style="background:rgba(59,130,246,.1);color:#3b82f6"><i class="fa-solid fa-clock-rotate-left"></i></div><div class="sw-trust-text"><h4>Every {{ cooldown_hours }}h</h4><p>Spin again</p></div></div>
+    </div>
+  </div>
+</section>
+<div class="sw-modal-overlay" id="swModalOverlay">
+  <div class="sw-modal" id="swModal">
+    <button class="sw-modal-close" id="swModalClose"><i class="fa-solid fa-xmark"></i></button>
+    <span class="sw-modal-emoji" id="swModalEmoji">&#127881;</span>
+    <h2 class="sw-modal-title" id="swModalTitle">{% trans "Congratulations!" %}</h2>
+    <p class="sw-modal-subtitle" id="swModalSubtitle">{% trans "You won an amazing prize!" %}</p>
+    <div class="sw-modal-prize" id="swModalPrize"></div>
+    <div class="sw-modal-coupon-box" id="swModalCouponBox"><span class="sw-modal-coupon-code" id="swModalCouponCode"></span></div>
+    <button class="sw-modal-copy-btn" id="swModalCopyBtn"><i class="fa-regular fa-copy me-1"></i> {% trans "Copy Code" %}</button>
+    <a href="/products/" class="sw-modal-shop-btn"><i class="fa-solid fa-bag-shopping me-1"></i> {% trans "Continue Shopping" %}</a>
+    <div class="sw-modal-validity">{% trans "Valid 48 hours. Single use." %}</div>
+  </div>
+</div>
+<canvas id="confettiCanvas"></canvas>
+{% endblock %}
+{% block extra_js %}
+<script src="{% static 'js/spin_win.js' %}"></script>
+<script>
+window._SW_REWARDS = {{ rewards_json|safe }};
+window._SW_CAN_SPIN = {{ can_spin|yesno:"true,false" }};
+window._SW_NEXT_SPIN_AT = "{{ next_spin_at|default_if_none:'' }}" || null;
+window._SW_SPIN_API_URL = "{% url 'spin_wheel_api' %}";
+window._SW_COOLDOWN_HOURS = {{ cooldown_hours }};
+if(window.initSpinWheel) window.initSpinWheel();
+</script>
+{% endblock %}
+
+

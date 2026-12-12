@@ -1,0 +1,19 @@
+FROM python:3.13-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+RUN useradd --create-home app
+
+WORKDIR /app
+COPY requirements.txt requirements-render.txt ./
+RUN pip install --no-cache-dir -r requirements-render.txt
+
+WORKDIR /app/ecommerce
+COPY --chown=app:app ecommerce/ ./
+COPY --chown=app:app start-render.sh /app/start-render.sh
+RUN chown app:app /app/ecommerce
+
+USER app
+RUN python manage.py collectstatic --noinput
+ENV DJANGO_SETTINGS_MODULE=core.settings_render
+
+CMD ["sh", "/app/start-render.sh"]

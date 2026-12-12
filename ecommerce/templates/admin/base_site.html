@@ -1,0 +1,772 @@
+{% extends "admin/base_site.html" %}
+{% load i18n static %}
+
+{% block extrahead %}
+  {{ block.super }}
+
+  {# Bootstrap 5 (grid / utilities used across the premium dashboard templates) #}
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <script defer src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+  {# Font Awesome Icons #}
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet" crossorigin="anonymous" referrerpolicy="no-referrer" />
+
+  {# Google Fonts - Inter #}
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+  <style>
+    /* ============================================================
+       PROFESSIONAL ADMIN THEME — Enterprise Dashboard
+       ============================================================ */
+
+    :root {
+      --bg-primary: #0a0e1a;
+      --bg-secondary: #111827;
+      --bg-card: #1a1f2e;
+      --bg-hover: #242b3d;
+      --bg-input: #1e2538;
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --border-color: #1e293b;
+      --border-light: #2d3a4e;
+      --accent-primary: #3b82f6;
+      --accent-secondary: #6366f1;
+      --accent-success: #10b981;
+      --accent-warning: #f59e0b;
+      --accent-danger: #ef4444;
+      --accent-purple: #8b5cf6;
+      --accent-pink: #ec4899;
+      --shadow-sm: 0 1px 3px rgba(0,0,0,0.3);
+      --shadow-md: 0 4px 20px rgba(0,0,0,0.4);
+      --shadow-lg: 0 8px 40px rgba(0,0,0,0.5);
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --radius-xl: 20px;
+      --font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --transition: all 0.2s ease;
+    }
+
+    /* ---- Light theme override (toggled via the built-in theme switcher) ---- */
+    html[data-theme="light"] {
+      --bg-primary: #f4f6fb;
+      --bg-secondary: #ffffff;
+      --bg-card: #ffffff;
+      --bg-hover: #eef1f8;
+      --bg-input: #f4f6fb;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --border-color: #e2e8f0;
+      --border-light: #e2e8f0;
+      --shadow-sm: 0 1px 3px rgba(15,23,42,0.06);
+      --shadow-md: 0 4px 20px rgba(15,23,42,0.08);
+      --shadow-lg: 0 8px 40px rgba(15,23,42,0.10);
+    }
+
+    @media (prefers-color-scheme: light) {
+      html[data-theme="auto"] {
+        --bg-primary: #f4f6fb;
+        --bg-secondary: #ffffff;
+        --bg-card: #ffffff;
+        --bg-hover: #eef1f8;
+        --bg-input: #f4f6fb;
+        --text-primary: #0f172a;
+        --text-secondary: #475569;
+        --text-muted: #64748b;
+        --border-color: #e2e8f0;
+        --border-light: #e2e8f0;
+        --shadow-sm: 0 1px 3px rgba(15,23,42,0.06);
+        --shadow-md: 0 4px 20px rgba(15,23,42,0.08);
+        --shadow-lg: 0 8px 40px rgba(15,23,42,0.10);
+      }
+    }
+
+    /* ---- Base ---- */
+    body {
+      font-family: var(--font-family) !important;
+      background: var(--bg-primary) !important;
+      color: var(--text-primary) !important;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    /* ---- Header / Navbar ---- */
+    #header {
+      background: var(--bg-secondary) !important;
+      border-bottom: 1px solid var(--border-color) !important;
+      padding: 0 24px !important;
+      height: 64px;
+      display: flex;
+      align-items: center;
+    }
+
+    #branding h1 {
+      font-weight: 800 !important;
+      font-size: 20px !important;
+      letter-spacing: -0.02em;
+      margin: 0 !important;
+      padding: 0 !important;
+      line-height: 1;
+    }
+
+    #branding h1 a {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: #111 !important;
+      text-decoration: none;
+    }
+
+    /* ---- Compact brand logo (pink shopping bag + "Cartify") ----
+       Shared by the navbar (#branding) and the dashboard heading (index.html). */
+    .adm-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 20px;
+      font-weight: 800;
+      line-height: 1;
+      letter-spacing: -0.02em;
+      color: #111;
+      text-decoration: none;
+    }
+
+    .adm-brand-icon {
+      color: #ff3864;
+      font-size: 20px;
+      line-height: 1;
+    }
+
+    /* Keep the brand text readable on the dark theme */
+    html[data-theme="dark"] .adm-brand,
+    html[data-theme="dark"] #branding h1 a {
+      color: var(--text-primary) !important;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      html[data-theme="auto"] .adm-brand,
+      html[data-theme="auto"] #branding h1 a {
+        color: var(--text-primary) !important;
+      }
+    }
+
+    /* ---- User tools ---- */
+    #user-tools {
+      font-size: 13px !important;
+      font-weight: 500 !important;
+      color: var(--text-secondary) !important;
+    }
+
+    #user-tools a {
+      color: var(--text-secondary) !important;
+      border: 1px solid var(--border-light) !important;
+      border-radius: var(--radius-sm);
+      padding: 6px 14px !important;
+      transition: var(--transition);
+    }
+
+    #user-tools a:hover {
+      color: var(--text-primary) !important;
+      border-color: var(--accent-primary) !important;
+      background: rgba(59,130,246,0.08);
+    }
+
+    /* ---- Sidebar / Navigation ---- */
+    .sidebar {
+      background: var(--bg-secondary) !important;
+      border-right: 1px solid var(--border-color) !important;
+    }
+
+    .sidebar-nav li a {
+      color: var(--text-secondary) !important;
+      border-radius: var(--radius-sm);
+      padding: 10px 16px !important;
+      font-weight: 500;
+      transition: var(--transition);
+    }
+
+    .sidebar-nav li a:hover {
+      color: var(--text-primary) !important;
+      background: var(--bg-hover) !important;
+    }
+
+    .sidebar-nav li a:focus,
+    .sidebar-nav li a:active {
+      color: var(--accent-primary) !important;
+    }
+
+    /* ---- Main Content ---- */
+    #content {
+      padding: 28px 32px !important;
+    }
+
+    #content h1 {
+      font-weight: 800 !important;
+      font-size: 1.5rem !important;
+      letter-spacing: -0.02em;
+      color: var(--text-primary) !important;
+      margin-bottom: 24px !important;
+    }
+
+    /* ---- Breadcrumbs ---- */
+    .breadcrumbs {
+      background: var(--bg-secondary) !important;
+      border-bottom: 1px solid var(--border-color) !important;
+      color: var(--text-secondary) !important;
+      font-size: 13px !important;
+      font-weight: 500;
+      padding: 12px 32px !important;
+    }
+
+    .breadcrumbs a {
+      color: var(--accent-primary) !important;
+    }
+
+    /* ---- Cards / Modules ---- */
+    .module,
+    .card,
+    .dashboard-module {
+      background: var(--bg-card) !important;
+      border: 1px solid var(--border-color) !important;
+      border-radius: var(--radius-md) !important;
+      box-shadow: var(--shadow-sm) !important;
+      margin-bottom: 24px !important;
+    }
+
+    .module h2,
+    .module caption {
+      background: transparent !important;
+      color: var(--text-primary) !important;
+      font-weight: 700 !important;
+      font-size: 0.95rem !important;
+      padding: 16px 20px !important;
+      border-bottom: 1px solid var(--border-color) !important;
+    }
+
+    .module p,
+    .module ul,
+    .module li {
+      padding: 8px 20px !important;
+    }
+
+    /* ---- Tables ---- */
+    #result_list {
+      border-radius: var(--radius-md) !important;
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+    }
+
+    table {
+      border-radius: var(--radius-md) !important;
+      overflow: hidden;
+    }
+
+    thead th {
+      background: var(--bg-secondary) !important;
+      color: var(--text-secondary) !important;
+      text-transform: uppercase;
+      font-size: 0.75rem !important;
+      font-weight: 700 !important;
+      letter-spacing: 0.05em;
+      padding: 14px 16px !important;
+      border-bottom: 1px solid var(--border-color) !important;
+    }
+
+    tbody tr {
+      background: var(--bg-card) !important;
+      color: var(--text-primary) !important;
+      border-bottom: 1px solid var(--border-color) !important;
+      transition: var(--transition);
+    }
+
+    tbody tr:hover {
+      background: var(--bg-hover) !important;
+    }
+
+    tbody td {
+      padding: 12px 16px !important;
+      vertical-align: middle !important;
+    }
+
+    tbody td a {
+      color: var(--accent-primary) !important;
+      font-weight: 600;
+    }
+
+    /* ---- Forms ---- */
+    input, textarea, select {
+      background: var(--bg-input) !important;
+      border: 1px solid var(--border-color) !important;
+      border-radius: var(--radius-sm) !important;
+      color: var(--text-primary) !important;
+      padding: 10px 14px !important;
+      font-family: var(--font-family);
+      transition: var(--transition);
+    }
+
+    input:focus, textarea:focus, select:focus {
+      border-color: var(--accent-primary) !important;
+      box-shadow: 0 0 0 3px rgba(59,130,246,0.15) !important;
+      outline: none !important;
+    }
+
+    label {
+      color: var(--text-secondary) !important;
+      font-weight: 600 !important;
+      font-size: 0.85rem !important;
+      margin-bottom: 6px;
+    }
+
+    .form-row {
+      border-bottom: 1px solid var(--border-color) !important;
+      padding: 16px 0 !important;
+    }
+
+    /* ---- Submit row / Buttons ---- */
+    .submit-row {
+      background: var(--bg-card) !important;
+      border-top: 1px solid var(--border-color) !important;
+      padding: 16px 20px !important;
+      border-radius: 0 0 var(--radius-md) var(--radius-md);
+    }
+
+    .submit-row input, .submit-row button, .submit-row a.deletelink {
+      padding: 10px 22px !important;
+      border-radius: var(--radius-sm) !important;
+      font-weight: 600 !important;
+      font-size: 0.85rem;
+      transition: var(--transition);
+    }
+
+    .submit-row input.default, .button.default {
+      background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary)) !important;
+      color: #fff !important;
+      border: none !important;
+      box-shadow: 0 4px 12px rgba(59,130,246,0.3);
+    }
+
+    .submit-row input.default:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 20px rgba(59,130,246,0.4);
+    }
+
+    .button, input[type="submit"], input[type="button"] {
+      background: var(--bg-hover) !important;
+      color: var(--text-primary) !important;
+      border: 1px solid var(--border-light) !important;
+      border-radius: var(--radius-sm) !important;
+      padding: 8px 18px !important;
+      font-weight: 600;
+      transition: var(--transition);
+    }
+
+    .button:hover, input[type="submit"]:hover {
+      background: var(--border-light) !important;
+    }
+
+    .deletelink {
+      background: var(--accent-danger) !important;
+      color: #fff !important;
+      border: none !important;
+    }
+
+    .deletelink:hover {
+      background: #dc2626 !important;
+    }
+
+    /* ---- Filter / Search ---- */
+    #changelist-filter {
+      background: var(--bg-card) !important;
+      border: 1px solid var(--border-color) !important;
+      border-radius: var(--radius-md) !important;
+    }
+
+    #changelist-filter h2 {
+      background: transparent !important;
+      color: var(--text-primary) !important;
+      font-weight: 700 !important;
+      border-bottom: 1px solid var(--border-color) !important;
+    }
+
+    #changelist-filter li a {
+      color: var(--text-secondary) !important;
+    }
+
+    #changelist-filter li.selected a {
+      color: var(--accent-primary) !important;
+    }
+
+    #toolbar {
+      background: transparent !important;
+      border-bottom: 1px solid var(--border-color) !important;
+      padding: 16px 0 !important;
+    }
+
+    #toolbar form input[type="submit"] {
+      background: var(--accent-primary) !important;
+      color: #fff !important;
+      border: none !important;
+    }
+
+    /* ---- Pagination ---- */
+    .paginator {
+      background: transparent !important;
+      color: var(--text-secondary) !important;
+      padding: 16px 0 !important;
+      font-size: 13px !important;
+    }
+
+    .paginator a {
+      background: var(--bg-card) !important;
+      color: var(--text-primary) !important;
+      border: 1px solid var(--border-color) !important;
+      border-radius: var(--radius-sm) !important;
+      padding: 6px 14px !important;
+      margin: 0 2px;
+      transition: var(--transition);
+    }
+
+    .paginator a:hover {
+      border-color: var(--accent-primary) !important;
+      background: rgba(59,130,246,0.08);
+    }
+
+    .paginator .this-page {
+      background: var(--accent-primary) !important;
+      color: #fff !important;
+      border: none !important;
+      border-radius: var(--radius-sm) !important;
+      padding: 6px 14px !important;
+      font-weight: 700;
+    }
+
+    .paginator .end {
+      color: var(--text-muted) !important;
+    }
+
+    /* ---- Messages / Alerts ---- */
+    .messagelist li {
+      border-radius: var(--radius-sm) !important;
+      background: var(--bg-card) !important;
+      border: 1px solid var(--border-color) !important;
+      color: var(--text-primary) !important;
+      padding: 14px 18px !important;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .messagelist li.success {
+      border-left: 4px solid var(--accent-success) !important;
+    }
+
+    .messagelist li.error {
+      border-left: 4px solid var(--accent-danger) !important;
+    }
+
+    .messagelist li.warning {
+      border-left: 4px solid var(--accent-warning) !important;
+    }
+
+    /* ---- Dashboard Specific ---- */
+    .dashboard #content {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 24px;
+    }
+
+    .dashboard .module {
+      flex: 1 1 300px;
+      margin-bottom: 0 !important;
+    }
+
+    .dashboard .module table {
+      margin: 0 !important;
+    }
+
+    /* ---- Help text ---- */
+    .help, p.help {
+      color: var(--text-muted) !important;
+      font-size: 0.8rem !important;
+    }
+
+    /* ---- Calendar / DateTime ---- */
+    .calendar {
+      background: var(--bg-card) !important;
+      border: 1px solid var(--border-color) !important;
+      border-radius: var(--radius-sm) !important;
+    }
+
+    .calendar td, .calendar th {
+      color: var(--text-primary) !important;
+    }
+
+    .calendar td a {
+      color: var(--accent-primary) !important;
+    }
+
+    /* ---- Selectors (filtered select multiple) ---- */
+    .selector .selector-available, 
+    .selector .selector-chosen {
+      background: var(--bg-card) !important;
+      border: 1px solid var(--border-color) !important;
+      border-radius: var(--radius-sm) !important;
+    }
+
+    .selector h2 {
+      background: var(--bg-secondary) !important;
+      color: var(--text-primary) !important;
+    }
+
+    /* ---- Scrollbar ---- */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: var(--bg-primary);
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: var(--border-light);
+      border-radius: 4px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--text-muted);
+    }
+
+    /* ---- Action counter ---- */
+    .actions {
+      background: transparent !important;
+    }
+
+    .actions select {
+      background: var(--bg-input) !important;
+    }
+
+    .actions button {
+      background: var(--accent-primary) !important;
+      color: #fff !important;
+      border: none !important;
+      border-radius: var(--radius-sm) !important;
+    }
+
+    /* ---- Inline styling ---- */
+    .inline-group {
+      background: var(--bg-card) !important;
+      border: 1px solid var(--border-color) !important;
+      border-radius: var(--radius-md) !important;
+      overflow: hidden;
+    }
+
+    .inline-group h2 {
+      background: var(--bg-secondary) !important;
+      color: var(--text-primary) !important;
+    }
+
+    .inline-related {
+      background: transparent !important;
+    }
+
+    /* ---- Date hierarchy ---- */
+    .date-hierarchy {
+      background: transparent !important;
+      padding: 12px 0 !important;
+    }
+
+    .date-hierarchy a {
+      color: var(--accent-primary) !important;
+    }
+
+    /* ---- Tabular inline ---- */
+    .tabular .module {
+      border: none !important;
+      box-shadow: none !important;
+    }
+
+    /* ---- Notification bell (top navbar) ---- */
+    .adm-notif-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      margin-right: 10px;
+    }
+    .adm-notif-btn {
+      position: relative;
+      background: transparent;
+      border: 1px solid var(--border-light);
+      color: var(--text-secondary);
+      border-radius: var(--radius-sm);
+      width: 34px;
+      height: 34px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+    .adm-notif-btn:hover {
+      color: var(--text-primary);
+      border-color: var(--accent-primary);
+      background: rgba(59,130,246,0.08);
+    }
+    .adm-notif-badge {
+      position: absolute;
+      top: -6px;
+      right: -6px;
+      background: var(--accent-danger);
+      color: #fff;
+      font-size: 10px;
+      font-weight: 800;
+      line-height: 1;
+      padding: 3px 5px;
+      border-radius: 999px;
+      min-width: 16px;
+      text-align: center;
+    }
+    .adm-notif-panel {
+      display: none;
+      position: absolute;
+      top: 42px;
+      right: 0;
+      width: 320px;
+      max-height: 380px;
+      overflow-y: auto;
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-lg);
+      z-index: 1000;
+    }
+    .adm-notif-panel.open { display: block; }
+    .adm-notif-panel-header {
+      padding: 12px 16px;
+      font-weight: 700;
+      font-size: 0.85rem;
+      color: var(--text-primary);
+      border-bottom: 1px solid var(--border-color);
+    }
+    .adm-notif-item {
+      display: flex;
+      gap: 10px;
+      padding: 10px 16px;
+      text-decoration: none;
+      border-bottom: 1px solid var(--border-color);
+      transition: var(--transition);
+    }
+    .adm-notif-item:last-child { border-bottom: none; }
+    .adm-notif-item:hover { background: var(--bg-hover); }
+    .adm-notif-item .icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-size: 0.75rem;
+    }
+    .adm-notif-item .text {
+      color: var(--text-primary);
+      font-size: 0.8rem;
+      font-weight: 500;
+      line-height: 1.4;
+    }
+    .adm-notif-empty {
+      padding: 24px 16px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+    }
+
+    /* ---- Responsive fixes ---- */
+    @media (max-width: 768px) {
+      #content {
+        padding: 20px 16px !important;
+      }
+      #header {
+        padding: 0 16px !important;
+      }
+      .adm-notif-panel {
+        width: 280px;
+        right: -60px;
+      }
+    }
+  </style>
+{% endblock %}
+
+{% block extrastyle %}
+  {{ block.super }}
+{% endblock %}
+
+{% block branding %}
+  <h1 id="site-name">
+    <a href="{% url 'admin:index' %}" class="adm-brand">
+      <i class="fa-solid fa-bag-shopping adm-brand-icon" aria-hidden="true"></i><span>Cartify</span>
+    </a>
+  </h1>
+  {% if user.is_anonymous %}
+    {% include "admin/color_theme_toggle.html" %}
+  {% endif %}
+{% endblock %}
+
+{% block welcome-msg %}
+  <i class="fa-regular fa-user me-1"></i>
+  {{ block.super }}
+{% endblock %}
+
+{% block userlinks %}
+  {% if user.is_active and user.is_staff %}
+    <span class="adm-notif-wrap">
+      <button type="button" class="adm-notif-btn" id="admNotifBtn" aria-label="Notifications">
+        <i class="fa-regular fa-bell"></i>
+        {% if admin_notifications_total %}
+          <span class="adm-notif-badge">{{ admin_notifications_total }}</span>
+        {% endif %}
+      </button>
+      <div class="adm-notif-panel" id="admNotifPanel">
+        <div class="adm-notif-panel-header">
+          <i class="fa-regular fa-bell me-1"></i> Notifications
+          {% if admin_pending_orders_count %} &middot; {{ admin_pending_orders_count }} pending order{{ admin_pending_orders_count|pluralize }}{% endif %}
+          {% if admin_low_stock_count %} &middot; {{ admin_low_stock_count }} low stock{% endif %}
+        </div>
+        {% if admin_notifications %}
+          {% for n in admin_notifications %}
+            <a class="adm-notif-item" href="{{ n.url }}">
+              <span class="icon" style="background: {{ n.color }}22; color: {{ n.color }};"><i class="fa-solid {{ n.icon }}"></i></span>
+              <span class="text">{{ n.text }}</span>
+            </a>
+          {% endfor %}
+        {% else %}
+          <div class="adm-notif-empty">You're all caught up 🎉</div>
+        {% endif %}
+      </div>
+    </span>
+    <a href="{% url 'admin:index' %}">
+      <i class="fa-regular fa-gauge-high me-1"></i>Dashboard
+    </a>
+  {% endif %}
+  {{ block.super }}
+{% endblock %}
+
+{% block footer %}
+  {{ block.super }}
+  <script>
+    (function () {
+      var btn = document.getElementById('admNotifBtn');
+      var panel = document.getElementById('admNotifPanel');
+      if (!btn || !panel) { return; }
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        panel.classList.toggle('open');
+      });
+      document.addEventListener('click', function (e) {
+        if (!panel.contains(e.target) && e.target !== btn) {
+          panel.classList.remove('open');
+        }
+      });
+    })();
+  </script>
+{% endblock %}

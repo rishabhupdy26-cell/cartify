@@ -1,0 +1,13 @@
+{% extends "admin/change_list.html" %}
+{% load i18n admin_urls %}
+
+{% block object-tools-items %}
+  {% if has_add_permission and bulk_create_url %}
+    <li>
+      <a href="{{ bulk_create_url }}" class="addlink" style="background-color:#ef4444;">
+        {% translate "Bulk create for multiple products" %}
+      </a>
+    </li>
+  {% endif %}
+  {{ block.super }}
+{% endblock %}

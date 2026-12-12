@@ -1,0 +1,120 @@
+{% extends "admin/base_site.html" %}
+{% load i18n admin_urls static %}
+
+{% block extrastyle %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static 'admin/css/forms.css' %}">
+  <style>
+    .fs-bulk-card{max-width:860px;background:var(--bg-card,#fff);border:1px solid var(--border-color,#e2e8f0);border-radius:16px;padding:24px 28px;}
+    .fs-bulk-card .form-row{display:flex;flex-direction:column;gap:6px;padding:14px 0;border-bottom:1px solid var(--border-color,#e2e8f0);}
+    .fs-bulk-card .form-row:last-of-type{border-bottom:none;}
+    .fs-bulk-card label{font-weight:700;font-size:.85rem;}
+    .fs-bulk-card .help{font-size:.78rem;color:var(--text-muted,#64748b);}
+    .fs-bulk-card input[type=text],.fs-bulk-card input[type=number],.fs-bulk-card input[type=datetime-local],.fs-bulk-card select{
+      width:100%;max-width:420px;padding:8px 10px;border-radius:8px;border:1px solid var(--border-color,#cbd5e1);
+      background:var(--bg-input,#fff);color:var(--text-primary,#0f172a);
+    }
+    .fs-bulk-card .errorlist{color:#ef4444;font-size:.8rem;margin:0;padding-left:18px;}
+    .fs-bulk-head{display:flex;align-items:center;gap:10px;margin-bottom:14px;}
+    .fs-bulk-head i{color:#ef4444;}
+    .fs-pricing-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+    @media(max-width:700px){.fs-pricing-grid{grid-template-columns:1fr;}}
+  </style>
+{% endblock %}
+
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+  <a href="{% url 'admin:index' %}">{% translate 'Home' %}</a>
+  &rsaquo; <a href="{% url 'admin:app_list' app_label=opts.app_label %}">{{ opts.app_config.verbose_name }}</a>
+  &rsaquo; <a href="{% url opts|admin_urlname:'changelist' %}">{{ opts.verbose_name_plural|capfirst }}</a>
+  &rsaquo; {{ title }}
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="fs-bulk-card">
+  <div class="fs-bulk-head">
+    <i class="fa-solid fa-bolt" style="font-size:1.3rem;"></i>
+    <div>
+      <h1 style="margin:0;font-size:1.25rem;">{{ title }}</h1>
+      <div class="help">One flash sale is created per product with the same discount, schedule and stock limit. Every sale is validated (price, dates, overlaps) before anything is saved.</div>
+    </div>
+  </div>
+
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {% if form.non_field_errors %}
+      <ul class="errorlist">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>
+    {% endif %}
+
+    <div class="form-row">
+      <label for="{{ form.products.id_for_label }}">Products <span style="color:#ef4444">*</span></label>
+      {{ form.products }}
+      <div class="help">{{ form.products.help_text }}</div>
+      {{ form.products.errors }}
+    </div>
+
+    <div class="form-row">
+      <label for="{{ form.title.id_for_label }}">Banner title (optional)</label>
+      {{ form.title }}
+      <div class="help">{{ form.title.help_text }}</div>
+      {{ form.title.errors }}
+    </div>
+
+    <div class="form-row">
+      <label>Pricing — choose ONE</label>
+      <div class="fs-pricing-grid">
+        <div>
+          <label for="{{ form.discount_percent.id_for_label }}" style="font-weight:600;">Discount %</label>
+          {{ form.discount_percent }}
+          <div class="help">{{ form.discount_percent.help_text }}</div>
+          {{ form.discount_percent.errors }}
+        </div>
+        <div>
+          <label for="{{ form.fixed_sale_price.id_for_label }}" style="font-weight:600;">Fixed sale price (₹)</label>
+          {{ form.fixed_sale_price }}
+          <div class="help">{{ form.fixed_sale_price.help_text }}</div>
+          {{ form.fixed_sale_price.errors }}
+        </div>
+      </div>
+    </div>
+
+    <div class="form-row">
+      <label>Schedule <span style="color:#ef4444">*</span></label>
+      <div class="fs-pricing-grid">
+        <div>
+          <label for="{{ form.start_date.id_for_label }}" style="font-weight:600;">Starts</label>
+          {{ form.start_date }}
+          {{ form.start_date.errors }}
+        </div>
+        <div>
+          <label for="{{ form.end_date.id_for_label }}" style="font-weight:600;">Ends</label>
+          {{ form.end_date }}
+          {{ form.end_date.errors }}
+        </div>
+      </div>
+      <div class="help">Times are interpreted in the site time zone ({{ TIME_ZONE|default:"server time" }}).</div>
+    </div>
+
+    <div class="form-row">
+      <div class="fs-pricing-grid">
+        <div>
+          <label for="{{ form.stock_limit.id_for_label }}">Stock limit</label>
+          {{ form.stock_limit }}
+          <div class="help">{{ form.stock_limit.help_text }}</div>
+          {{ form.stock_limit.errors }}
+        </div>
+        <div>
+          <label for="{{ form.is_active.id_for_label }}">{{ form.is_active }} Active (enabled)</label>
+          <div class="help">Uncheck to create the sales switched off.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="submit-row" style="margin-top:18px;">
+      <input type="submit" class="default" value="Create flash sales">
+      <a href="{% url opts|admin_urlname:'changelist' %}" class="button" style="margin-left:auto;">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

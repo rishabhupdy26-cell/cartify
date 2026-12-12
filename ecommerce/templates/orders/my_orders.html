@@ -1,0 +1,93 @@
+{% extends 'base.html' %}
+{% load i18n %}
+{% block title %}{% trans "My Orders" %}{% endblock %}
+{% block extra_css %}
+<style>
+.mo-tbl{width:100%;border-collapse:separate;border-spacing:0;}
+.mo-tbl thead th{font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--text-light);padding:10px 14px;border-bottom:2px solid var(--border);}
+.mo-tbl td{padding:14px;vertical-align:middle;border-bottom:1px solid var(--border);font-size:.88rem;}
+.mo-tbl tbody tr:last-child td{border-bottom:none;}
+.mo-badge{display:inline-flex;align-items:center;gap:5px;padding:4px 12px;border-radius:999px;font-size:.75rem;font-weight:700;white-space:nowrap;}
+.mo-dot{width:7px;height:7px;border-radius:50%;display:inline-block;}
+.mo-st-packed,.mo-st-confirmed{background:#8b5cf615;color:#8b5cf6;}
+.mo-st-shipped{background:#06b6d415;color:#06b6d4;}
+.mo-st-out_for_delivery{background:#f9731615;color:#f97316;}
+.mo-st-delivered{background:#10b98115;color:#10b981;}
+.mo-st-pending{background:#f59e0b15;color:#f59e0b;}
+.mo-st-cancelled{background:#ef444415;color:#ef4444;}
+.mo-pay-paid{background:#10b98115;color:#10b981;}
+.mo-pay-pending{background:#f59e0b15;color:#f59e0b;}
+.mo-img{width:46px;height:46px;border-radius:10px;object-fit:cover;background:var(--bg0);flex-shrink:0;}
+.mo-ph{width:46px;height:46px;border-radius:10px;background:var(--bg0);display:flex;align-items:center;justify-content:center;font-size:1rem;color:var(--text-light);flex-shrink:0;}
+.mo-stepper{display:flex;align-items:flex-start;position:relative;min-width:320px;}
+.mo-stepper::before{content:'';position:absolute;top:15px;left:20px;right:20px;height:3px;background:var(--border);z-index:0;}
+.mo-step{display:flex;flex-direction:column;align-items:center;flex:1;position:relative;z-index:1;gap:4px;}
+.mo-step-icon{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.65rem;border:3px solid var(--border);background:var(--bg1);color:var(--text-light);transition:all .3s;}
+.mo-step.completed .mo-step-icon{border-color:#10b981;background:#10b981;color:#fff;box-shadow:0 0 0 4px rgba(16,185,129,.15);}
+.mo-step.active .mo-step-icon{border-color:#3b82f6;background:#3b82f6;color:#fff;box-shadow:0 0 0 4px rgba(59,130,246,.15);animation:mo-pulse 2s infinite;}
+.mo-step-label{font-size:.6rem;font-weight:600;color:var(--text-light);text-align:center;max-width:70px;line-height:1.2;}
+.mo-step.completed .mo-step-label{color:#10b981;font-weight:700;}
+.mo-step.active .mo-step-label{color:#3b82f6;font-weight:700;}
+.mo-connector{position:absolute;top:15px;height:3px;z-index:0;}
+.mo-connector.done{background:#10b981;}
+.mo-connector.half{background:linear-gradient(90deg,#10b981,#3b82f6);}
+.mo-track-btn{display:inline-flex;align-items:center;gap:5px;background:#ef4444;color:#fff;border:none;border-radius:999px;padding:7px 18px;font-size:.78rem;font-weight:700;cursor:pointer;text-decoration:none;transition:all .2s;}
+.mo-track-btn:hover{background:#dc2626;color:#fff;transform:translateY(-1px);}
+@keyframes mo-pulse{0%,100%{box-shadow:0 0 0 4px rgba(59,130,246,.15);}50%{box-shadow:0 0 0 8px rgba(59,130,246,.08);}}
+@media(max-width:768px){.mo-tbl{display:block;overflow-x:auto;}}
+</style>
+{% endblock %}
+{% block content %}
+<div class="container page">
+  <h1 style="font-size:1.75rem;font-weight:800;margin-bottom:1.5rem;">{% trans "My Orders" %}</h1>
+  {% if orders %}
+  <div class="card" style="padding:0;overflow:hidden;">
+  <div style="overflow-x:auto;">
+  <table class="mo-tbl">
+    <thead><tr>
+      <th>{% trans "Order" %} #</th><th>{% trans "Date" %}</th><th>{% trans "Items" %}</th>
+      <th>{% trans "Total" %}</th><th>{% trans "Status" %}</th><th>{% trans "Payment" %}</th>
+      <th>{% trans "Actions" %}</th><th>{% trans "Tracking" %}</th>
+    </tr></thead>
+    <tbody>
+    {% for order in orders %}
+    <tr>
+      <td><strong style="font-weight:800;">{{ order.order_number }}</strong></td>
+      <td style="white-space:nowrap;"><div>{{ order.created_at|date:"d M Y" }}</div><div style="font-size:.75rem;color:var(--text-light);">{{ order.created_at|date:"h:i A" }}</div></td>
+      <td><div style="display:flex;align-items:center;gap:8px;">{% with fi=order.items.all.0 %}{% if fi and fi.product %}{% with pimg=fi.product.images.all.0 %}{% if pimg and pimg.image %}<img class="mo-img" src="{{ pimg.image.url }}" alt="">{% elif fi.product.image %}<img class="mo-img" src="{{ fi.product.image.url }}" alt="">{% else %}<div class="mo-ph"><i class="fa-solid fa-box-open"></i></div>{% endif %}{% endwith %}{% else %}<div class="mo-ph"><i class="fa-solid fa-box-open"></i></div>{% endif %}{% endwith %}<span>{{ order.items.count }} {% trans "item(s)" %}</span></div></td>
+      <td style="font-weight:700;white-space:nowrap;">₹{{ order.total_amount }}</td>
+      <td><span class="mo-badge mo-st-{{ order.status }}"><span class="mo-dot" style="background:currentColor;"></span>{{ order.get_status_display }}</span></td>
+      <td><span class="mo-badge mo-pay-{{ order.payment_status }}"><span class="mo-dot" style="background:currentColor;"></span>{{ order.payment_status|title }}</span></td>
+      <td><div style="display:flex;gap:6px;align-items:center;"><a href="/orders/detail/{{ order.id }}/" class="btn btn-outline btn-sm" style="font-size:.78rem;"><i class="fa-solid fa-eye me-1"></i>{% trans "View" %}</a>{% if order.status != 'pending' and order.status != 'cancelled' %}<a href="/orders/track/{{ order.id }}/" class="mo-track-btn"><i class="fa-solid fa-location-dot"></i> {% trans "Track" %}</a>{% endif %}</div></td>
+      <td>{% if order.status != 'pending' and order.status != 'cancelled' %}<div class="mo-stepper">{% for step in order.get_tracking_steps %}<div class="mo-step {{ step.state }}"><div class="mo-step-icon">{% if step.state == 'completed' %}<i class="fa-solid fa-check"></i>{% else %}<i class="fa-solid {{ step.icon }}"></i>{% endif %}</div><div class="mo-step-label">{{ step.label }}</div></div>{% endfor %}</div>{% endif %}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div></div>
+  {% else %}
+  <div class="text-center" style="padding:4rem;background:var(--bg1);border-radius:12px;border:1px solid var(--border);">
+    <div style="font-size:3rem;">📋</div>
+    <h2 class="mt-2">{% trans "No orders yet" %}</h2>
+    <a href="/products/" class="btn btn-primary mt-3">{% trans "Start Shopping" %}</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+document.querySelectorAll('.mo-stepper').forEach(function(stepper){
+  var steps=stepper.querySelectorAll('.mo-step');
+  var icons=[];steps.forEach(function(s){icons.push(s.querySelector('.mo-step-icon'));});
+  for(var i=0;i<icons.length-1;i++){
+    var line=document.createElement('div');line.className='mo-connector';
+    var l=icons[i].offsetLeft+icons[i].offsetWidth,r=icons[i+1].offsetLeft;
+    line.style.left=l+'px';line.style.width=(r-l)+'px';
+    var s1=steps[i].classList.contains('completed');
+    var s2=steps[i+1].classList.contains('completed')||steps[i+1].classList.contains('active');
+    if(s1&&s2)line.classList.add('done');else if(s1)line.classList.add('half');
+    stepper.appendChild(line);
+  }
+});
+</script>
+{% endblock %}

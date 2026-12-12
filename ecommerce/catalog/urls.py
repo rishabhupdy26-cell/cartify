@@ -1,0 +1,9 @@
+from django.urls import path
+from . import views
+
+urlpatterns = [
+    path('', views.home_view, name='home'),
+    path('products/', views.product_list_view, name='product_list'),
+    path('product/<slug:slug>/', views.product_detail_view, name='product_detail'),
+    path('product/<slug:slug>/price-history/', views.product_price_history_api, name='product_price_history_api'),
+]

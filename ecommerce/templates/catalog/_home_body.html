@@ -1,0 +1,189 @@
+{% load i18n static humanize %}
+
+<!-- CATEGORY SHORTCUTS -->
+<section class="ec-categories">
+<div class="container">
+<div class="ec-cat-scroll">
+<a href="{% url 'product_list' %}" class="ec-cat-item active"><div class="ec-cat-icon"><i class="fa-solid fa-th-large"></i></div>{% trans "All Categories" %}</a>
+{% for cat in all_categories %}
+<a href="{% url 'product_list' %}?category={{ cat.slug }}" class="ec-cat-item">
+<div class="ec-cat-icon">
+{% if cat.slug == 'electronics' %}<i class="fa-solid fa-laptop"></i>
+{% elif cat.slug == 'fashion' %}<i class="fa-solid fa-shirt"></i>
+{% elif cat.slug == 'home-kitchen' or cat.slug == 'home-living' %}<i class="fa-solid fa-couch"></i>
+{% elif cat.slug == 'beauty' or cat.slug == 'beauty-personal-care' %}<i class="fa-solid fa-spa"></i>
+{% elif cat.slug == 'sports-outdoors' or cat.slug == 'sports' %}<i class="fa-solid fa-futbol"></i>
+{% elif cat.slug == 'toys' or cat.slug == 'toys-games' %}<i class="fa-solid fa-puzzle-piece"></i>
+{% elif cat.slug == 'books-media' or cat.slug == 'books' %}<i class="fa-solid fa-book"></i>
+{% elif cat.slug == 'groceries' or cat.slug == 'grocery' %}<i class="fa-solid fa-basket-shopping"></i>
+{% elif cat.slug == 'automotive' or cat.slug == 'auto' %}<i class="fa-solid fa-car"></i>
+{% else %}<i class="fa-solid fa-tag"></i>
+{% endif %}
+</div>{{ cat.name }}</a>
+{% endfor %}
+<a href="{% url 'product_list' %}" class="ec-cat-item"><div class="ec-cat-icon"><i class="fa-solid fa-ellipsis"></i></div>{% trans "More" %}</a>
+</div>
+</div>
+</section>
+
+<!-- PROMO BANNERS -->
+<section class="container page" style="padding-bottom:0">
+<div class="ec-promos" data-aos="fade-up">
+<div class="ec-promo-card ec-promo-flash">
+<div class="ec-promo-label" style="color:var(--accent)"><i class="fa-solid fa-bolt"></i> {% trans "Flash Sale" %}</div>
+<div class="ec-promo-title">{% trans "Great Deals" %}</div>
+<div class="ec-promo-sub">{% trans "Limited Time Only" %}</div>
+<a href="{% url 'flash_sales' %}" class="btn btn-primary btn-sm"><i class="fa-solid fa-bolt"></i> {% trans "Shop Now" %}</a>
+</div>
+<div class="ec-promo-card ec-promo-brands">
+<div class="ec-promo-label" style="color:#10b981"><i class="fa-solid fa-tags"></i> {% trans "Top Brands" %}</div>
+<div class="ec-promo-title">{% trans "Your Favourite Brands in One Place" %}</div>
+<div class="ec-promo-sub">&nbsp;</div>
+<a href="{% url 'product_list' %}" class="btn btn-primary btn-sm" style="background:#10b981"><i class="fa-solid fa-arrow-right"></i> {% trans "Explore Now" %}</a>
+</div>
+<div class="ec-promo-card ec-promo-shipping">
+<div class="ec-promo-label" style="color:#3b82f6"><i class="fa-solid fa-truck-fast"></i> {% trans "Free Shipping" %}</div>
+<div class="ec-promo-title">{% trans "On All Orders" %}</div>
+<div class="ec-promo-sub">&nbsp;</div>
+<a href="{% url 'product_list' %}" class="btn btn-primary btn-sm" style="background:#3b82f6"><i class="fa-solid fa-bag-shopping"></i> {% trans "Shop Now" %}</a>
+</div>
+</div>
+</section>
+
+<!-- FEATURED PRODUCTS -->
+{% if featured %}
+<section class="container page">
+<div class="ec-section-header" data-aos="fade-up">
+<div><div class="ec-section-title">{% trans "Featured Products" %}</div><div class="ec-section-sub">{% trans "Handpicked just for you" %}</div></div>
+<a href="{% url 'product_list' %}" class="btn btn-outline btn-sm">{% trans "View All" %} <i class="fa-solid fa-arrow-right ms-1"></i></a>
+</div>
+<div class="ec-product-grid" data-aos="fade-up">
+{% for p in featured %}
+{% include "catalog/_product_card.html" with product=p %}
+{% endfor %}
+</div>
+</section>
+{% endif %}
+
+<!-- FLASH SALES -->
+{% if live_flash_sales %}
+<section class="container page" style="padding-bottom:0">
+<div class="ec-section-header" data-aos="fade-up">
+<div class="ec-flash-header">
+<div class="ec-section-title"><i class="fa-solid fa-bolt me-2" style="color:var(--accent)"></i>{% trans "Flash Sales" %}</div>
+{% with first_sale=live_flash_sales.0 %}
+{% if first_sale.end_date %}
+<div class="ec-countdown" data-countdown="{{ first_sale.end_date|date:'c' }}"></div>
+{% endif %}
+{% endwith %}
+</div>
+<a href="{% url 'flash_sales' %}" class="btn btn-outline btn-sm">{% trans "View All" %} <i class="fa-solid fa-arrow-right ms-1"></i></a>
+</div>
+<div class="ec-product-grid" data-aos="fade-up">
+{% for sale in live_flash_sales %}
+{% include "catalog/_product_card.html" with product=sale.product flash_sale=sale %}
+{% endfor %}
+</div>
+</section>
+{% endif %}
+
+
+<!-- NEW ARRIVALS -->
+{% if new_arrivals %}
+<section class="container page">
+<div class="ec-section-header" data-aos="fade-up">
+<div><div class="ec-section-title"><i class="fa-solid fa-clock me-2" style="color:var(--accent)"></i>{% trans "New Arrivals" %}</div><div class="ec-section-sub">{% trans "Just landed in our store" %}</div></div>
+<a href="{% url 'product_list' %}?sort=newest" class="btn btn-outline btn-sm">{% trans "View All" %} <i class="fa-solid fa-arrow-right ms-1"></i></a>
+</div>
+<div class="ec-product-grid" data-aos="fade-up">
+{% for p in new_arrivals %}
+{% include "catalog/_product_card.html" with product=p show_new=True %}
+{% endfor %}
+</div>
+</section>
+{% endif %}
+
+<!-- BEST SELLERS -->
+{% if best_sellers %}
+<section class="container page">
+<div class="ec-section-header" data-aos="fade-up">
+<div><div class="ec-section-title"><i class="fa-solid fa-fire me-2" style="color:#f59e0b"></i>{% trans "Best Sellers" %}</div><div class="ec-section-sub">{% trans "Most popular products" %}</div></div>
+<a href="{% url 'product_list' %}" class="btn btn-outline btn-sm">{% trans "View All" %} <i class="fa-solid fa-arrow-right ms-1"></i></a>
+</div>
+<div class="ec-product-grid" data-aos="fade-up">
+{% for p in best_sellers %}
+{% include "catalog/_product_card.html" with product=p %}
+{% endfor %}
+</div>
+</section>
+{% endif %}
+
+<!-- RECENTLY VIEWED -->
+{% if recently_viewed %}
+<section class="container page">
+<div class="ec-section-header" data-aos="fade-up">
+<div><div class="ec-section-title"><i class="fa-solid fa-history me-2" style="color:var(--accent)"></i>{% trans "Recently Viewed" %}</div></div>
+</div>
+<div class="ec-product-grid" data-aos="fade-up">
+{% for p in recently_viewed %}
+{% include "catalog/_product_card.html" with product=p %}
+{% endfor %}
+</div>
+</section>
+{% endif %}
+
+<!-- WISHLIST HIGHLIGHTS -->
+{% if wishlist_products %}
+<section class="container page">
+<div class="ec-section-header" data-aos="fade-up">
+<div><div class="ec-section-title"><i class="fa-solid fa-heart me-2" style="color:var(--accent)"></i>{% trans "From Your Wishlist" %}</div></div>
+<a href="/wishlist/" class="btn btn-outline btn-sm">{% trans "View Wishlist" %} <i class="fa-solid fa-arrow-right ms-1"></i></a>
+</div>
+<div class="ec-product-grid" data-aos="fade-up">
+{% for p in wishlist_products %}
+{% include "catalog/_product_card.html" with product=p %}
+{% endfor %}
+</div>
+</section>
+{% endif %}
+
+<!-- TRUST / SERVICE SECTION -->
+<section class="container page">
+<div class="ec-section-header" data-aos="fade-up">
+<div><div class="ec-section-title">{% trans "Why Shop With Us" %}</div></div>
+</div>
+<div class="ec-trust" data-aos="fade-up">
+<div class="ec-trust-card">
+<div class="ec-trust-icon"><i class="fa-solid fa-truck-fast"></i></div>
+<div class="ec-trust-title">{% trans "Fast & Reliable Delivery" %}</div>
+<div class="ec-trust-desc">{% trans "Get your orders delivered quickly and safely to your doorstep." %}</div>
+</div>
+<div class="ec-trust-card">
+<div class="ec-trust-icon"><i class="fa-solid fa-shield-halved"></i></div>
+<div class="ec-trust-title">{% trans "Secure Payments" %}</div>
+<div class="ec-trust-desc">{% trans "Your payment information is protected with enterprise-grade security." %}</div>
+</div>
+<div class="ec-trust-card">
+<div class="ec-trust-icon"><i class="fa-solid fa-rotate-left"></i></div>
+<div class="ec-trust-title">{% trans "Easy Returns" %}</div>
+<div class="ec-trust-desc">{% trans "Not satisfied? Return products hassle-free." %}</div>
+</div>
+<div class="ec-trust-card">
+<div class="ec-trust-icon"><i class="fa-solid fa-headset"></i></div>
+<div class="ec-trust-title">{% trans "Customer Support" %}</div>
+<div class="ec-trust-desc">{% trans "Our support team is here to help you anytime." %}</div>
+</div>
+</div>
+</section>
+
+<!-- EMPTY STATE -->
+{% if not featured and not new_arrivals %}
+<div class="container">
+<div class="empty-state" data-aos="scale-in">
+<span class="empty-state-icon"><i class="fa-solid fa-store"></i></span>
+<h3>{% trans "Store is ready!" %}</h3>
+<p>{% trans "Add products from the Admin Panel to get started." %}</p>
+<a href="/admin/catalog/product/add/" class="btn btn-primary"><i class="fa-solid fa-plus me-1"></i> {% trans "Add First Product" %}</a>
+</div>
+</div>
+{% endif %}

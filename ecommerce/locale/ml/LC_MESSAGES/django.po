@@ -1,0 +1,198 @@
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Cartify 1.0\n"
+"Language: ml\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Loading"
+msgstr "ലോഡിംഗ്"
+
+msgid "Home"
+msgstr "ഹോം"
+
+msgid "Products"
+msgstr "ഉൽപ്പന്നങ്ങൾ"
+
+msgid "Flash Sales"
+msgstr "ഫ്ലാഷ് സെയിൽ"
+
+msgid "Offers"
+msgstr "ഓഫറുകൾ"
+
+msgid "Compare"
+msgstr "താരതമ്യം"
+
+msgid "Spin & Win"
+msgstr "സ്പിൻ & വിൻ"
+
+msgid "Rewards"
+msgstr "റിവാർഡുകൾ"
+
+msgid "Orders"
+msgstr "ഓർഡറുകൾ"
+
+msgid "My Coupons"
+msgstr "എന്റെ കൂപ്പണുകൾ"
+
+msgid "Change language"
+msgstr "ഭാഷ മാറ്റുക"
+
+msgid "Choose Language"
+msgstr "ഭാഷ തിരഞ്ഞെടുക്കുക"
+
+msgid "Language"
+msgstr "ഭാഷ"
+
+msgid "Toggle theme"
+msgstr "തീം മാറ്റുക"
+
+msgid "Search products..."
+msgstr "ഉൽപ്പന്നങ്ങൾ തിരയുക..."
+
+msgid "Scan"
+msgstr "സ്കാൻ"
+
+msgid "Scan products"
+msgstr "ഉൽപ്പന്നങ്ങൾ സ്കാൻ"
+
+msgid "View Cart"
+msgstr "കാർട്ട് കാണുക"
+
+msgid "items in your cart"
+msgstr "കാർട്ടിലെ ഇനങ്ങൾ"
+
+msgid "Wishlist"
+msgstr "വിഷ്‌ലിസ്റ്റ്"
+
+msgid "items saved"
+msgstr "സേവ് ഇനങ്ങൾ"
+
+msgid "Login"
+msgstr "ലോഗിൻ"
+
+msgid "Register"
+msgstr "രജിസ്റ്റർ"
+
+msgid "My Profile"
+msgstr "എന്റെ പ്രൊഫൈൽ"
+
+msgid "My Orders"
+msgstr "എന്റെ ഓർഡറുകൾ"
+
+msgid "Logout"
+msgstr "ലോഗൗട്ട്"
+
+msgid "Quick View"
+msgstr "ക്വിക്ക് വ്യൂ"
+
+msgid "Shop"
+msgstr "ഷോപ്പ്"
+
+msgid "Browse"
+msgstr "ബ്രൗസ്"
+
+msgid "Quick Links"
+msgstr "ക്വിക്ക് ലിങ്കുകൾ"
+
+msgid "New Arrivals"
+msgstr "പുതിയ വരവുകൾ"
+
+msgid "Featured"
+msgstr "ഫീച്ചേർഡ്"
+
+msgid "Cart"
+msgstr "കാർട്ട്"
+
+msgid "Account"
+msgstr "അക്കൗണ്ട്"
+
+msgid "Profile"
+msgstr "പ്രൊഫൈൽ"
+
+msgid "Company"
+msgstr "കമ്പനി"
+
+msgid "About Us"
+msgstr "ഞങ്ങളെ കുറിച്ച്"
+
+msgid "Careers"
+msgstr "കരിയർ"
+
+msgid "Press Kit"
+msgstr "പ്രസ് കിറ്റ്"
+
+msgid "Admin Panel"
+msgstr "അഡ്മിൻ പാനൽ"
+
+msgid "Privacy Policy"
+msgstr "സ്വകാര്യതാ നയം"
+
+msgid "Terms of Service"
+msgstr "സേവന നിബന്ധനകൾ"
+
+msgid "Support"
+msgstr "പിന്തുണ"
+
+msgid "Help Center"
+msgstr "ഹെൽപ്പ് സെന്റർ"
+
+msgid "Returns & Exchanges"
+msgstr "റിട്ടേണും എക്സ്ചേഞ്ചും"
+
+msgid "Shipping Info"
+msgstr "ഷിപ്പിംഗ് വിവരം"
+
+msgid "Contact Us"
+msgstr "ബന്ധപ്പെടുക"
+
+msgid "Size Guide"
+msgstr "സൈസ് ഗൈഡ്"
+
+msgid "Continue Shopping"
+msgstr "ഷോപ്പിംഗ് തുടരുക"
+
+msgid "Start Shopping"
+msgstr "ഷോപ്പിംഗ് ആരംഭിക്കുക"
+
+msgid "Browse Products"
+msgstr "ഉൽപ്പന്നങ്ങൾ ബ്രൗസ് ചെയ്യുക"
+
+msgid "Track Order"
+msgstr "ഓർഡർ ട്രാക്ക്"
+
+msgid "Order Details"
+msgstr "ഓർഡർ വിശദാംശങ്ങൾ"
+
+msgid "Estimated Delivery"
+msgstr "കണക്കാക്കിയ ഡെലിവറി"
+
+msgid "Distance Remaining"
+msgstr "ശേഷിക്കുന്ന ദൂരം"
+
+msgid "Current Speed"
+msgstr "നിലവിലെ വേഗത"
+
+msgid "Delivery Progress"
+msgstr "ഡെലിവറി പുരോഗതി"
+
+msgid "Delivery Partner"
+msgstr "ഡെലിവറി പങ്കാളി"
+
+msgid "Phone"
+msgstr "ഫോൺ"
+
+msgid "Vehicle"
+msgstr "വാഹനം"
+
+msgid "Call Partner"
+msgstr "പങ്കാളിയെ വിളിക്കുക"
+
+msgid "Delivery partner will be assigned soon."
+msgstr "ഡെലിവറി പങ്കാളിയെ ഉടൻ നിയോഗിക്കും."
+
+msgid "Order Timeline"
+msgstr "ഓർഡർ ടൈംലൈൻ"

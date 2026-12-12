@@ -1,0 +1,198 @@
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Cartify 1.0\n"
+"Language: hi\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Loading"
+msgstr "लोड हो रहा है"
+
+msgid "Home"
+msgstr "होम"
+
+msgid "Products"
+msgstr "उत्पाद"
+
+msgid "Flash Sales"
+msgstr "फ्लैश सेल"
+
+msgid "Offers"
+msgstr "ऑफ़र"
+
+msgid "Compare"
+msgstr "तुलना"
+
+msgid "Spin & Win"
+msgstr "स्पिन और जीतें"
+
+msgid "Rewards"
+msgstr "पुरस्कार"
+
+msgid "Orders"
+msgstr "ऑर्डर"
+
+msgid "My Coupons"
+msgstr "मेरे कूपन"
+
+msgid "Change language"
+msgstr "भाषा बदलें"
+
+msgid "Choose Language"
+msgstr "भाषा चुनें"
+
+msgid "Language"
+msgstr "भाषा"
+
+msgid "Toggle theme"
+msgstr "थीम बदलें"
+
+msgid "Search products..."
+msgstr "उत्पाद खोजें..."
+
+msgid "Scan"
+msgstr "स्कैन"
+
+msgid "Scan products"
+msgstr "उत्पाद स्कैन करें"
+
+msgid "View Cart"
+msgstr "कार्ट देखें"
+
+msgid "items in your cart"
+msgstr "आपकी कार्ट में आइटम"
+
+msgid "Wishlist"
+msgstr "विशलिस्ट"
+
+msgid "items saved"
+msgstr "सेव किए आइटम"
+
+msgid "Login"
+msgstr "लॉगिन"
+
+msgid "Register"
+msgstr "रजिस्टर"
+
+msgid "My Profile"
+msgstr "मेरी प्रोफ़ाइल"
+
+msgid "My Orders"
+msgstr "मेरे ऑर्डर"
+
+msgid "Logout"
+msgstr "लॉगआउट"
+
+msgid "Quick View"
+msgstr "क्विक व्यू"
+
+msgid "Shop"
+msgstr "शॉप"
+
+msgid "Browse"
+msgstr "ब्राउज़"
+
+msgid "Quick Links"
+msgstr "त्वरित लिंक"
+
+msgid "New Arrivals"
+msgstr "नए आगमन"
+
+msgid "Featured"
+msgstr "फीचर्ड"
+
+msgid "Cart"
+msgstr "कार्ट"
+
+msgid "Account"
+msgstr "अकाउंट"
+
+msgid "Profile"
+msgstr "प्रोफ़ाइल"
+
+msgid "Company"
+msgstr "कंपनी"
+
+msgid "About Us"
+msgstr "हमारे बारे में"
+
+msgid "Careers"
+msgstr "करियर"
+
+msgid "Press Kit"
+msgstr "प्रेस किट"
+
+msgid "Admin Panel"
+msgstr "एडमिन पैनल"
+
+msgid "Privacy Policy"
+msgstr "गोपनीयता नीति"
+
+msgid "Terms of Service"
+msgstr "सेवा की शर्तें"
+
+msgid "Support"
+msgstr "सहायता"
+
+msgid "Help Center"
+msgstr "सहायता केंद्र"
+
+msgid "Returns & Exchanges"
+msgstr "रिटर्न और एक्सचेंज"
+
+msgid "Shipping Info"
+msgstr "शिपिंग जानकारी"
+
+msgid "Contact Us"
+msgstr "संपर्क करें"
+
+msgid "Size Guide"
+msgstr "साइज़ गाइड"
+
+msgid "Continue Shopping"
+msgstr "खरीदारी जारी रखें"
+
+msgid "Start Shopping"
+msgstr "खरीदारी शुरू करें"
+
+msgid "Browse Products"
+msgstr "उत्पाद ब्राउज़ करें"
+
+msgid "Track Order"
+msgstr "ऑर्डर ट्रैक करें"
+
+msgid "Order Details"
+msgstr "ऑर्डर विवरण"
+
+msgid "Estimated Delivery"
+msgstr "अनुमानित डिलीवरी"
+
+msgid "Distance Remaining"
+msgstr "शेष दूरी"
+
+msgid "Current Speed"
+msgstr "वर्तमान गति"
+
+msgid "Delivery Progress"
+msgstr "डिलीवरी प्रगति"
+
+msgid "Delivery Partner"
+msgstr "डिलीवरी पार्टनर"
+
+msgid "Phone"
+msgstr "फोन"
+
+msgid "Vehicle"
+msgstr "वाहन"
+
+msgid "Call Partner"
+msgstr "पार्टनर को कॉल करें"
+
+msgid "Delivery partner will be assigned soon."
+msgstr "डिलीवरी पार्टनर जल्द ही असाइन किया जाएगा।"
+
+msgid "Order Timeline"
+msgstr "ऑर्डर टाइमलाइन"

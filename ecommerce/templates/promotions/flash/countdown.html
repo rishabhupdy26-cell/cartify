@@ -1,0 +1,10 @@
+{% load i18n %}
+<div class="fs-countdown{% if compact %} fs-countdown-compact{% endif %}" data-fs-countdown="{{ deadline|date:'c' }}" role="timer" aria-live="off">
+  <div class="fs-clock-digits">
+    <span><b data-fs-unit="days">–</b><small>{% trans "Days" %}</small></span>
+    <span><b data-fs-unit="hours">–</b><small>{% trans "Hours" %}</small></span>
+    <span><b data-fs-unit="minutes">–</b><small>{% trans "Min" %}</small></span>
+    <span><b data-fs-unit="seconds">–</b><small>{% trans "Sec" %}</small></span>
+  </div>
+  <span class="fs-clock-expired" hidden>{% if launch %}{% trans "Launch time reached" %}{% else %}{% trans "Sale ended" %}{% endif %}</span>
+</div>

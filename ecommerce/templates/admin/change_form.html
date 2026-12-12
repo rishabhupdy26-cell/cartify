@@ -1,0 +1,34 @@
+{% extends "admin/change_form.html" %}
+{% load i18n static %}
+
+{#
+  UI-only override for the change form.
+  We keep Django’s form handling intact.
+#}
+
+{% block extrahead %}
+  {{ block.super }}
+
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet" crossorigin="anonymous" referrerpolicy="no-referrer" />
+  <style>
+    .submit-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: flex-end;
+    }
+    .submit-row input, .submit-row button {
+      font-weight: 700;
+      padding: 10px 16px;
+      border-radius: 14px;
+      border: none;
+    }
+    .submit-row input.default,
+    .submit-row button.default {
+      background: linear-gradient(135deg, #e94560, #7c3aed) !important;
+      color: #fff !important;
+    }
+  </style>
+{% endblock %}
+

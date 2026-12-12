@@ -1,0 +1,198 @@
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Cartify 1.0\n"
+"Language: ta\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Loading"
+msgstr "ஏற்றுகிறது"
+
+msgid "Home"
+msgstr "முகப்பு"
+
+msgid "Products"
+msgstr "பொருட்கள்"
+
+msgid "Flash Sales"
+msgstr "அதிரடி விற்பனை"
+
+msgid "Offers"
+msgstr "சலுகைகள்"
+
+msgid "Compare"
+msgstr "ஒப்பிடு"
+
+msgid "Spin & Win"
+msgstr "சுழற்றி வெல்லு"
+
+msgid "Rewards"
+msgstr "வெகுமதிகள்"
+
+msgid "Orders"
+msgstr "ஆர்டர்கள்"
+
+msgid "My Coupons"
+msgstr "எனது கூப்பன்கள்"
+
+msgid "Change language"
+msgstr "மொழி மாற்று"
+
+msgid "Choose Language"
+msgstr "மொழி தேர்வு"
+
+msgid "Language"
+msgstr "மொழி"
+
+msgid "Toggle theme"
+msgstr "தீம் மாற்று"
+
+msgid "Search products..."
+msgstr "பொருட்கள் தேடு..."
+
+msgid "Scan"
+msgstr "ஸ்கேன்"
+
+msgid "Scan products"
+msgstr "பொருட்கள் ஸ்கேன்"
+
+msgid "View Cart"
+msgstr "கார்ட் காண்க"
+
+msgid "items in your cart"
+msgstr "கார்ட்டில் பொருட்கள்"
+
+msgid "Wishlist"
+msgstr "விருப்பப்பட்டியல்"
+
+msgid "items saved"
+msgstr "சேமித்தவை"
+
+msgid "Login"
+msgstr "உள்நுழைக"
+
+msgid "Register"
+msgstr "பதிவு"
+
+msgid "My Profile"
+msgstr "எனது சுயவிவரம்"
+
+msgid "My Orders"
+msgstr "எனது ஆர்டர்கள்"
+
+msgid "Logout"
+msgstr "வெளியேறு"
+
+msgid "Quick View"
+msgstr "விரைவு காட்சி"
+
+msgid "Shop"
+msgstr "கடை"
+
+msgid "Browse"
+msgstr "உலாவு"
+
+msgid "Quick Links"
+msgstr "விரைவு இணைப்புகள்"
+
+msgid "New Arrivals"
+msgstr "புதிய வருகைகள்"
+
+msgid "Featured"
+msgstr "சிறப்பு"
+
+msgid "Cart"
+msgstr "கார்ட்"
+
+msgid "Account"
+msgstr "கணக்கு"
+
+msgid "Profile"
+msgstr "சுயவிவரம்"
+
+msgid "Company"
+msgstr "நிறுவனம்"
+
+msgid "About Us"
+msgstr "எங்களை பற்றி"
+
+msgid "Careers"
+msgstr "வேலைவாய்ப்புகள்"
+
+msgid "Press Kit"
+msgstr "பிரஸ் கிட்"
+
+msgid "Admin Panel"
+msgstr "நிர்வாக பேனல்"
+
+msgid "Privacy Policy"
+msgstr "தனியுரிமை கொள்கை"
+
+msgid "Terms of Service"
+msgstr "சேவை விதிமுறைகள்"
+
+msgid "Support"
+msgstr "ஆதரவு"
+
+msgid "Help Center"
+msgstr "உதவி மையம்"
+
+msgid "Returns & Exchanges"
+msgstr "திரும்பல் & மாற்றம்"
+
+msgid "Shipping Info"
+msgstr "அனுப்புதல் தகவல்"
+
+msgid "Contact Us"
+msgstr "தொடர்புகொள்ளுங்கள்"
+
+msgid "Size Guide"
+msgstr "அளவு வழிகாட்டி"
+
+msgid "Continue Shopping"
+msgstr "தொடர்ந்து ஷாப்பிங்"
+
+msgid "Start Shopping"
+msgstr "ஷாப்பிங் தொடங்கு"
+
+msgid "Browse Products"
+msgstr "பொருட்களை உலாவு"
+
+msgid "Track Order"
+msgstr "ஆர்டர் கண்காணி"
+
+msgid "Order Details"
+msgstr "ஆர்டர் விவரங்கள்"
+
+msgid "Estimated Delivery"
+msgstr "மதிப்பிடப்பட்ட டெலிவரி"
+
+msgid "Distance Remaining"
+msgstr "மீதமுள்ள தூரம்"
+
+msgid "Current Speed"
+msgstr "தற்போதைய வேகம்"
+
+msgid "Delivery Progress"
+msgstr "டெலிவரி முன்னேற்றம்"
+
+msgid "Delivery Partner"
+msgstr "டெலிவரி பார்ட்னர்"
+
+msgid "Phone"
+msgstr "தொலைபேசி"
+
+msgid "Vehicle"
+msgstr "வாகனம்"
+
+msgid "Call Partner"
+msgstr "பார்ட்னரை அழைக்கவும்"
+
+msgid "Delivery partner will be assigned soon."
+msgstr "டெலிவரி பார்ட்னர் விரைவில் நியமிக்கப்படுவார்."
+
+msgid "Order Timeline"
+msgstr "ஆர்டர் காலவரிசை"

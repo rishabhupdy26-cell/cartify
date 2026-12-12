@@ -1,0 +1,210 @@
+{% load i18n humanize %}
+<!-- KPI Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-4 col-lg-3" data-aos="fade-up"><a href="/admin/catalog/product/" class="bb-stat p-3 h-100 d-block" style="text-decoration:none;cursor:pointer;">
+    <div class="bb-si" style="background:#3b82f618;color:#3b82f6;"><i class="fa-solid fa-boxes-stacked"></i></div>
+    <div class="bb-st">Total Products</div><div class="bb-sv">{{ kpi_total_products }}</div>
+    <div class="bb-ss"><i class="fa-solid fa-arrow-right me-1"></i>View all products →</div>
+  </a></div>
+  <div class="col-6 col-md-4 col-lg-3" data-aos="fade-up"><a href="/admin/orders/order/" class="bb-stat p-3 h-100 d-block" style="text-decoration:none;cursor:pointer;">
+    <div class="bb-si" style="background:#8b5cf618;color:#8b5cf6;"><i class="fa-solid fa-receipt"></i></div>
+    <div class="bb-st">Total Orders</div><div class="bb-sv">{{ kpi_total_orders }}</div>
+    <div class="bb-ss"><i class="fa-solid fa-arrow-right me-1"></i>View all orders →</div>
+  </a></div>
+  <div class="col-6 col-md-4 col-lg-3" data-aos="fade-up"><a href="/admin/users/user/" class="bb-stat p-3 h-100 d-block" style="text-decoration:none;cursor:pointer;">
+    <div class="bb-si" style="background:#06b6d418;color:#06b6d4;"><i class="fa-solid fa-user-group"></i></div>
+    <div class="bb-st">Total Users</div><div class="bb-sv">{{ kpi_total_users }}</div>
+    <div class="bb-ss"><i class="fa-solid fa-arrow-right me-1"></i>View all users →</div>
+  </a></div>
+  <div class="col-6 col-md-4 col-lg-3" data-aos="fade-up"><a href="/admin/orders/order/" class="bb-stat p-3 h-100 d-block" style="text-decoration:none;cursor:pointer;">
+    <div class="bb-si" style="background:#10b98118;color:#10b981;"><i class="fa-solid fa-indian-rupee-sign"></i></div>
+    <div class="bb-st">Total Revenue</div><div class="bb-sv">₹{{ kpi_total_revenue|floatformat:0|intcomma }}</div>
+    <div class="bb-ss"><i class="fa-solid fa-database me-1"></i>Excludes cancelled</div>
+  </a></div>
+  <div class="col-6 col-md-4 col-lg-3" data-aos="fade-up"><a href="/admin/orders/order/?status__exact=confirmed" class="bb-stat p-3 h-100 d-block" style="text-decoration:none;cursor:pointer;">
+    <div class="bb-si" style="background:#ef444418;color:#ef4444;"><i class="fa-solid fa-box-open"></i></div>
+    <div class="bb-st">Orders to Pack</div><div class="bb-sv">{{ kpi_orders_to_pack }}</div>
+    <div class="bb-ss"><a href="/admin/orders/order/?status__exact=confirmed" style="color:var(--accent-danger);text-decoration:none;">View Orders →</a></div>
+  </a></div>
+  <div class="col-6 col-md-4 col-lg-3" data-aos="fade-up"><a href="/admin/orders/order/?status__exact=shipped" class="bb-stat p-3 h-100 d-block" style="text-decoration:none;cursor:pointer;">
+    <div class="bb-si" style="background:#3b82f618;color:#3b82f6;"><i class="fa-solid fa-truck"></i></div>
+    <div class="bb-st">Shipped Orders</div><div class="bb-sv">{{ kpi_shipped_orders }}</div>
+    <div class="bb-ss"><a href="/admin/orders/order/?status__exact=shipped" style="color:var(--accent-primary);text-decoration:none;">View Orders →</a></div>
+  </a></div>
+  <div class="col-6 col-md-4 col-lg-3" data-aos="fade-up"><a href="/admin/orders/order/?status__exact=out_for_delivery" class="bb-stat p-3 h-100 d-block" style="text-decoration:none;cursor:pointer;">
+    <div class="bb-si" style="background:#f9731618;color:#f97316;"><i class="fa-solid fa-truck-fast"></i></div>
+    <div class="bb-st">Out for Delivery</div><div class="bb-sv">{{ kpi_out_for_delivery }}</div>
+    <div class="bb-ss"><a href="/admin/orders/order/?status__exact=out_for_delivery" style="color:#f97316;text-decoration:none;">View Orders →</a></div>
+  </a></div>
+  <div class="col-6 col-md-4 col-lg-3" data-aos="fade-up"><a href="/admin/orders/order/?status__exact=delivered" class="bb-stat p-3 h-100 d-block" style="text-decoration:none;cursor:pointer;">
+    <div class="bb-si" style="background:#10b98118;color:#10b981;"><i class="fa-solid fa-check-double"></i></div>
+    <div class="bb-st">Delivered Orders</div><div class="bb-sv">{{ kpi_delivered_orders }}</div>
+    <div class="bb-ss"><a href="/admin/orders/order/?status__exact=delivered" style="color:var(--accent-success);text-decoration:none;">View Orders →</a></div>
+  </a></div>
+</div>
+
+<!-- Recent Orders Table -->
+<div class="bb-card p-3 mb-4" data-aos="fade-up">
+  <div class="bb-ch mb-3"><i class="fa-solid fa-clock-rotate-left me-2" style="color:var(--accent-primary);"></i>Recent Orders</div>
+  <div style="overflow-x:auto;">
+    <table class="bb-tbl">
+      <thead><tr><th>Order #</th><th>Customer</th><th>Date</th><th>Total</th><th>Status</th><th>Payment</th><th>Action</th></tr></thead>
+      <tbody>
+      {% for o in recent_orders %}
+      <tr>
+        <td style="font-weight:700;">{{ o.order_number }}</td>
+        <td>{{ o.full_name }}</td>
+        <td style="white-space:nowrap;">{{ o.created_at|date:"d M Y h:i A" }}</td>
+        <td style="font-weight:700;">₹{{ o.total_amount }}</td>
+        <td><span class="bb-p bb-p-{{ o.status }}"><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:currentColor;margin-right:4px;vertical-align:middle;"></span>{{ o.get_status_display }}</span></td>
+        <td><span class="bb-p bb-p-{{ o.payment_status }}"><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:currentColor;margin-right:4px;vertical-align:middle;"></span>{{ o.payment_status|title }}</span></td>
+        <td><a href="/admin/orders/order/{{ o.id }}/change/" style="color:var(--accent-primary);font-weight:600;font-size:.82rem;text-decoration:none;">View</a></td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="7" style="text-align:center;padding:2rem;color:var(--text-muted);">No orders yet</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+
+
+<!-- Charts Row 1 -->
+<div class="bb-g2 mb-4">
+  <div class="bb-card p-3" data-aos="fade-up">
+    <div class="bb-ch mb-2"><i class="fa-solid fa-chart-area" style="color:#3b82f6;"></i>Monthly Orders</div>
+    <div style="height:270px;"><canvas id="bbSalesChart"></canvas></div>
+  </div>
+  <div class="bb-card p-3" data-aos="fade-up">
+    <div class="bb-ch mb-2"><i class="fa-solid fa-indian-rupee-sign" style="color:#10b981;"></i>Revenue Analytics</div>
+    <div style="height:270px;"><canvas id="bbRevenueChart"></canvas></div>
+  </div>
+</div>
+
+<!-- Charts Row 2 -->
+<div class="bb-g2 mb-4">
+  <div class="bb-card p-3" data-aos="fade-up">
+    <div class="bb-ch mb-2"><i class="fa-solid fa-ranking-star" style="color:#8b5cf6;"></i>Top Selling Products</div>
+    <div style="height:260px;"><canvas id="bbTopChart"></canvas></div>
+  </div>
+  <div class="bb-card p-3" data-aos="fade-up">
+    <div class="bb-ch mb-2"><i class="fa-solid fa-chart-pie" style="color:#f59e0b;"></i>Order Status</div>
+    <div style="height:260px;"><canvas id="bbStatusChart"></canvas></div>
+  </div>
+</div>
+
+<!-- Charts Row 3: Sales by Category -->
+<div class="bb-g2 mb-4">
+  <div class="bb-card p-3" data-aos="fade-up">
+    <div class="bb-ch mb-2"><i class="fa-solid fa-layer-group" style="color:#ec4899;"></i>Sales by Category</div>
+    <div style="height:260px;"><canvas id="bbCatChart"></canvas></div>
+  </div>
+  <div class="bb-card p-3" data-aos="fade-up">
+    <div class="bb-ch mb-2"><i class="fa-solid fa-chart-simple" style="color:#06b6d4;"></i>Quick Stats</div>
+    <div style="padding:12px 0;">
+      <div class="bb-lr"><span style="color:var(--text-secondary);font-size:.85rem;"><i class="fa-solid fa-boxes-stacked me-2" style="color:#3b82f6;"></i>Total Products</span><span style="font-weight:700;">{{ kpi_total_products }}</span></div>
+      <div class="bb-lr"><span style="color:var(--text-secondary);font-size:.85rem;"><i class="fa-solid fa-receipt me-2" style="color:#8b5cf6;"></i>Total Orders</span><span style="font-weight:700;">{{ kpi_total_orders }}</span></div>
+      <div class="bb-lr"><span style="color:var(--text-secondary);font-size:.85rem;"><i class="fa-solid fa-user-group me-2" style="color:#06b6d4;"></i>Registered Users</span><span style="font-weight:700;">{{ kpi_total_users }}</span></div>
+      <div class="bb-lr"><span style="color:var(--text-secondary);font-size:.85rem;"><i class="fa-solid fa-check-double me-2" style="color:#10b981;"></i>Delivered Orders</span><span style="font-weight:700;">{{ kpi_delivered_orders }}</span></div>
+      <div class="bb-lr"><span style="color:var(--text-secondary);font-size:.85rem;"><i class="fa-solid fa-clock me-2" style="color:#f59e0b;"></i>Pending Orders</span><span style="font-weight:700;">{{ kpi_pending_orders }}</span></div>
+      <div class="bb-lr"><span style="color:var(--text-secondary);font-size:.85rem;"><i class="fa-solid fa-triangle-exclamation me-2" style="color:#ef4444;"></i>Low Stock Items</span><span style="font-weight:700;">{{ kpi_low_stock_products }}</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- Quick Stats + Low Stock -->
+<div class="bb-g31 mb-4">
+
+  <div class="bb-card p-3" data-aos="fade-up">
+    <div class="d-flex align-items-center justify-content-between mb-3">
+      <div class="bb-ch"><i class="fa-solid fa-triangle-exclamation" style="color:#ef4444;"></i>Low Stock Alerts</div>
+      <a href="/admin/catalog/product/" style="font-size:.78rem;font-weight:700;color:var(--accent-primary);text-decoration:none;">All Products →</a>
+    </div>
+    {% for p in low_stock_list %}
+    <div class="bb-lr">
+      <div style="flex:1;min-width:0;">
+        <a href="/admin/catalog/product/{{ p.id }}/change/" style="color:var(--text-primary);text-decoration:none;font-weight:600;font-size:.84rem;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ p.name }}</a>
+        <span style="font-size:.72rem;color:var(--text-muted);">₹{{ p.price|floatformat:0|intcomma }}</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <div class="bb-bar"><div class="bb-bf" style="width:{% widthratio p.stock low_stock_threshold 100 %}%;background:{% if p.stock <= 5 %}#ef4444{% elif p.stock <= 10 %}#f59e0b{% else %}#3b82f6{% endif %};"></div></div>
+        <span style="font-size:.78rem;font-weight:700;{% if p.stock <= 5 %}color:#ef4444;{% elif p.stock <= 10 %}color:#f59e0b;{% else %}color:var(--text-secondary);{% endif %}">{{ p.stock }}</span>
+      </div>
+    </div>
+    {% empty %}
+    <div style="text-align:center;padding:24px;color:var(--text-muted);font-size:.85rem;">All products well stocked 🎉</div>
+    {% endfor %}
+  </div>
+</div>
+
+
+<!-- Quick Actions + Feature Links -->
+<div class="bb-g31 mb-4">
+  <div class="bb-card p-3" data-aos="fade-up">
+    <div class="bb-ch mb-3"><i class="fa-solid fa-bolt" style="color:#f59e0b;"></i>Quick Actions</div>
+    <div class="row g-2">
+      <div class="col-6 col-md-4"><a href="/admin/catalog/product/add/" class="bb-ql"><span><i class="fa-solid fa-plus me-2" style="color:#3b82f6;"></i>Add Product</span></a></div>
+      <div class="col-6 col-md-4"><a href="/admin/catalog/category/add/" class="bb-ql"><span><i class="fa-solid fa-folder-plus me-2" style="color:#10b981;"></i>Add Category</span></a></div>
+      <div class="col-6 col-md-4"><a href="/admin/orders/order/" class="bb-ql"><span><i class="fa-solid fa-receipt me-2" style="color:#8b5cf6;"></i>Manage Orders</span></a></div>
+      <div class="col-6 col-md-4"><a href="/admin/users/user/" class="bb-ql"><span><i class="fa-solid fa-users me-2" style="color:#06b6d4;"></i>Manage Users</span></a></div>
+      <div class="col-6 col-md-4"><a href="/admin/payments/payment/" class="bb-ql"><span><i class="fa-solid fa-credit-card me-2" style="color:#ec4899;"></i>Payments</span></a></div>
+      <div class="col-6 col-md-4"><a href="/admin/promotions/coupon/" class="bb-ql"><span><i class="fa-solid fa-ticket me-2" style="color:#f59e0b;"></i>Coupons</span></a></div>
+    </div>
+  </div>
+  <div class="bb-card p-3" data-aos="fade-up">
+    <div class="bb-ch mb-3"><i class="fa-solid fa-sparkles" style="color:#ec4899;"></i>Premium Features</div>
+    <div class="d-flex flex-column gap-2">
+      <a href="/admin/promotions/flashsale/" class="bb-ql"><span><i class="fa-solid fa-bolt me-2" style="color:#ff2d55;"></i>Flash Sales</span><span class="badge" style="background:#ff2d55;color:#fff;">{{ flash_sale_count }}</span></a>
+      <a href="/admin/promotions/offer/" class="bb-ql"><span><i class="fa-solid fa-tags me-2" style="color:#007aff;"></i>Offers</span><span class="badge" style="background:#007aff;color:#fff;">{{ offer_count }}</span></a>
+      <a href="/admin/promotions/coupon/" class="bb-ql"><span><i class="fa-solid fa-ticket me-2" style="color:#ff9500;"></i>Coupons</span><span class="badge" style="background:#ff9500;color:#fff;">{{ admin_coupon_count }}</span></a>
+      <a href="/admin/catalog/pricehistory/" class="bb-ql"><span><i class="fa-solid fa-chart-line me-2" style="color:#10b981;"></i>Price History</span><span class="badge" style="background:#10b981;color:#fff;">{{ price_history_count }}</span></a>
+    </div>
+  </div>
+</div>
+
+
+<!-- Charts + Counters JS (real Django data) -->
+<script>
+window.addEventListener('DOMContentLoaded',function(){
+  if(window.AOS)AOS.init({once:true,duration:500});
+
+  /* Theme-aware colors */
+  var dk=document.documentElement.dataset.theme==='dark'||(document.documentElement.dataset.theme==='auto'&&window.matchMedia('(prefers-color-scheme:dark)').matches)||(!document.documentElement.dataset.theme);
+  var tc=dk?'rgba(255,255,255,.75)':'rgba(15,23,42,.6)';
+  var gc=dk?'rgba(255,255,255,.08)':'rgba(15,23,42,.06)';
+  var dO={responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:tc,font:{weight:600,size:11}}}},scales:{x:{ticks:{color:tc,font:{size:10}},grid:{color:gc}},y:{ticks:{color:tc,font:{size:10}},grid:{color:gc},beginAtZero:true}}};
+
+  /* Real data from Django */
+  var mL={{ chart_month_labels|safe }};
+  var sD={{ chart_sales_data|safe }};
+  var rD={{ chart_revenue_data|safe }};
+  var stL={{ chart_status_labels|safe }};
+  var stD={{ chart_status_data|safe }};
+  var tpL={{ chart_top_products_labels|safe }};
+  var tpD={{ chart_top_products_data|safe }};
+
+  /* Monthly Orders */
+  var c1=document.getElementById('bbSalesChart');
+  if(c1)new Chart(c1,{type:'line',data:{labels:mL,datasets:[{label:'Orders',data:sD,borderColor:'#3b82f6',backgroundColor:'rgba(59,130,246,.15)',tension:.4,fill:true,pointRadius:4,pointBackgroundColor:'#3b82f6',borderWidth:2.5}]},options:dO});
+
+  /* Revenue */
+  var c2=document.getElementById('bbRevenueChart');
+  if(c2)new Chart(c2,{type:'bar',data:{labels:mL,datasets:[{label:'Revenue (₹)',data:rD,backgroundColor:'rgba(16,185,129,.5)',borderColor:'#10b981',borderWidth:2,borderRadius:8,barPercentage:.55}]},options:dO});
+
+  /* Top Products */
+  var c3=document.getElementById('bbTopChart');
+  if(c3)new Chart(c3,{type:'bar',data:{labels:tpL,datasets:[{label:'Units Sold',data:tpD,backgroundColor:['rgba(59,130,246,.55)','rgba(139,92,246,.55)','rgba(236,72,153,.55)','rgba(245,158,11,.55)','rgba(16,185,129,.55)'],borderColor:['#3b82f6','#8b5cf6','#ec4899','#f59e0b','#10b981'],borderWidth:2,borderRadius:8,barPercentage:.6}]},options:Object.assign({},dO,{indexAxis:'y'})});
+
+  /* Order Status Donut */
+  var c4=document.getElementById('bbStatusChart');
+  if(c4)new Chart(c4,{type:'doughnut',data:{labels:stL,datasets:[{data:stD,backgroundColor:['#f59e0b','#3b82f6','#8b5cf6','#06b6d4','#10b981','#ef4444'],borderWidth:0,hoverOffset:8}]},options:{responsive:true,maintainAspectRatio:false,cutout:'60%',plugins:{legend:{position:'bottom',labels:{color:tc,font:{size:11,weight:600},padding:12,usePointStyle:true,pointStyleWidth:8}}}}});
+
+  /* Sales by Category */
+  var ctL={{ chart_cat_labels|safe }};
+  var ctD={{ chart_cat_data|safe }};
+  var c5=document.getElementById('bbCatChart');
+  if(c5&&ctL.length)new Chart(c5,{type:'bar',data:{labels:ctL,datasets:[{label:'Revenue (₹)',data:ctD,backgroundColor:['rgba(236,72,153,.55)','rgba(59,130,246,.55)','rgba(139,92,246,.55)','rgba(16,185,129,.55)','rgba(245,158,11,.55)','rgba(6,182,212,.55)'],borderColor:['#ec4899','#3b82f6','#8b5cf6','#10b981','#f59e0b','#06b6d4'],borderWidth:2,borderRadius:8,barPercentage:.6}]},options:dO});
+});
+</script>
+

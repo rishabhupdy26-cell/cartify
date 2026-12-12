@@ -1,0 +1,28 @@
+{% extends "admin/delete_confirmation.html" %}
+{% load i18n static %}
+
+{% block extrahead %}
+  {{ block.super }}
+  <style>
+    .bb-delete {
+      border-radius: 16px;
+      background: rgba(239,68,68,0.12);
+      border: 1px solid rgba(239,68,68,0.35);
+    }
+    .bb-danger-btn {
+      background: linear-gradient(135deg, #dc3545, #b02a37) !important;
+      color: #fff !important;
+      border: none !important;
+      border-radius: 14px !important;
+      font-weight: 800 !important;
+      padding: 10px 16px !important;
+    }
+  </style>
+{% endblock %}
+
+{% block content %}
+  <div class="bb-delete">
+    {{ block.super }}
+  </div>
+{% endblock %}
+

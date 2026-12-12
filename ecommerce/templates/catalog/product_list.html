@@ -1,0 +1,209 @@
+{% extends 'base.html' %}
+{% load static i18n %}
+{% block title %}{% trans "Products" %} - Cartify{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/promotions.css' %}">
+{% endblock %}
+{% block content %}
+<div class="container page">
+  <div style="display:flex;gap:2rem;align-items:flex-start;flex-wrap:wrap;">
+    <!-- Sidebar -->
+    <div class="sidebar-filter">
+      <div class="card" style="padding:1.25rem;">
+        <div class="filter-section">
+          <h3 class="filter-title"><i class="fa-solid fa-list me-2" style="color:var(--accent);"></i>{% trans "Categories" %}</h3>
+          <a href="/products/" class="filter-link {% if not active_category %}active{% endif %}">
+            <i class="fa-solid fa-border-all me-1" style="font-size:.7rem;"></i>{% trans "All Products" %}
+          </a>
+          {% for cat in categories %}
+          <a href="/products/?category={{ cat.slug }}" class="filter-link {% if active_category.slug == cat.slug %}active{% endif %}">
+            <i class="fa-solid fa-chevron-right me-1" style="font-size:.55rem;"></i>{{ cat.name }}
+          </a>
+          {% endfor %}
+        </div>
+        <div class="filter-section">
+          <h3 class="filter-title"><i class="fa-solid fa-arrow-down-wide-short me-2" style="color:var(--accent);"></i>{% trans "Sort By" %}</h3>
+          <form method="get" id="sortForm">
+            {% if active_category %}<input type="hidden" name="category" value="{{ active_category.slug }}">{% endif %}
+            {% if search %}<input type="hidden" name="q" value="{{ search }}">{% endif %}
+            {% if price_min %}<input type="hidden" name="price_min" value="{{ price_min }}">{% endif %}
+            {% if price_max %}<input type="hidden" name="price_max" value="{{ price_max }}">{% endif %}
+            {% if brand %}<input type="hidden" name="brand" value="{{ brand }}">{% endif %}
+            <div class="d-flex flex-column gap-2">
+              <button type="submit" name="sort" value="newest" class="btn btn-sm {% if sort == 'newest' %}btn-primary{% else %}btn-outline{% endif %} btn-block">{% trans "Newest First" %}</button>
+              <button type="submit" name="sort" value="price_asc" class="btn btn-sm {% if sort == 'price_asc' %}btn-primary{% else %}btn-outline{% endif %} btn-block">{% trans "Price: Low to High" %}</button>
+              <button type="submit" name="sort" value="price_desc" class="btn btn-sm {% if sort == 'price_desc' %}btn-primary{% else %}btn-outline{% endif %} btn-block">{% trans "Price: High to Low" %}</button>
+            </div>
+          </form>
+        </div>
+        <div class="filter-section" style="border-bottom:none;margin-bottom:0;padding-bottom:0;">
+          <h3 class="filter-title"><i class="fa-solid fa-link me-2" style="color:var(--accent);"></i>{% trans "Quick Links" %}</h3>
+          <a href="/products/?sort=newest" class="filter-link"><i class="fa-regular fa-clock me-1" style="font-size:.7rem;"></i>{% trans "New Arrivals" %}</a>
+          <a href="/wishlist/" class="filter-link"><i class="fa-regular fa-heart me-1" style="font-size:.7rem;"></i>{% trans "Wishlist" %}</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main -->
+    <div style="flex:1;min-width:0;">
+      <div class="flex-between" style="margin-bottom:1.5rem;flex-wrap:wrap;gap:1rem;">
+        <div data-aos="fade-up">
+          <h1 style="font-size:1.4rem;font-weight:700;margin:0;letter-spacing:-.3px;">
+            {% if active_category %}{{ active_category.name }}{% elif search %}{% blocktranslate with q=search %}Results for "{{ q }}"{% endblocktranslate %}{% else %}{% trans "All Products" %}{% endif %}
+          </h1>
+          <p style="font-size:.85rem;color:var(--text-light);margin:4px 0 0;">
+            {{ products|length }} {% trans "products found" %}
+            {% if active_category %}in {{ active_category.name }}{% endif %}
+          </p>
+          {% if price_min or price_max or brand %}
+          <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:6px;">
+            {% if brand %}<span class="tag tag-accent" style="font-size:.72rem;"><i class="fa-solid fa-microphone me-1"></i>{% trans "Brand" %}: {{ brand }}</span>{% endif %}
+            {% if price_min %}<span class="tag tag-accent" style="font-size:.72rem;">{% trans "Min" %} ₹{{ price_min }}</span>{% endif %}
+            {% if price_max %}<span class="tag tag-accent" style="font-size:.72rem;">{% trans "Max" %} ₹{{ price_max }}</span>{% endif %}
+            <a href="/products/{% if search %}?q={{ search }}{% endif %}" style="font-size:.72rem;font-weight:600;color:var(--error);text-decoration:none;display:inline-flex;align-items:center;gap:3px;"><i class="fa-solid fa-xmark"></i>{% trans "Clear filters" %}</a>
+          </div>
+          {% endif %}
+        </div>
+
+        <div style="display:flex;gap:.75rem;align-items:center;" data-aos="fade-up">
+          <form method="get" style="display:flex;gap:.5rem;" id="searchForm">
+            {% if active_category %}<input type="hidden" name="category" value="{{ active_category.slug }}">{% endif %}
+            <div class="search-bar" style="max-width:240px;">
+              <i class="fa-solid fa-search search-icon"></i>
+              <input type="text" name="q" id="productSearchInput" value="{{ search }}" placeholder="{% trans 'Search products...' %}" style="padding-left:2.5rem;" autocomplete="off">
+              <div id="suggestionsBox" style="position:absolute;top:calc(100% + 6px);left:0;right:0;background:var(--bg1);border:1px solid var(--border);border-radius:var(--radius-sm);box-shadow:var(--shadow-hover);display:none;z-index:50;max-height:280px;overflow:auto;"></div>
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm"><i class="fa-solid fa-magnifying-glass"></i></button>
+          </form>
+        </div>
+      </div>
+
+      {% if products %}
+      <div class="grid-3" data-skeleton="6">
+        {% for p in products %}
+        <div class="product-card" data-aos="fade-up" data-aos-delay="{{ forloop.counter|divisibleby:3|yesno:'0,50,100' }}">
+          <div class="product-media">
+            {% with pimg=p.images.all.0 %}
+              <a href="/product/{{ p.slug }}/">
+                {% if pimg and pimg.image %}<img src="{{ pimg.image.url }}" alt="{{ p.name }}">
+                {% elif p.image %}<img src="{{ p.image.url }}" alt="{{ p.name }}">
+                {% else %}<div class="no-img"><i class="fa-solid fa-box-open"></i></div>{% endif %}
+              </a>
+            {% endwith %}
+            {% if p.discount_percent > 0 %}
+              <span class="bb-discount">-{{ p.discount_percent }}%</span>
+            {% endif %}
+            <form method="post" action="/wishlist/toggle/{{ p.id }}/" style="margin:0;">
+              {% csrf_token %}
+              <button type="submit" class="bb-wishlist-btn" title="Toggle wishlist">
+                <i class="fa-regular fa-heart"></i>
+              </button>
+            </form>
+            <div class="bb-quick-view">
+              <button class="btn btn-sm btn-primary" data-quick-view="{{ p.id }}" data-name="{{ p.name }}" data-price="{{ p.price }}" data-img="{% with pimg=p.images.all.0 %}{% if pimg and pimg.image %}{{ pimg.image.url }}{% elif p.image %}{{ p.image.url }}{% endif %}{% endwith %}" data-slug="{{ p.slug }}">
+                <i class="fa-solid fa-eye"></i> {% trans "Quick View" %}
+              </button>
+            </div>
+            {% if not p.in_stock %}
+              <div class="bb-oos-overlay"><span>{% trans "Out of Stock" %}</span></div>
+            {% endif %}
+          </div>
+          <div class="product-card-body">
+            <div class="product-card-title"><a href="/product/{{ p.slug }}/">{{ p.name }}</a></div>
+            <div style="margin-top:4px;">
+              <span class="product-card-price">₹{{ p.price }}</span>
+              {% if p.compare_price %}<span class="product-card-compare">₹{{ p.compare_price }}</span>{% endif %}
+            </div>
+          </div>
+          <div class="product-card-footer">
+            <form method="post" action="/wishlist/toggle/{{ p.id }}/" style="margin:0;flex:0;">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-outline btn-sm btn-icon" title="Toggle wishlist">
+                <i class="fa-regular fa-heart"></i>
+              </button>
+            </form>
+            {% if p.in_stock %}
+            <form method="post" action="/cart/add/{{ p.id }}/" style="flex:1;">{% csrf_token %}<input type="hidden" name="quantity" value="1">
+              <button type="submit" class="btn btn-primary btn-sm btn-block"><i class="fa-solid fa-cart-plus me-1"></i>{% trans "Add to Cart" %}</button>
+            </form>
+            <a href="/cart/buy-now/{{ p.id }}/" class="bb-buy-now">{% trans "Buy Now" %}</a>
+            {% endif %}
+            <a href="/product/{{ p.slug }}/" class="btn btn-outline btn-sm btn-icon"><i class="fa-solid fa-eye"></i></a>
+            <button class="bb-compare-toggle" data-compare-toggle="{{ p.id }}" data-compare-name="{{ p.name }}" data-compare-img="{% with pimg=p.images.all.0 %}{% if pimg and pimg.image %}{{ pimg.image.url }}{% elif p.image %}{{ p.image.url }}{% endif %}{% endwith %}" style="padding:6px 10px;" title="Add to Compare">
+              <i class="fa-solid fa-code-compare"></i>
+            </button>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="empty-state" data-aos="scale-in">
+        <span class="empty-state-icon"><i class="fa-solid fa-search"></i></span>
+        <h3>{% trans "No products found" %}</h3>
+        <p>{% trans "Try a different search or category." %}</p>
+        <a href="/products/" class="btn btn-primary"><i class="fa-solid fa-arrow-left me-1"></i>{% trans "View All Products" %}</a>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<script>
+  (function () {
+    const input = document.getElementById('productSearchInput');
+    const box = document.getElementById('suggestionsBox');
+    if (!input || !box) return;
+
+    let timer = null;
+    let lastQuery = '';
+
+    function hideBox() {
+      box.style.display = 'none';
+      box.innerHTML = '';
+    }
+
+    function renderSuggestions(items) {
+      if (!items || !items.length) {
+        box.style.display = 'block';
+        box.innerHTML = '<div style="padding:12px 14px;color:var(--text-light);font-size:.85rem;">No suggestions</div>';
+        return;
+      }
+      box.style.display = 'block';
+      box.innerHTML = items.map((it) => {
+        const label = (it.name || it.slug || '').toString();
+        const href = '/product/' + encodeURIComponent(it.slug) + '/';
+        return '<a href="' + href + '" style="display:flex;align-items:center;gap:12px;padding:10px 14px;color:var(--text);text-decoration:none;border-bottom:1px solid var(--border);transition:background .2s;" onmouseover="this.style.background=\'rgba(255,45,85,.04)\'" onmouseout="this.style.background=\'\'">' +
+          '<span style="width:32px;height:32px;border-radius:8px;background:rgba(255,45,85,.08);display:flex;align-items:center;justify-content:center;"><i class="fa-solid fa-box" style="color:var(--accent);font-size:.8rem;"></i></span>' +
+          '<div><div style="font-size:.88rem;font-weight:500;">' + label + '</div><div style="font-size:.72rem;color:var(--text-light);">View product</div></div>' +
+          '</a>';
+      }).join('');
+    }
+
+    input.addEventListener('input', function () {
+      const q = (input.value || '').trim();
+      lastQuery = q;
+      if (timer) clearTimeout(timer);
+      if (q.length < 2) { hideBox(); return; }
+      timer = setTimeout(() => {
+        fetch('/products/?suggest=1&q=' + encodeURIComponent(q), {
+          headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        })
+          .then((r) => r.json())
+          .then((data) => {
+            if (lastQuery !== q) return;
+            renderSuggestions(data && data.results ? data.results : []);
+          })
+          .catch(() => { hideBox(); });
+      }, 250);
+    });
+
+    document.addEventListener('click', function (e) {
+      if (!box.contains(e.target) && e.target !== input) { hideBox(); }
+    });
+  })();
+</script>
+{% endblock %}
+{% block extra_js %}
+<script src="{% static 'js/promotions.js' %}"></script>
+{% endblock %}
+

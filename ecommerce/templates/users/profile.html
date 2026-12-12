@@ -1,0 +1,76 @@
+{% extends 'base.html' %}
+{% load i18n %}
+{% block title %}{% trans "My Profile" %} - Cartify{% endblock %}
+{% block content %}
+<div class="container" style="max-width:680px;padding:3rem 1rem;">
+  <div style="display:flex;align-items:center;gap:16px;margin-bottom:2rem;" data-aos="fade-up">
+    <div class="profile-avatar">
+      {{ user.first_name|first|default:user.email|first|upper }}
+    </div>
+    <div>
+      <h1 style="font-size:1.4rem;font-weight:700;margin:0;letter-spacing:-.3px;">
+        {{ user.first_name|default:"My Profile" }} {{ user.last_name }}
+      </h1>
+      <p style="color:var(--text-light);margin:2px 0 0;font-size:.88rem;">
+        <i class="fa-regular fa-envelope me-1"></i>{{ user.email }}
+      </p>
+    </div>
+  </div>
+
+  <div class="card" style="padding:2rem;" data-aos="fade-up">
+    <h2 style="font-size:1.05rem;font-weight:700;margin-bottom:1.5rem;letter-spacing:-.2px;">
+      <i class="fa-regular fa-pen-to-square me-2" style="color:var(--accent);"></i>{% trans "Edit Profile" %}
+    </h2>
+    <form method="post">
+      {% csrf_token %}
+      <div class="grid-2">
+        <div class="form-group">
+          <label>{% trans "First Name" %}</label>
+          <input type="text" name="first_name" class="form-control" value="{{ user.first_name }}" placeholder="First name">
+        </div>
+        <div class="form-group">
+          <label>{% trans "Last Name" %}</label>
+          <input type="text" name="last_name" class="form-control" value="{{ user.last_name }}" placeholder="{% trans 'Last name' %}">
+        </div>
+      </div>
+      <div class="form-group">
+        <label><i class="fa-solid fa-phone me-1"></i>{% trans "Phone" %}</label>
+        <input type="text" name="phone" class="form-control" value="{{ user.phone }}" placeholder="+91 9876543210">
+      </div>
+      <div class="form-group">
+        <label><i class="fa-solid fa-location-dot me-1"></i>{% trans "Address" %}</label>
+        <textarea name="address" class="form-control" placeholder="Street, building, area...">{{ user.address }}</textarea>
+      </div>
+      <div class="grid-3">
+        <div class="form-group">
+          <label>{% trans "City" %}</label>
+          <input type="text" name="city" class="form-control" value="{{ user.city }}" placeholder="Mumbai">
+        </div>
+        <div class="form-group">
+          <label>{% trans "State" %}</label>
+          <input type="text" name="state" class="form-control" value="{{ user.state }}" placeholder="Maharashtra">
+        </div>
+        <div class="form-group">
+          <label>{% trans "Pincode" %}</label>
+          <input type="text" name="pincode" class="form-control" value="{{ user.pincode }}" placeholder="400001">
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary">
+        <i class="fa-solid fa-floppy-disk me-1"></i> {% trans "Save Changes" %}
+      </button>
+    </form>
+  </div>
+
+  <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:1.5rem;" data-aos="fade-up">
+    <a href="/orders/my-orders/" class="btn btn-secondary">
+      <i class="fa-solid fa-box me-1"></i> {% trans "My Orders" %}
+    </a>
+    <a href="/wishlist/" class="btn btn-outline">
+      <i class="fa-regular fa-heart me-1"></i> {% trans "My Wishlist" %}
+    </a>
+    <a href="/users/logout/" class="btn btn-danger">
+      <i class="fa-solid fa-right-from-bracket me-1"></i> {% trans "Logout" %}
+    </a>
+  </div>
+</div>
+{% endblock %}

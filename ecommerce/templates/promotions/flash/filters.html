@@ -1,0 +1,30 @@
+{% load i18n %}
+<div class="fs-category-bar" role="group" aria-label="{% trans 'Electronics categories' %}">
+  <button class="fs-category" type="button" data-fs-category="all" aria-pressed="true"><i class="fa-solid fa-layer-group" aria-hidden="true"></i> {% trans "All Deals" %}</button>
+  {% for key, label, icon, terms in categories %}
+    <button class="fs-category" type="button" data-fs-category="{{ key }}" aria-pressed="false"><i class="fa-solid fa-{{ icon }}" aria-hidden="true"></i> {% trans label %}</button>
+  {% endfor %}
+</div>
+{% if sales %}
+<div class="fs-filters" id="fsFilters" hidden>
+  <label>{% trans "Sort by" %}
+    <select id="fsSort">
+      <option value="new">{% trans "Newest First" %}</option>
+      <option value="price-asc">{% trans "Price: Low to High" %}</option>
+      <option value="price-desc">{% trans "Price: High to Low" %}</option>
+      <option value="discount">{% trans "Highest Discount" %}</option>
+      <option value="rated" disabled>{% trans "Best Rated (reviews unavailable)" %}</option>
+      <option value="ending" selected>{% trans "Ending Soon" %}</option>
+    </select>
+  </label>
+  {% if brands %}
+    <label>{% trans "Brand" %}
+      <select id="fsBrand">
+        <option value="">{% trans "All brands" %}</option>
+        {% for brand in brands %}<option>{{ brand }}</option>{% endfor %}
+      </select>
+    </label>
+  {% endif %}
+  <label class="fs-checkbox"><input type="checkbox" id="fsAvailable"> {% trans "In Stock Only" %}</label>
+</div>
+{% endif %}

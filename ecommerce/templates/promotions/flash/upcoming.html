@@ -1,0 +1,35 @@
+{% load i18n %}
+<section class="fs-section" aria-labelledby="upcoming-heading">
+  <header class="fs-heading"><div><span class="fs-eyebrow">{% trans "Coming up next" %}</span><h2 id="upcoming-heading">{% trans "Upcoming Deals" %}</h2></div></header>
+  {% if upcoming_sales %}
+    <div class="fs-mini-grid">
+      {% for sale in upcoming_sales %}
+        <article class="fs-mini" data-fs-upcoming="{{ sale.pk }}">
+          <div class="fs-mini-media">{% include 'promotions/flash/image.html' with product=sale.product only %}</div>
+          <div>
+            <h3><a href="{% url 'product_detail' sale.product.slug %}">{{ sale.product.name }}</a></h3>
+            <time datetime="{{ sale.start_date|date:'c' }}">{{ sale.start_date|date:"j M Y, g:i A T" }}</time>
+            {% include 'promotions/flash/countdown.html' with deadline=sale.start_date launch=True compact=True only %}
+            <button type="button" class="fs-button fs-outline" data-fs-notify="{{ sale.pk }}" aria-pressed="false" hidden>{% trans "Notify Me" %}</button>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="fs-mini fs-muted">{% trans "No upcoming sales are scheduled yet." %}</p>
+  {% endif %}
+</section>
+{% if ended_sales %}
+<section class="fs-section" data-fs-ended-section aria-labelledby="ended-heading">
+  <header class="fs-heading"><h2 id="ended-heading">{% trans "Recently ended" %}</h2></header>
+  <div class="fs-mini-grid">
+    {% for sale in ended_sales %}
+      <article class="fs-mini">
+        <div class="fs-mini-media">{% include 'promotions/flash/image.html' with product=sale.product only %}</div>
+        <div><h3><a href="{% url 'product_detail' sale.product.slug %}">{{ sale.product.name }}</a></h3>
+        <time datetime="{{ sale.end_date|date:'c' }}">{% trans "Ended" %} {{ sale.end_date|date:"j M, g:i A T" }}</time></div>
+      </article>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}

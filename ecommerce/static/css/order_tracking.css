@@ -1,0 +1,160 @@
+/* ==========================================================================
+   Order Tracking — Live Map Page Styles
+   Extracted from templates/order_tracking/track_order.html so styles live
+   in static/css per project structure conventions.
+   ========================================================================== */
+
+/* --- Map container ------------------------------------------------------ */
+#tracking-map {
+  height: 550px !important;
+  min-height: 550px !important;
+  width: 100% !important;
+  border-radius: 12px;
+  z-index: 1;
+  background: #e5e7eb; /* neutral base visible only if tiles are unavailable */
+}
+.leaflet-container {
+  height: 550px !important;
+  width: 100% !important;
+  border-radius: 12px;
+  font-family: var(--font);
+}
+
+/* Live "refreshing" pulse badge shown over the map while polling */
+.live-badge {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 500;
+  background: rgba(0, 0, 0, .65);
+  color: #fff;
+  font-size: .72rem;
+  font-weight: 600;
+  padding: 5px 12px;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  backdrop-filter: blur(6px);
+}
+.live-badge .live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #00e676;
+  animation: live-pulse 1.4s infinite;
+}
+@keyframes live-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(0,230,118,.6); }
+  70% { box-shadow: 0 0 0 6px rgba(0,230,118,0); }
+}
+
+/* Map wrapper needs relative positioning so the live badge can overlay it */
+.map-wrapper { position: relative; }
+
+/* Fullscreen toggle button (top-left corner of the map) */
+.map-fullscreen-btn {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  z-index: 500;
+  background: #fff;
+  color: #1d1d1f;
+  border: none;
+  border-radius: 8px;
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 8px rgba(0,0,0,.25);
+  cursor: pointer;
+}
+.map-wrapper.map-fullscreen #tracking-map,
+.map-wrapper.map-fullscreen .leaflet-container {
+  height: 100vh !important;
+  min-height: 100vh !important;
+  border-radius: 0;
+}
+.map-wrapper.map-fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  background: #000;
+}
+
+/* Clean fallback card shown inside the map area ONLY when the basemap
+   provider cannot serve tiles (or Leaflet itself failed to load). It sits
+   above the map (which forms its own stacking context at z-index 1) but
+   below the LIVE badge / fullscreen button (z-index 500), and ignores
+   pointer events so the map can still be dragged and zoomed. */
+.map-fallback {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 450;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: calc(100% - 32px);
+  padding: 12px 16px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, .95);
+  color: #1d1d1f;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, .18);
+  font-size: .85rem;
+  text-align: left;
+  pointer-events: none;
+}
+.map-fallback[hidden] { display: none !important; }
+.map-fallback i { font-size: 1.4rem; color: var(--accent); flex-shrink: 0; }
+.map-fallback strong { display: block; font-weight: 600; }
+.map-fallback span { display: block; color: var(--text-light); font-size: .78rem; margin-top: 2px; }
+
+/* --- Order status timeline ------------------------------------------------ */
+.status-timeline { position: relative; padding: 0; margin: 0; list-style: none; }
+.status-timeline li { display: flex; align-items: flex-start; gap: 14px; padding: 10px 0; position: relative; }
+.status-timeline li:not(:last-child)::before { content: ''; position: absolute; left: 15px; top: 38px; bottom: -10px; width: 2px; background: var(--border); }
+.status-timeline li.completed:not(:last-child)::before { background: var(--success); }
+.status-timeline .status-icon { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: .8rem; flex-shrink: 0; background: var(--bg0); color: var(--text-light); border: 2px solid var(--border); transition: all .3s; }
+.status-timeline li.completed .status-icon { background: var(--success); color: #fff; border-color: var(--success); }
+.status-timeline li.active .status-icon { background: var(--accent); color: #fff; border-color: var(--accent); box-shadow: 0 0 0 4px rgba(255,45,85,.15); animation: pulse-dot 2s infinite; }
+.status-timeline .status-text { flex: 1; }
+.status-timeline .status-text h4 { margin: 0; font-size: .9rem; font-weight: 600; }
+.status-timeline .status-text p { margin: 2px 0 0; font-size: .78rem; color: var(--text-light); }
+
+@keyframes pulse-dot { 0%, 100% { box-shadow: 0 0 0 4px rgba(255,45,85,.15); } 50% { box-shadow: 0 0 0 8px rgba(255,45,85,.08); } }
+
+/* --- Driver card ---------------------------------------------------------- */
+.driver-card { background: var(--bg1); border-radius: var(--radius-sm); padding: 1rem; display: flex; align-items: center; gap: 14px; }
+.driver-avatar { width: 52px; height: 52px; border-radius: 50%; background: linear-gradient(135deg, var(--accent), #ff6b8a); display: flex; align-items: center; justify-content: center; color: #fff; font-size: 1.2rem; flex-shrink: 0; overflow: hidden; }
+.driver-info h4 { margin: 0; font-size: .92rem; font-weight: 600; }
+.driver-info p { margin: 2px 0 0; font-size: .8rem; color: var(--text-light); }
+
+/* --- ETA / distance / speed cards ----------------------------------------- */
+.eta-card { background: linear-gradient(135deg, rgba(255,45,85,.08), rgba(255,45,85,.02)); border: 1px solid rgba(255,45,85,.12); border-radius: var(--radius-sm); padding: 1rem; text-align: center; }
+.eta-card .eta-value { font-size: 1.6rem; font-weight: 800; color: var(--accent); }
+.eta-card .eta-label { font-size: .78rem; color: var(--text-light); margin-top: 2px; }
+
+/* --- Progress bar ---------------------------------------------------------- */
+.progress-track { height: 6px; border-radius: 3px; background: var(--bg0); overflow: hidden; }
+.progress-track .progress-fill { height: 100%; border-radius: 3px; background: linear-gradient(90deg, var(--accent), #ff6b8a); transition: width .8s ease; }
+
+.delivery-truck { font-size: 1.8rem; animation: truck-bounce 1s ease infinite; display: inline-block; }
+@keyframes truck-bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+
+.info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.info-item { background: var(--bg1); border-radius: var(--radius-xs); padding: 10px 12px; }
+.info-item .info-label { font-size: .72rem; color: var(--text-light); text-transform: uppercase; letter-spacing: .5px; }
+.info-item .info-value { font-size: .9rem; font-weight: 600; margin-top: 2px; }
+
+@media (max-width: 992px) {
+  .tracking-grid { grid-template-columns: 1fr !important; }
+}
+
+@media (max-width: 768px) {
+  #tracking-map { height: 350px !important; min-height: 350px !important; }
+  .leaflet-container { height: 350px !important; }
+  .info-grid { grid-template-columns: 1fr; }
+}

@@ -1,0 +1,198 @@
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Cartify 1.0\n"
+"Language: kn\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Loading"
+msgstr "ಲೋಡ್ ಆಗುತ್ತಿದೆ"
+
+msgid "Home"
+msgstr "ಮುಖಪುಟ"
+
+msgid "Products"
+msgstr "ಉತ್ಪನ್ನಗಳು"
+
+msgid "Flash Sales"
+msgstr "ಫ್ಲ್ಯಾಶ್ ಸೇಲ್"
+
+msgid "Offers"
+msgstr "ಆಫರ್‌ಗಳು"
+
+msgid "Compare"
+msgstr "ಹೋಲಿಕೆ"
+
+msgid "Spin & Win"
+msgstr "ಸ್ಪಿನ್ & ವಿನ್"
+
+msgid "Rewards"
+msgstr "ಬಹುಮಾನಗಳು"
+
+msgid "Orders"
+msgstr "ಆರ್ಡರ್‌ಗಳು"
+
+msgid "My Coupons"
+msgstr "ನನ್ನ ಕೂಪನ್‌ಗಳು"
+
+msgid "Change language"
+msgstr "ಭಾಷೆ ಬದಲಾಯಿಸಿ"
+
+msgid "Choose Language"
+msgstr "ಭಾಷೆ ಆಯ್ಕೆ"
+
+msgid "Language"
+msgstr "ಭಾಷೆ"
+
+msgid "Toggle theme"
+msgstr "ಥೀಮ್ ಬದಲಿಸಿ"
+
+msgid "Search products..."
+msgstr "ಉತ್ಪನ್ನ ಹುಡುಕಿ..."
+
+msgid "Scan"
+msgstr "ಸ್ಕ್ಯಾನ್"
+
+msgid "Scan products"
+msgstr "ಉತ್ಪನ್ನ ಸ್ಕ್ಯಾನ್"
+
+msgid "View Cart"
+msgstr "ಕಾರ್ಟ್ ನೋಡಿ"
+
+msgid "items in your cart"
+msgstr "ಕಾರ್ಟ್‌ನಲ್ಲಿ ಐಟಂ"
+
+msgid "Wishlist"
+msgstr "ವಿಶ್‌ಲಿಸ್ಟ್"
+
+msgid "items saved"
+msgstr "ಉಳಿಸಿದ ಐಟಂ"
+
+msgid "Login"
+msgstr "ಲಾಗಿನ್"
+
+msgid "Register"
+msgstr "ನೋಂದಣಿ"
+
+msgid "My Profile"
+msgstr "ನನ್ನ ಪ್ರೊಫೈಲ್"
+
+msgid "My Orders"
+msgstr "ನನ್ನ ಆರ್ಡರ್‌ಗಳು"
+
+msgid "Logout"
+msgstr "ಲಾಗ್ ಔಟ್"
+
+msgid "Quick View"
+msgstr "ತ್ವರಿತ ನೋಟ"
+
+msgid "Shop"
+msgstr "ಅಂಗಡಿ"
+
+msgid "Browse"
+msgstr "ಬ್ರೌಸ್"
+
+msgid "Quick Links"
+msgstr "ತ್ವರಿತ ಲಿಂಕ್‌ಗಳು"
+
+msgid "New Arrivals"
+msgstr "ಹೊಸ ಆಗಮನ"
+
+msgid "Featured"
+msgstr "ವೈಶಿಷ್ಟ್ಯ"
+
+msgid "Cart"
+msgstr "ಕಾರ್ಟ್"
+
+msgid "Account"
+msgstr "ಖಾತೆ"
+
+msgid "Profile"
+msgstr "ಪ್ರೊಫೈಲ್"
+
+msgid "Company"
+msgstr "ಕಂಪನಿ"
+
+msgid "About Us"
+msgstr "ನಮ್ಮ ಬಗ್ಗೆ"
+
+msgid "Careers"
+msgstr "ವೃತ್ತಿ"
+
+msgid "Press Kit"
+msgstr "ಪ್ರೆಸ್ ಕಿಟ್"
+
+msgid "Admin Panel"
+msgstr "ಅಡ್ಮಿನ್ ಪ್ಯಾನೆಲ್"
+
+msgid "Privacy Policy"
+msgstr "ಗೌಪ್ಯತಾ ನೀತಿ"
+
+msgid "Terms of Service"
+msgstr "ಸೇವಾ ನಿಯಮಗಳು"
+
+msgid "Support"
+msgstr "ಬೆಂಬಲ"
+
+msgid "Help Center"
+msgstr "ಸಹಾಯ ಕೇಂದ್ರ"
+
+msgid "Returns & Exchanges"
+msgstr "ಹಿಂತಿರುಗಿಸುವಿಕೆ & ವಿನಿಮಯ"
+
+msgid "Shipping Info"
+msgstr "ಶಿಪ್ಪಿಂಗ್ ಮಾಹಿತಿ"
+
+msgid "Contact Us"
+msgstr "ಸಂಪರ್ಕಿಸಿ"
+
+msgid "Size Guide"
+msgstr "ಗಾತ್ರ ಮಾರ್ಗದರ್ಶಿ"
+
+msgid "Continue Shopping"
+msgstr "ಶಾಪಿಂಗ್ ಮುಂದುವರಿಸಿ"
+
+msgid "Start Shopping"
+msgstr "ಶಾಪಿಂಗ್ ಪ್ರಾರಂಭಿಸಿ"
+
+msgid "Browse Products"
+msgstr "ಉತ್ಪನ್ನ ಬ್ರೌಸ್ ಮಾಡಿ"
+
+msgid "Track Order"
+msgstr "ಆರ್ಡರ್ ಟ್ರ್ಯಾಕ್"
+
+msgid "Order Details"
+msgstr "ಆರ್ಡರ್ ವಿವರ"
+
+msgid "Estimated Delivery"
+msgstr "ಅಂದಾಜು ವಿತರಣೆ"
+
+msgid "Distance Remaining"
+msgstr "ಉಳಿದ ದೂರ"
+
+msgid "Current Speed"
+msgstr "ಪ್ರಸ್ತುತ ವೇಗ"
+
+msgid "Delivery Progress"
+msgstr "ವಿತರಣೆ ಪ್ರಗತಿ"
+
+msgid "Delivery Partner"
+msgstr "ವಿತರಣಾ ಪಾಲುದಾರ"
+
+msgid "Phone"
+msgstr "ಫೋನ್"
+
+msgid "Vehicle"
+msgstr "ವಾಹನ"
+
+msgid "Call Partner"
+msgstr "ಪಾಲುದಾರನಿಗೆ ಕರೆ ಮಾಡಿ"
+
+msgid "Delivery partner will be assigned soon."
+msgstr "ವಿತರಣಾ ಪಾಲುದಾರನನ್ನು ಶೀಘ್ರದಲ್ಲೇ ನಿಯೋಜಿಸಲಾಗುವುದು."
+
+msgid "Order Timeline"
+msgstr "ಆರ್ಡರ್ ಟೈಮ್‌ಲೈನ್"

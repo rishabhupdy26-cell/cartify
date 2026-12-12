@@ -1,0 +1,11 @@
+{% load i18n %}
+<div class="fs-state">
+  <i class="fa-solid fa-bolt fs-state-icon" aria-hidden="true"></i>
+  <h3>{% trans "No active flash sales right now" %}</h3>
+  <p>{% trans "Check back soon for lightning deals, or browse our full catalog." %}</p>
+  <div class="fs-state-actions">
+    <a href="{% url 'product_list' %}" class="fs-button fs-primary">{% trans "Browse Products" %}</a>
+    <a href="{% url 'offers' %}" class="fs-button fs-outline">{% trans "See Offers" %}</a>
+    <a href="#sale-alerts" class="fs-text-link">{% trans "Get Notified" %}</a>
+  </div>
+</div>

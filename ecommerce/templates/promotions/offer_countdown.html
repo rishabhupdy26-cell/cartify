@@ -1,0 +1,8 @@
+{% load i18n %}
+<div class="bb-offer-timer" data-countdown="{{ offer.end_date.isoformat }}">
+  <i class="fa-regular fa-clock" aria-hidden="true"></i>
+  <span>
+    <span data-cd-days>00</span>d : <span data-cd-hours>00</span>h : <span data-cd-mins>00</span>m : <span data-cd-secs>00</span>s
+  </span>
+  <span data-cd-expired-label style="display:none;">{% trans "Offer Ended" %}</span>
+</div>

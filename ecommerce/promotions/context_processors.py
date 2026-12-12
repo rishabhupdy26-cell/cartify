@@ -1,0 +1,63 @@
+from .models import FlashSale
+from django.utils import timezone
+
+
+def compare_count_processor(request):
+    ids = request.session.get('compare_list', [])
+    if not isinstance(ids, list):
+        ids = []
+    return {'compare_count': len(ids)}
+
+
+def active_flash_sale_processor(request):
+    """Expose whether any flash sale is currently live, for nav badges."""
+    # Admin pages don't render the storefront nav — skip the query there.
+    if request.path.startswith('/admin/'):
+        return {'live_flash_sales_count': 0}
+    return {'live_flash_sales_count': FlashSale.objects.live(timezone.now()).count()}
+
+
+# ============================================================
+# ADMIN DASHBOARD: Top-navbar notification bell (real data)
+# ============================================================
+LOW_STOCK_THRESHOLD = 20
+
+
+def admin_notifications_processor(request):
+    """Provide real pending-order / low-stock notifications for the admin
+    top navbar bell. Scoped to /admin/ requests only so the storefront pages
+    don't pay for the extra queries.
+    """
+    if not request.path.startswith('/admin/'):
+        return {}
+
+    from orders.models import Order
+    from catalog.models import Product
+
+    pending_orders_count = Order.objects.filter(status='pending').count()
+    low_stock_count = Product.objects.filter(is_active=True, stock__lte=LOW_STOCK_THRESHOLD).count()
+
+    notifications = []
+    for order in Order.objects.filter(status='pending').order_by('-created_at')[:4]:
+        notifications.append({
+            'icon': 'fa-receipt',
+            'color': '#f59e0b',
+            'text': f'Order {order.order_number} is pending confirmation',
+            'time': order.created_at,
+            'url': f'/admin/orders/order/{order.id}/change/',
+        })
+    for product in Product.objects.filter(is_active=True, stock__lte=LOW_STOCK_THRESHOLD).order_by('stock')[:4]:
+        notifications.append({
+            'icon': 'fa-triangle-exclamation',
+            'color': '#ef4444',
+            'text': f'{product.name} is low on stock ({product.stock} left)',
+            'time': None,
+            'url': f'/admin/catalog/product/{product.id}/change/',
+        })
+
+    return {
+        'admin_pending_orders_count': pending_orders_count,
+        'admin_low_stock_count': low_stock_count,
+        'admin_notifications_total': pending_orders_count + low_stock_count,
+        'admin_notifications': notifications[:6],
+    }

@@ -1,0 +1,25 @@
+{% load static i18n %}
+<section class="fs-hero" aria-labelledby="fs-hero-title">
+  <div class="fs-hero-copy">
+    <span class="fs-hero-badge"><i class="fa-solid fa-bolt" aria-hidden="true"></i> {% trans "Flash Sale" %}</span>
+    <h1 id="fs-hero-title">{% trans "Electronics Flash" %} <span>{% trans "SALE" %}</span></h1>
+    <p>{% trans "Limited-time deals on top electronics. Grab the best tech at unbeatable prices!" %}</p>
+    <a class="fs-button fs-white" href="#electronics-deals">{% trans "Shop Now" %} <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+  </div>
+  <div class="fs-hero-art">
+    <img src="{% static 'images/electronics-flash-hero.webp' %}" alt="" width="880" height="660" decoding="async" fetchpriority="high">
+  </div>
+  <div class="fs-clock-panel">
+    {% if banner_end %}
+      <p>{% trans "Flash Sale Ends In" %}</p>
+      {% include 'promotions/flash/countdown.html' with deadline=banner_end only %}
+    {% elif next_start %}
+      <p>{% trans "Next Sale Starts In" %}</p>
+      {% include 'promotions/flash/countdown.html' with deadline=next_start launch=True only %}
+      <time datetime="{{ next_start|date:'c' }}">{{ next_start|date:"j M, g:i A T" }}</time>
+    {% else %}
+      <p>{% trans "No countdown yet" %}</p>
+      <strong><i class="fa-regular fa-clock" aria-hidden="true"></i> {% trans "Stay tuned" %}</strong>
+    {% endif %}
+  </div>
+</section>

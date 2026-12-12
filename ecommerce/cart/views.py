@@ -1,0 +1,239 @@
+from django.shortcuts import render, redirect, get_object_or_404
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.http import JsonResponse
+from django.utils.translation import gettext as _
+from django.views.decorators.http import require_POST
+from catalog.models import Product
+from promotions.pricing import get_effective_price
+from .cart import Cart, CartError
+
+# ---------------------------------------------------------------------------
+# Session key used by Buy Now to stash and restore the regular cart
+# ---------------------------------------------------------------------------
+_BUY_NOW_SAVED_CART_KEY = '_buy_now_saved_cart'
+
+
+def _is_ajax(request):
+    return request.headers.get('X-Requested-With') == 'XMLHttpRequest'
+
+
+def _product_image_url(product):
+    if product.image:
+        return product.image.url
+    first_img = product.images.first()
+    if first_img and first_img.image:
+        return first_img.image.url
+    return ''
+
+
+def _parse_quantity(request, default=1):
+    try:
+        return int(request.POST.get('quantity', default))
+    except (TypeError, ValueError):
+        return default
+
+
+def _check_flash_deal(product, requested_id):
+    if requested_id:
+        price = get_effective_price(product)
+        if not price.flash_sale or str(price.flash_sale.pk) != requested_id:
+            raise CartError(_('This flash deal has ended or sold out. Check the latest deals.'))
+
+
+def cart_view(request):
+    # If the user navigates to the cart page while a Buy Now session is
+    # active, restore their original cart so they see their real items.
+    _restore_cart_if_buy_now(request)
+    cart = Cart(request)
+    # Viewing the cart acknowledges the current server-side prices.
+    cart.sync_prices()
+    return render(request, 'cart/cart.html', {'cart': cart})
+
+
+@require_POST
+def cart_add(request, product_id):
+    """Add a product to the cart.
+
+    The price is NEVER read from the request — it's recomputed server-side
+    (flash sale > offer > regular) by ``promotions.pricing`` every time the
+    cart is read, so a tampered form cannot change what is charged.
+    Stock / flash-sale caps / per-line limits are validated here and surfaced
+    as JSON (AJAX) or a flash message (regular POST).
+    """
+    # Adding to cart also cancels any active Buy Now session
+    _restore_cart_if_buy_now(request)
+    cart = Cart(request)
+    product = get_object_or_404(Product, id=product_id, is_active=True)
+    quantity = _parse_quantity(request)
+
+    try:
+        _check_flash_deal(product, request.POST.get('flash_sale'))
+        line_qty = cart.add_validated(product, quantity=quantity)
+    except CartError as exc:
+        if _is_ajax(request):
+            return JsonResponse({'ok': False, 'error': str(exc), 'cart_count': len(cart)}, status=400)
+        messages.error(request, str(exc))
+        return redirect(request.META.get('HTTP_REFERER', 'cart'))
+
+    ep = get_effective_price(product)
+
+    # AJAX request → return JSON for the toast notification
+    if _is_ajax(request):
+        return JsonResponse({
+            'ok': True,
+            'name': product.name,
+            'image': _product_image_url(product),
+            'quantity': quantity,
+            'line_quantity': line_qty,
+            'cart_count': len(cart),
+            'price': str(ep.unit_price),
+            'original_price': str(ep.original_price),
+            'price_source': ep.source,
+            'cart_total': str(cart.get_total()),
+        })
+
+    # Normal (non-JS) fallback — existing behaviour
+    messages.success(request, _('"{name}" added to cart.').format(name=product.name))
+    return redirect(request.META.get('HTTP_REFERER', 'cart'))
+
+
+@require_POST
+def cart_remove(request, product_id):
+    cart = Cart(request)
+    product = get_object_or_404(Product, id=product_id)
+    cart.remove(product)
+    messages.info(request, _('"{name}" removed from cart.').format(name=product.name))
+    return redirect('cart')
+
+
+@require_POST
+def cart_update(request, product_id):
+    cart = Cart(request)
+    product = get_object_or_404(Product, id=product_id)
+    quantity = _parse_quantity(request)
+    if quantity < 1:
+        cart.remove(product)
+        messages.info(request, _('"{name}" removed from cart.').format(name=product.name))
+        return redirect('cart')
+
+    limit = cart.max_quantity_for(product)
+    if limit <= 0:
+        cart.remove(product)
+        messages.error(request, _('"{name}" is out of stock and was removed from your cart.').format(name=product.name))
+        return redirect('cart')
+
+    if quantity > limit:
+        messages.warning(request, _(
+            'Only {stock} unit(s) of "{name}" available. Quantity adjusted.'
+        ).format(stock=limit, name=product.name))
+        quantity = limit
+
+    cart.add(product, quantity=quantity, override=True)
+    return redirect('cart')
+
+
+# ============================================================
+# BUY NOW — instant checkout for a single product
+# ============================================================
+
+def buy_now_view(request, product_id):
+    """Buy Now: validate stock, stash current cart, place only this product
+    in the cart, then redirect to checkout.  Requires login."""
+    product = get_object_or_404(Product, id=product_id, is_active=True)
+
+    # ---- quantity (POST or GET, default 1) ----
+    try:
+        quantity = int(request.POST.get('quantity', request.GET.get('qty', 1)))
+    except (ValueError, TypeError):
+        quantity = 1
+    quantity = max(1, quantity)
+    flash_sale = request.POST.get('flash_sale', request.GET.get('flash_sale', ''))
+    try:
+        _check_flash_deal(product, flash_sale)
+    except CartError as exc:
+        messages.error(request, str(exc))
+        return redirect('flash_sales')
+
+    # ---- stock validation (respects flash-sale caps + per-line limit) ----
+    limit = Cart(request).max_quantity_for(product)
+    if not product.in_stock or limit <= 0:
+        messages.error(request, _(
+            '"{name}" is currently out of stock.'
+        ).format(name=product.name))
+        return redirect('product_detail', slug=product.slug)
+
+    if quantity > limit:
+        messages.warning(request, _(
+            'Only {stock} unit(s) of "{name}" available. Quantity adjusted.'
+        ).format(stock=limit, name=product.name))
+        quantity = limit
+
+    # ---- require login (redirect back after) ----
+    if not request.user.is_authenticated:
+        # Stash product + qty so we can resume after login
+        request.session['_buy_now_pending'] = {
+            'product_id': product.id,
+            'quantity': quantity,
+            'flash_sale': flash_sale,
+        }
+        messages.info(request, _('Please log in to continue with Buy Now.'))
+        if flash_sale:
+            return redirect('/users/login/?next=/cart/buy-now/resume/')
+        return redirect(f'/users/login/?next=/cart/buy-now/{product.id}/?qty={quantity}')
+
+    # ---- stash current cart & create a buy-now cart ----
+    _stash_cart_for_buy_now(request, product, quantity)
+
+    return redirect('checkout')
+
+
+@login_required
+def buy_now_resume_view(request):
+    """Called after login redirect to resume a pending Buy Now flow."""
+    pending = request.session.pop('_buy_now_pending', None)
+    if not pending:
+        return redirect('home')
+    product = get_object_or_404(Product, id=pending['product_id'], is_active=True)
+    try:
+        _check_flash_deal(product, pending.get('flash_sale'))
+    except CartError as exc:
+        messages.error(request, str(exc))
+        return redirect('flash_sales')
+    limit = Cart(request).max_quantity_for(product)
+    quantity = min(pending.get('quantity', 1), limit) if product.in_stock else 0
+    if quantity < 1:
+        messages.error(request, _(
+            '"{name}" is currently out of stock.'
+        ).format(name=product.name))
+        return redirect('product_detail', slug=product.slug)
+    _stash_cart_for_buy_now(request, product, quantity)
+    return redirect('checkout')
+
+
+# ---------------------------------------------------------------------------
+# Internal helpers
+# ---------------------------------------------------------------------------
+
+def _stash_cart_for_buy_now(request, product, quantity):
+    """Save the user's real cart aside and replace it with a single-item cart."""
+    current_cart = request.session.get('cart', {})
+    request.session[_BUY_NOW_SAVED_CART_KEY] = current_cart
+
+    # Build a cart with only the buy-now product. The price stored here is a
+    # display cache only — Cart re-prices from the DB on every read.
+    request.session['cart'] = {
+        str(product.id): {
+            'quantity': quantity,
+            'price': str(get_effective_price(product).unit_price),
+        }
+    }
+    request.session.modified = True
+
+
+def _restore_cart_if_buy_now(request):
+    """If a saved cart exists from a Buy Now flow, restore it."""
+    saved = request.session.pop(_BUY_NOW_SAVED_CART_KEY, None)
+    if saved is not None:
+        request.session['cart'] = saved
+        request.session.modified = True

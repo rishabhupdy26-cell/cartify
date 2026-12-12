@@ -1,0 +1,75 @@
+{% extends 'base.html' %}
+{% load i18n %}
+{% block title %}{% trans "Payment" %}{% endblock %}
+{% block content %}
+<div class="container page" style="max-width:500px;">
+  <div class="card" style="padding:2rem;">
+    <h1 style="font-size:1.5rem;font-weight:800;margin-bottom:0.5rem;">{% trans "Secure Payment" %}</h1>
+    <p class="text-muted mb-3">{% trans "Order" %} {{ order.order_number }} &mdash; <strong style="color:#e94560;">₹{{ order.total_amount }}</strong></p>
+    {% if payment_unavailable %}
+      <p class="alert alert-warning" role="status">{% trans "Payment is unavailable for this order." %}</p>
+    {% elif razorpay_mode %}
+      <p class="alert alert-info">{% trans "Razorpay Test Mode. Use test payment details." %}</p>
+      {% if payment_error %}<p class="alert alert-danger" role="alert">{{ payment_error }}</p>{% endif %}
+      {% if razorpay_options %}
+        {{ razorpay_options|json_script:"razorpay-options" }}
+        <form method="post" id="razorpayConfirmation">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="verify">
+          <input type="hidden" name="razorpay_order_id" value="{{ verification_fields.razorpay_order_id }}">
+          <input type="hidden" name="razorpay_payment_id" value="{{ verification_fields.razorpay_payment_id }}">
+          <input type="hidden" name="razorpay_signature" value="{{ verification_fields.razorpay_signature }}">
+          {% if verification_fields %}
+            <button class="btn btn-outline btn-block mb-2" type="submit">{% trans "Verify payment again" %}</button>
+          {% endif %}
+        </form>
+        <button class="btn btn-primary btn-block" id="razorpayPay" type="button">{% trans "Pay with Razorpay" %} ₹{{ order.total_amount }}</button>
+        <p id="razorpayNotice" class="mt-2" role="status"></p>
+        <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+        <script>
+          const payButton = document.getElementById('razorpayPay');
+          const notice = document.getElementById('razorpayNotice');
+          payButton.addEventListener('click', () => {
+            if (typeof window.Razorpay !== 'function') {
+              notice.textContent = '{% trans "Could not load Razorpay. Refresh this page and try again." %}';
+              return;
+            }
+            const confirmation = document.getElementById('razorpayConfirmation');
+            const options = JSON.parse(document.getElementById('razorpay-options').textContent);
+            options.handler = response => {
+              for (const name of ['razorpay_order_id', 'razorpay_payment_id', 'razorpay_signature']) {
+                confirmation.elements[name].value = response[name];
+              }
+              confirmation.requestSubmit();
+            };
+            options.modal = {ondismiss: () => { payButton.disabled = false; }};
+            payButton.disabled = true;
+            const checkout = new window.Razorpay(options);
+            checkout.on('payment.failed', () => {
+              notice.textContent = '{% trans "Payment failed. You can try again." %}';
+            });
+            checkout.open();
+          });
+        </script>
+      {% else %}
+        <form method="post">
+          {% csrf_token %}
+          <button class="btn btn-primary btn-block" name="action" value="start" type="submit">{% trans "Start Razorpay payment" %}</button>
+        </form>
+      {% endif %}
+    {% else %}
+    <form method="post">
+      {% csrf_token %}
+      <div class="form-group"><label>{% trans "Card Number" %}</label><input type="text" name="card_number" class="form-control" placeholder="1234 5678 9012 3456" maxlength="19" required></div>
+      <div class="grid-2">
+        <div class="form-group"><label>{% trans "Expiry" %}</label><input type="text" name="expiry" class="form-control" placeholder="MM/YY"></div>
+        <div class="form-group"><label>{% trans "CVV" %}</label><input type="text" name="cvv" class="form-control" placeholder="123" maxlength="4"></div>
+      </div>
+      <div class="form-group"><label>{% trans "Card Holder Name" %}</label><input type="text" name="card_name" class="form-control" placeholder="{% trans 'Name on card' %}"></div>
+      <button type="submit" class="btn btn-primary" style="width:100%;padding:0.85rem;font-size:1rem;">{% trans "Pay" %} ₹{{ order.total_amount }}</button>
+    </form>
+    <div style="text-align:center;margin-top:1rem;font-size:0.8rem;color:#6c757d;">🔒 {% trans "Demo SSL Secured Payment" %}</div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,13 @@
+.git
+.venv
+.venv-render
+**/.env
+**/.env.*
+**/__pycache__
+**/*.pyc
+**/*.log
+**/db.sqlite3*
+ecommerce/media
+ecommerce/staticfiles
+ecommerce/create_admin.py
+*.tar.gz

@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% load static i18n humanize %}
+{% block title %}Cartify - {% trans "Discover Your Style" %}{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/homepage.css' %}">{% endblock %}
+{% block content %}
+{% include "catalog/_hero.html" %}
+{% include "catalog/_home_body.html" %}
+{% endblock %}
+{% block extra_js %}<script src="{% static 'js/homepage.js' %}"></script>{% endblock %}

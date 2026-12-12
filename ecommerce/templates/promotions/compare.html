@@ -1,0 +1,173 @@
+{% extends 'base.html' %}
+{% load static i18n %}
+{% block title %}{% trans "Compare Products" %} - Cartify{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/promotions.css' %}">
+{% endblock %}
+{% block content %}
+<div class="container page">
+  <div class="bb-breadcrumb" data-aos="fade-up">
+    <a href="/"><i class="fa-regular fa-compass me-1"></i>{% trans "Home" %}</a>
+    <span class="sep"><i class="fa-solid fa-chevron-right"></i></span>
+    <span class="current">{% trans "Compare Products" %}</span>
+  </div>
+
+  <div class="flex-between" style="margin-bottom:1.5rem;flex-wrap:wrap;gap:1rem;" data-aos="fade-up">
+    <div>
+      <h1 style="font-size:1.6rem;font-weight:700;margin:0;letter-spacing:-.3px;">
+        <i class="fa-solid fa-code-compare me-2" style="color:var(--accent);"></i>{% trans "Compare Products" %}
+      </h1>
+      <p style="color:var(--text-light);margin:4px 0 0;font-size:.88rem;">
+        {% blocktrans count counter=products|length with max=max_compare %}Comparing {{ counter }} of {{ max }} product{% plural %}Comparing {{ counter }} of {{ max }} products{% endblocktrans %}
+      </p>
+    </div>
+    {% if products %}
+    <button id="bbClearCompareBtn" class="btn btn-outline btn-sm">
+      <i class="fa-solid fa-trash me-1"></i>{% trans "Clear All" %}
+    </button>
+    {% endif %}
+  </div>
+
+  {% if products %}
+  <div class="bb-compare-table-wrap card" style="padding:0;" data-aos="fade-up">
+    <table class="bb-compare-table">
+      <thead>
+        <tr>
+          <th style="min-width:140px;">{% trans "Attribute" %}</th>
+          {% for p in products %}
+          <th class="bb-compare-product-col">
+            <div style="position:relative;">
+              <button class="bb-compare-remove-btn" data-compare-toggle="{{ p.id }}" data-compare-name="{{ p.name }}" title="{% trans 'Remove' %}">
+                <i class="fa-solid fa-xmark"></i>
+              </button>
+              {% if p.id == best_price_id %}
+                <span class="bb-compare-best-badge"><i class="fa-solid fa-crown"></i> {% trans "Best Price" %}</span>
+              {% endif %}
+              {% with pimg=p.images.all.0 %}
+                {% if pimg and pimg.image %}
+                  <img src="{{ pimg.image.url }}" alt="{{ p.name }}" class="bb-compare-product-img">
+                {% elif p.image %}
+                  <img src="{{ p.image.url }}" alt="{{ p.name }}" class="bb-compare-product-img">
+                {% else %}
+                  <div class="bb-compare-product-img" style="height:100px;background:var(--bg0);display:flex;align-items:center;justify-content:center;">
+                    <i class="fa-solid fa-box-open" style="color:var(--text-light);"></i>
+                  </div>
+                {% endif %}
+              {% endwith %}
+              <a href="/product/{{ p.slug }}/" style="font-weight:700;font-size:.85rem;display:block;">{{ p.name }}</a>
+            </div>
+          </th>
+          {% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th><i class="fa-solid fa-tag me-1"></i>{% trans "Price" %}</th>
+          {% for p in products %}
+            <td class="{% if p.id == best_price_id %}bb-compare-best-value{% endif %}">
+              <span style="font-size:1.1rem;font-weight:800;">₹{{ p.display_price }}</span>
+              {% if p.compare_price %}<br><span style="text-decoration:line-through;color:var(--text-light);font-size:.8rem;">₹{{ p.compare_price }}</span>{% endif %}
+            </td>
+          {% endfor %}
+        </tr>
+        <tr>
+          <th><i class="fa-solid fa-percent me-1"></i>{% trans "Discount" %}</th>
+          {% for p in products %}
+            <td>{% if p.discount_percent > 0 %}<span class="badge badge-accent">-{{ p.discount_percent }}%</span>{% else %}<span style="color:var(--text-light);">—</span>{% endif %}</td>
+          {% endfor %}
+        </tr>
+        <tr>
+          <th><i class="fa-solid fa-star me-1"></i>Rating</th>
+          {% for p in products %}
+            <td><div class="bb-rating"><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-regular fa-star"></i> <span class="bb-rating-text">4.0</span></div></td>
+          {% endfor %}
+        </tr>
+        <tr>
+          <th><i class="fa-solid fa-tags me-1"></i>{% trans "Brand" %}</th>
+          {% for p in products %}
+            <td>{{ p.brand|default:"—" }}</td>
+          {% endfor %}
+        </tr>
+        <tr>
+          <th><i class="fa-solid fa-layer-group me-1"></i>{% trans "Category" %}</th>
+          {% for p in products %}
+            <td>{{ p.category.name|default:"—" }}</td>
+          {% endfor %}
+        </tr>
+        <tr>
+          <th><i class="fa-solid fa-warehouse me-1"></i>{% trans "Stock" %}</th>
+          {% for p in products %}
+            <td>{% if p.in_stock %}<span class="badge badge-success">{{ p.stock }} {% trans "available" %}</span>{% else %}<span class="badge badge-danger">{% trans "Out of Stock" %}</span>{% endif %}</td>
+          {% endfor %}
+        </tr>
+        <tr>
+          <th><i class="fa-solid fa-align-left me-1"></i>{% trans "Description" %}</th>
+          {% for p in products %}
+            <td style="font-size:.82rem;color:var(--text-light);max-width:220px;">{{ p.description|truncatewords:20 }}</td>
+          {% endfor %}
+        </tr>
+        <tr>
+          <th><i class="fa-solid fa-list-check me-1"></i>{% trans "Features" %}</th>
+          {% for p in products %}
+            <td style="font-size:.82rem;">
+              {% if p.feature_list %}
+                <ul style="margin:0;padding-left:1.1rem;">
+                  {% for f in p.feature_list %}<li>{{ f }}</li>{% endfor %}
+                </ul>
+              {% else %}<span style="color:var(--text-light);">—</span>{% endif %}
+            </td>
+          {% endfor %}
+        </tr>
+        <tr>
+          <th><i class="fa-solid fa-cart-plus me-1"></i>{% trans "Action" %}</th>
+          {% for p in products %}
+            <td>
+              {% if p.in_stock %}
+              <form method="post" action="/cart/add/{{ p.id }}/" style="margin:0;">
+                {% csrf_token %}<input type="hidden" name="quantity" value="1">
+                <button type="submit" class="btn btn-primary btn-sm"><i class="fa-solid fa-cart-plus me-1"></i>{% trans "Add" %}</button>
+              </form>
+              {% else %}
+                <span class="badge badge-danger">{% trans "Unavailable" %}</span>
+              {% endif %}
+            </td>
+          {% endfor %}
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state" data-aos="scale-in">
+    <span class="empty-state-icon"><i class="fa-solid fa-code-compare"></i></span>
+    <h3>{% trans "No products to compare" %}</h3>
+    <p>{% trans "Browse products and click Compare to add items here." %}</p>
+    <a href="/products/" class="btn btn-primary"><i class="fa-solid fa-store me-1"></i>{% trans "Browse Products" %}</a>
+  </div>
+  {% endif %}
+</div>
+
+<!-- Floating Compare Bar (also present globally via base.html, but harmless here) -->
+{% endblock %}
+{% block extra_js %}
+<script src="{% static 'js/promotions.js' %}"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  const clearBtn = document.getElementById('bbClearCompareBtn');
+  if (clearBtn) {
+    clearBtn.addEventListener('click', function () {
+      fetch('/promo/compare/clear/', { method: 'POST', headers: { 'X-CSRFToken': BB_CSRF } })
+        .then(r => r.json()).then(() => location.reload());
+    });
+  }
+  // Removing a product from the comparison table itself
+  document.querySelectorAll('.bb-compare-remove-btn').forEach(btn => {
+    btn.addEventListener('click', function () {
+      const id = btn.getAttribute('data-compare-toggle');
+      fetch(`/promo/compare/remove/${id}/`, { method: 'POST', headers: { 'X-CSRFToken': BB_CSRF } })
+        .then(r => r.json()).then(() => location.reload());
+    });
+  });
+});
+</script>
+{% endblock %}
+

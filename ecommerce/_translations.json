@@ -1,0 +1,1319 @@
+{
+  "Loading": {
+    "hi": "लोड हो रहा है",
+    "ta": "ஏற்றுகிறது",
+    "te": "లోడ్ అవుతోంది",
+    "kn": "ಲೋಡ್ ಆಗುತ್ತಿದೆ",
+    "ml": "ലോഡിംഗ്",
+    "bn": "লোড হচ্ছে",
+    "mr": "लोड होत आहे"
+  },
+  "Home": {
+    "hi": "होम",
+    "ta": "முகப்பு",
+    "te": "హోమ్",
+    "kn": "ಮುಖಪುಟ",
+    "ml": "ഹോം",
+    "bn": "হোম",
+    "mr": "मुखपृष्ठ"
+  },
+  "Products": {
+    "hi": "उत्पाद",
+    "ta": "பொருட்கள்",
+    "te": "ఉత్పత్తులు",
+    "kn": "ಉತ್ಪನ್ನಗಳು",
+    "ml": "ഉൽപ്പന്നങ്ങൾ",
+    "bn": "পণ্যসমূহ",
+    "mr": "उत्पादने"
+  },
+  "Flash Sales": {
+    "hi": "फ्लैश सेल",
+    "ta": "அதிரடி விற்பனை",
+    "te": "ఫ్లాష్ సేల్స్",
+    "kn": "ಫ್ಲ್ಯಾಶ್ ಸೇಲ್",
+    "ml": "ഫ്ലാഷ് സെയിൽ",
+    "bn": "ফ্ল্যাশ সেল",
+    "mr": "फ्लॅश सेल"
+  },
+  "Offers": {
+    "hi": "ऑफ़र",
+    "ta": "சலுகைகள்",
+    "te": "ఆఫర్లు",
+    "kn": "ಆಫರ್‌ಗಳು",
+    "ml": "ഓഫറുകൾ",
+    "bn": "অফার",
+    "mr": "ऑफर्स"
+  },
+  "Compare": {
+    "hi": "तुलना",
+    "ta": "ஒப்பிடு",
+    "te": "పోల్చండి",
+    "kn": "ಹೋಲಿಕೆ",
+    "ml": "താരതമ്യം",
+    "bn": "তুলনা",
+    "mr": "तुलना"
+  },
+  "Spin & Win": {
+    "hi": "स्पिन और जीतें",
+    "ta": "சுழற்றி வெல்லு",
+    "te": "స్పిన్ & విన్",
+    "kn": "ಸ್ಪಿನ್ & ವಿನ್",
+    "ml": "സ്പിൻ & വിൻ",
+    "bn": "স্পিন ও জিতুন",
+    "mr": "स्पिन आणि जिंका"
+  },
+  "Rewards": {
+    "hi": "पुरस्कार",
+    "ta": "வெகுமதிகள்",
+    "te": "రివార్డ్‌లు",
+    "kn": "ಬಹುಮಾನಗಳು",
+    "ml": "റിവാർഡുകൾ",
+    "bn": "পুরস্কার",
+    "mr": "बक्षिसे"
+  },
+  "Orders": {
+    "hi": "ऑर्डर",
+    "ta": "ஆர்டர்கள்",
+    "te": "ఆర్డర్లు",
+    "kn": "ಆರ್ಡರ್‌ಗಳು",
+    "ml": "ഓർഡറുകൾ",
+    "bn": "অর্ডার",
+    "mr": "ऑर्डर्स"
+  },
+  "My Coupons": {
+    "hi": "मेरे कूपन",
+    "ta": "எனது கூப்பன்கள்",
+    "te": "నా కూపన్లు",
+    "kn": "ನನ್ನ ಕೂಪನ್‌ಗಳು",
+    "ml": "എന്റെ കൂപ്പണുകൾ",
+    "bn": "আমার কুপন",
+    "mr": "माझे कूपन"
+  },
+  "Change language": {
+    "hi": "भाषा बदलें",
+    "ta": "மொழி மாற்று",
+    "te": "భాష మార్చండి",
+    "kn": "ಭಾಷೆ ಬದಲಾಯಿಸಿ",
+    "ml": "ഭാഷ മാറ്റുക",
+    "bn": "ভাষা পরিবর্তন",
+    "mr": "भाषा बदला"
+  },
+  "Choose Language": {
+    "hi": "भाषा चुनें",
+    "ta": "மொழி தேர்வு",
+    "te": "భాష ఎంచుకోండి",
+    "kn": "ಭಾಷೆ ಆಯ್ಕೆ",
+    "ml": "ഭാഷ തിരഞ്ഞെടുക്കുക",
+    "bn": "ভাষা নির্বাচন",
+    "mr": "भाषा निवडा"
+  },
+  "Language": {
+    "hi": "भाषा",
+    "ta": "மொழி",
+    "te": "భాష",
+    "kn": "ಭಾಷೆ",
+    "ml": "ഭാഷ",
+    "bn": "ভাষা",
+    "mr": "भाषा"
+  },
+  "Toggle theme": {
+    "hi": "थीम बदलें",
+    "ta": "தீம் மாற்று",
+    "te": "థీమ్ మార్చు",
+    "kn": "ಥೀಮ್ ಬದಲಿಸಿ",
+    "ml": "തീം മാറ്റുക",
+    "bn": "থিম পরিবর্তন",
+    "mr": "थीम बदला"
+  },
+  "Search products...": {
+    "hi": "उत्पाद खोजें...",
+    "ta": "பொருட்கள் தேடு...",
+    "te": "ఉత్పత్తులు వెతకండి...",
+    "kn": "ಉತ್ಪನ್ನ ಹುಡುಕಿ...",
+    "ml": "ഉൽപ്പന്നങ്ങൾ തിരയുക...",
+    "bn": "পণ্য খুঁজুন...",
+    "mr": "उत्पादने शोधा..."
+  },
+  "Scan": {
+    "hi": "स्कैन",
+    "ta": "ஸ்கேன்",
+    "te": "స్కాన్",
+    "kn": "ಸ್ಕ್ಯಾನ್",
+    "ml": "സ്കാൻ",
+    "bn": "স্ক্যান",
+    "mr": "स्कॅन"
+  },
+  "Scan products": {
+    "hi": "उत्पाद स्कैन करें",
+    "ta": "பொருட்கள் ஸ்கேன்",
+    "te": "ఉత్పత్తులు స్కాన్",
+    "kn": "ಉತ್ಪನ್ನ ಸ್ಕ್ಯಾನ್",
+    "ml": "ഉൽപ്പന്നങ്ങൾ സ്കാൻ",
+    "bn": "পণ্য স্ক্যান",
+    "mr": "उत्पादने स्कॅन"
+  },
+  "View Cart": {
+    "hi": "कार्ट देखें",
+    "ta": "கார்ட் காண்க",
+    "te": "కార్ట్ చూడండి",
+    "kn": "ಕಾರ್ಟ್ ನೋಡಿ",
+    "ml": "കാർട്ട് കാണുക",
+    "bn": "কার্ট দেখুন",
+    "mr": "कार्ट पहा"
+  },
+  "items in your cart": {
+    "hi": "आपकी कार्ट में आइटम",
+    "ta": "கார்ட்டில் பொருட்கள்",
+    "te": "కార్ట్‌లో ఐటమ్‌లు",
+    "kn": "ಕಾರ್ಟ್‌ನಲ್ಲಿ ಐಟಂ",
+    "ml": "കാർട്ടിലെ ഇനങ്ങൾ",
+    "bn": "কার্টে আইটেম",
+    "mr": "कार्टमधील आयटम"
+  },
+  "Wishlist": {
+    "hi": "विशलिस्ट",
+    "ta": "விருப்பப்பட்டியல்",
+    "te": "విష్‌లిస్ట్",
+    "kn": "ವಿಶ್‌ಲಿಸ್ಟ್",
+    "ml": "വിഷ്‌ലിസ്റ്റ്",
+    "bn": "উইশলিস্ট",
+    "mr": "विशलिस्ट"
+  },
+  "items saved": {
+    "hi": "सेव किए आइटम",
+    "ta": "சேமித்தவை",
+    "te": "సేవ్ ఐటమ్‌లు",
+    "kn": "ಉಳಿಸಿದ ಐಟಂ",
+    "ml": "സേവ് ഇനങ്ങൾ",
+    "bn": "সংরক্ষিত আইটেম",
+    "mr": "जतन केलेले"
+  },
+  "Login": {
+    "hi": "लॉगिन",
+    "ta": "உள்நுழைக",
+    "te": "లాగిన్",
+    "kn": "ಲಾಗಿನ್",
+    "ml": "ലോഗിൻ",
+    "bn": "লগইন",
+    "mr": "लॉगिन"
+  },
+  "Register": {
+    "hi": "रजिस्टर",
+    "ta": "பதிவு",
+    "te": "నమోదు",
+    "kn": "ನೋಂದಣಿ",
+    "ml": "രജിസ്റ്റർ",
+    "bn": "নিবন্ধন",
+    "mr": "नोंदणी"
+  },
+  "My Profile": {
+    "hi": "मेरी प्रोफ़ाइल",
+    "ta": "எனது சுயவிவரம்",
+    "te": "నా ప్రొఫైల్",
+    "kn": "ನನ್ನ ಪ್ರೊಫೈಲ್",
+    "ml": "എന്റെ പ്രൊഫൈൽ",
+    "bn": "আমার প্রোফাইল",
+    "mr": "माझी प्रोफाइल"
+  },
+  "My Orders": {
+    "hi": "मेरे ऑर्डर",
+    "ta": "எனது ஆர்டர்கள்",
+    "te": "నా ఆర్డర్లు",
+    "kn": "ನನ್ನ ಆರ್ಡರ್‌ಗಳು",
+    "ml": "എന്റെ ഓർഡറുകൾ",
+    "bn": "আমার অর্ডার",
+    "mr": "माझे ऑर्डर्स"
+  },
+  "Logout": {
+    "hi": "लॉगआउट",
+    "ta": "வெளியேறு",
+    "te": "లాగ్ అవుట్",
+    "kn": "ಲಾಗ್ ಔಟ್",
+    "ml": "ലോഗൗട്ട്",
+    "bn": "লগআউট",
+    "mr": "लॉगआउट"
+  },
+  "Quick View": {
+    "hi": "क्विक व्यू",
+    "ta": "விரைவு காட்சி",
+    "te": "త్వరిత వీక్షణ",
+    "kn": "ತ್ವರಿತ ನೋಟ",
+    "ml": "ക്വിക്ക് വ്യൂ",
+    "bn": "দ্রুত দেখুন",
+    "mr": "जलद दृश्य"
+  },
+  "Shop": {
+    "hi": "शॉप",
+    "ta": "கடை",
+    "te": "షాప్",
+    "kn": "ಅಂಗಡಿ",
+    "ml": "ഷോപ്പ്",
+    "bn": "দোকান",
+    "mr": "दुकान"
+  },
+  "Browse": {
+    "hi": "ब्राउज़",
+    "ta": "உலாவு",
+    "te": "బ్రౌజ్",
+    "kn": "ಬ್ರೌಸ್",
+    "ml": "ബ്രൗസ്",
+    "bn": "ব্রাউজ",
+    "mr": "ब्राउझ"
+  },
+  "Quick Links": {
+    "hi": "त्वरित लिंक",
+    "ta": "விரைவு இணைப்புகள்",
+    "te": "త్వరిత లింక్‌లు",
+    "kn": "ತ್ವರಿತ ಲಿಂಕ್‌ಗಳು",
+    "ml": "ക്വിക്ക് ലിങ്കുകൾ",
+    "bn": "দ্রুত লিঙ্ক",
+    "mr": "जलद दुवे"
+  },
+  "New Arrivals": {
+    "hi": "नए आगमन",
+    "ta": "புதிய வருகைகள்",
+    "te": "కొత్త రాకలు",
+    "kn": "ಹೊಸ ಆಗಮನ",
+    "ml": "പുതിയ വരവുകൾ",
+    "bn": "নতুন আগমন",
+    "mr": "नवीन आगमन"
+  },
+  "Featured": {
+    "hi": "फीचर्ड",
+    "ta": "சிறப்பு",
+    "te": "ఫీచర్డ్",
+    "kn": "ವೈಶಿಷ್ಟ್ಯ",
+    "ml": "ഫീച്ചേർഡ്",
+    "bn": "বৈশিষ্ট্যযুক্ত",
+    "mr": "वैशिष्ट्यीकृत"
+  },
+  "Cart": {
+    "hi": "कार्ट",
+    "ta": "கார்ட்",
+    "te": "కార్ట్",
+    "kn": "ಕಾರ್ಟ್",
+    "ml": "കാർട്ട്",
+    "bn": "কার্ট",
+    "mr": "कार्ट"
+  },
+  "Account": {
+    "hi": "अकाउंट",
+    "ta": "கணக்கு",
+    "te": "ఖాతా",
+    "kn": "ಖಾತೆ",
+    "ml": "അക്കൗണ്ട്",
+    "bn": "অ্যাকাউন্ট",
+    "mr": "खाते"
+  },
+  "Profile": {
+    "hi": "प्रोफ़ाइल",
+    "ta": "சுயவிவரம்",
+    "te": "ప్రొఫైల్",
+    "kn": "ಪ್ರೊಫೈಲ್",
+    "ml": "പ്രൊഫൈൽ",
+    "bn": "প্রোফাইল",
+    "mr": "प्रोफाइल"
+  },
+  "Company": {
+    "hi": "कंपनी",
+    "ta": "நிறுவனம்",
+    "te": "కంపెనీ",
+    "kn": "ಕಂಪನಿ",
+    "ml": "കമ്പനി",
+    "bn": "কোম্পানি",
+    "mr": "कंपनी"
+  },
+  "About Us": {
+    "hi": "हमारे बारे में",
+    "ta": "எங்களை பற்றி",
+    "te": "మా గురించి",
+    "kn": "ನಮ್ಮ ಬಗ್ಗೆ",
+    "ml": "ഞങ്ങളെ കുറിച്ച്",
+    "bn": "আমাদের সম্পর্কে",
+    "mr": "आमच्याबद्दल"
+  },
+  "Careers": {
+    "hi": "करियर",
+    "ta": "வேலைவாய்ப்புகள்",
+    "te": "కెరీర్లు",
+    "kn": "ವೃತ್ತಿ",
+    "ml": "കരിയർ",
+    "bn": "ক্যারিয়ার",
+    "mr": "करिअर"
+  },
+  "Press Kit": {
+    "hi": "प्रेस किट",
+    "ta": "பிரஸ் கிட்",
+    "te": "ప్రెస్ కిట్",
+    "kn": "ಪ್ರೆಸ್ ಕಿಟ್",
+    "ml": "പ്രസ് കിറ്റ്",
+    "bn": "প্রেস কিট",
+    "mr": "प्रेस किट"
+  },
+  "Admin Panel": {
+    "hi": "एडमिन पैनल",
+    "ta": "நிர்வாக பேனல்",
+    "te": "అడ్మిన్ ప్యానెల్",
+    "kn": "ಅಡ್ಮಿನ್ ಪ್ಯಾನೆಲ್",
+    "ml": "അഡ്മിൻ പാനൽ",
+    "bn": "অ্যাডমিন প্যানেল",
+    "mr": "अॅडमिन पॅनेल"
+  },
+  "Privacy Policy": {
+    "hi": "गोपनीयता नीति",
+    "ta": "தனியுரிமை கொள்கை",
+    "te": "గోప్యతా విధానం",
+    "kn": "ಗೌಪ್ಯತಾ ನೀತಿ",
+    "ml": "സ്വകാര്യതാ നയം",
+    "bn": "গোপনীয়তা নীতি",
+    "mr": "गोपनीयता धोरण"
+  },
+  "Terms of Service": {
+    "hi": "सेवा की शर्तें",
+    "ta": "சேவை விதிமுறைகள்",
+    "te": "సేవా నిబంధనలు",
+    "kn": "ಸೇವಾ ನಿಯಮಗಳು",
+    "ml": "സേവന നിബന്ധനകൾ",
+    "bn": "সেবার শর্তাবলী",
+    "mr": "सेवा अटी"
+  },
+  "Support": {
+    "hi": "सहायता",
+    "ta": "ஆதரவு",
+    "te": "సపోర్ట్",
+    "kn": "ಬೆಂಬಲ",
+    "ml": "പിന്തുണ",
+    "bn": "সহায়তা",
+    "mr": "सहाय्य"
+  },
+  "Help Center": {
+    "hi": "सहायता केंद्र",
+    "ta": "உதவி மையம்",
+    "te": "సహాయ కేంద్రం",
+    "kn": "ಸಹಾಯ ಕೇಂದ್ರ",
+    "ml": "ഹെൽപ്പ് സെന്റർ",
+    "bn": "সহায়তা কেন্দ্র",
+    "mr": "मदत केंद्र"
+  },
+  "Returns & Exchanges": {
+    "hi": "रिटर्न और एक्सचेंज",
+    "ta": "திரும்பல் & மாற்றம்",
+    "te": "రిటర్న్ & ఎక్స్ఛేంజ్",
+    "kn": "ಹಿಂತಿರುಗಿಸುವಿಕೆ & ವಿನಿಮಯ",
+    "ml": "റിട്ടേണും എക്സ്ചേഞ്ചും",
+    "bn": "রিটার্ন ও এক্সচেঞ্জ",
+    "mr": "परतावा आणि बदल"
+  },
+  "Shipping Info": {
+    "hi": "शिपिंग जानकारी",
+    "ta": "அனுப்புதல் தகவல்",
+    "te": "షిప్పింగ్ సమాచారం",
+    "kn": "ಶಿಪ್ಪಿಂಗ್ ಮಾಹಿತಿ",
+    "ml": "ഷിപ്പിംഗ് വിവരം",
+    "bn": "শিপিং তথ্য",
+    "mr": "शिपिंग माहिती"
+  },
+  "Contact Us": {
+    "hi": "संपर्क करें",
+    "ta": "தொடர்புகொள்ளுங்கள்",
+    "te": "సంప్రదించండి",
+    "kn": "ಸಂಪರ್ಕಿಸಿ",
+    "ml": "ബന്ധപ്പെടുക",
+    "bn": "যোগাযোগ করুন",
+    "mr": "संपर्क साधा"
+  },
+  "Size Guide": {
+    "hi": "साइज़ गाइड",
+    "ta": "அளவு வழிகாட்டி",
+    "te": "సైజ్ గైడ్",
+    "kn": "ಗಾತ್ರ ಮಾರ್ಗದರ್ಶಿ",
+    "ml": "സൈസ് ഗൈഡ്",
+    "bn": "সাইজ গাইড",
+    "mr": "आकार मार्गदर्शक"
+  },
+  "Continue Shopping": {
+    "hi": "खरीदारी जारी रखें",
+    "ta": "தொடர்ந்து ஷாப்பிங்",
+    "te": "షాపింగ్ కొనసాగించండి",
+    "kn": "ಶಾಪಿಂಗ್ ಮುಂದುವರಿಸಿ",
+    "ml": "ഷോപ്പിംഗ് തുടരുക",
+    "bn": "কেনাকাটা চালিয়ে যান",
+    "mr": "खरेदी सुरू ठेवा"
+  },
+  "Start Shopping": {
+    "hi": "खरीदारी शुरू करें",
+    "ta": "ஷாப்பிங் தொடங்கு",
+    "te": "షాపింగ్ ప్రారంభించండి",
+    "kn": "ಶಾಪಿಂಗ್ ಪ್ರಾರಂಭಿಸಿ",
+    "ml": "ഷോപ്പിംഗ് ആരംഭിക്കുക",
+    "bn": "কেনাকাটা শুরু করুন",
+    "mr": "खरेदी सुरू करा"
+  },
+  "Browse Products": {
+    "hi": "उत्पाद ब्राउज़ करें",
+    "ta": "பொருட்களை உலாவு",
+    "te": "ఉత్పత్తులు బ్రౌజ్ చేయండి",
+    "kn": "ಉತ್ಪನ್ನ ಬ್ರೌಸ್ ಮಾಡಿ",
+    "ml": "ഉൽപ്പന്നങ്ങൾ ബ്രൗസ് ചെയ്യുക",
+    "bn": "পণ্য ব্রাউজ করুন",
+    "mr": "उत्पादने ब्राउझ करा"
+  },
+  "Track Order": {
+    "hi": "ऑर्डर ट्रैक करें",
+    "ta": "ஆர்டர் கண்காணி",
+    "te": "ఆర్డర్ ట్రాక్",
+    "kn": "ಆರ್ಡರ್ ಟ್ರ್ಯಾಕ್",
+    "ml": "ഓർഡർ ട്രാക്ക്",
+    "bn": "অর্ডার ট্র্যাক",
+    "mr": "ऑर्डर ट्रॅक करा"
+  },
+  "Order Details": {
+    "hi": "ऑर्डर विवरण",
+    "ta": "ஆர்டர் விவரங்கள்",
+    "te": "ఆర్డర్ వివరాలు",
+    "kn": "ಆರ್ಡರ್ ವಿವರ",
+    "ml": "ഓർഡർ വിശദാംശങ്ങൾ",
+    "bn": "অর্ডার বিবরণ",
+    "mr": "ऑर्डर तपशील"
+  },
+  "Estimated Delivery": {
+    "hi": "अनुमानित डिलीवरी",
+    "ta": "மதிப்பிடப்பட்ட டெலிவரி",
+    "te": "అంచనా డెలివరీ",
+    "kn": "ಅಂದಾಜು ವಿತರಣೆ",
+    "ml": "കണക്കാക്കിയ ഡെലിവറി",
+    "bn": "আনুমানিক ডেলিভারি",
+    "mr": "अंदाजे डिलिव्हरी"
+  },
+  "Distance Remaining": {
+    "hi": "शेष दूरी",
+    "ta": "மீதமுள்ள தூரம்",
+    "te": "మిగిలిన దూరం",
+    "kn": "ಉಳಿದ ದೂರ",
+    "ml": "ശേഷിക്കുന്ന ദൂരം",
+    "bn": "বাকি দূরত্ব",
+    "mr": "उर्वरित अंतर"
+  },
+  "Current Speed": {
+    "hi": "वर्तमान गति",
+    "ta": "தற்போதைய வேகம்",
+    "te": "ప్రస్తుత వేగం",
+    "kn": "ಪ್ರಸ್ತುತ ವೇಗ",
+    "ml": "നിലവിലെ വേഗത",
+    "bn": "বর্তমান গতি",
+    "mr": "सध्याचा वेग"
+  },
+  "Delivery Progress": {
+    "hi": "डिलीवरी प्रगति",
+    "ta": "டெலிவரி முன்னேற்றம்",
+    "te": "డెలివరీ ప్రగతి",
+    "kn": "ವಿತರಣೆ ಪ್ರಗತಿ",
+    "ml": "ഡെലിവറി പുരോഗതി",
+    "bn": "ডেলিভারি অগ্রগতি",
+    "mr": "डिलिव्हरी प्रगती"
+  },
+  "Delivery Partner": {
+    "hi": "डिलीवरी पार्टनर",
+    "ta": "டெலிவரி பார்ட்னர்",
+    "te": "డెలివరీ పార్ట్నర్",
+    "kn": "ವಿತರಣಾ ಪಾಲುದಾರ",
+    "ml": "ഡെലിവറി പങ്കാളി",
+    "bn": "ডেলিভারি পার্টনার",
+    "mr": "डिलिव्हरी पार्टनर"
+  },
+  "Phone": {
+    "hi": "फोन",
+    "ta": "தொலைபேசி",
+    "te": "ఫోన్",
+    "kn": "ಫೋನ್",
+    "ml": "ഫോൺ",
+    "bn": "ফোন",
+    "mr": "फोन"
+  },
+  "Vehicle": {
+    "hi": "वाहन",
+    "ta": "வாகனம்",
+    "te": "వాహనం",
+    "kn": "ವಾಹನ",
+    "ml": "വാഹനം",
+    "bn": "যানবাহন",
+    "mr": "वाहन"
+  },
+  "Call Partner": {
+    "hi": "पार्टनर को कॉल करें",
+    "ta": "பார்ட்னரை அழைக்கவும்",
+    "te": "పార్ట్నర్‌కు కాల్ చేయండి",
+    "kn": "ಪಾಲುದಾರನಿಗೆ ಕರೆ ಮಾಡಿ",
+    "ml": "പങ്കാളിയെ വിളിക്കുക",
+    "bn": "পার্টনারকে কল করুন",
+    "mr": "पार्टनरला कॉल करा"
+  },
+  "Delivery partner will be assigned soon.": {
+    "hi": "डिलीवरी पार्टनर जल्द ही असाइन किया जाएगा।",
+    "ta": "டெலிவரி பார்ட்னர் விரைவில் நியமிக்கப்படுவார்.",
+    "te": "డెలివరీ పార్ట్నర్ త్వరలో నియమించబడతారు.",
+    "kn": "ವಿತರಣಾ ಪಾಲುದಾರನನ್ನು ಶೀಘ್ರದಲ್ಲೇ ನಿಯೋಜಿಸಲಾಗುವುದು.",
+    "ml": "ഡെലിവറി പങ്കാളിയെ ഉടൻ നിയോഗിക്കും.",
+    "bn": "ডেলিভারি পার্টনার শীঘ্রই নির্ধারিত হবে।",
+    "mr": "डिलिव्हरी पार्टनर लवकरच नियुक्त केला जाईल."
+  },
+  "Order Timeline": {
+    "hi": "ऑर्डर टाइमलाइन",
+    "ta": "ஆர்டர் காலவரிசை",
+    "te": "ఆర్డర్ టైమ్‌లైన్",
+    "kn": "ಆರ್ಡರ್ ಟೈಮ್‌ಲೈನ್",
+    "ml": "ഓർഡർ ടൈംലൈൻ",
+    "bn": "অর্ডার টাইমলাইন",
+    "mr": "ऑर्डर टाइमलाइन"
+  },
+  "100% Secure": {
+    "hi": "100% Secure"
+  },
+  "Action": {
+    "hi": "Action"
+  },
+  "Add": {
+    "hi": "Add"
+  },
+  "Add First Product": {
+    "hi": "Add First Product"
+  },
+  "Add products from the Admin Panel to get started.": {
+    "hi": "Add products from the Admin Panel to get started."
+  },
+  "Add to Cart": {
+    "hi": "Add to Cart"
+  },
+  "Add to Compare": {
+    "hi": "Add to Compare"
+  },
+  "Add to wishlist": {
+    "hi": "Add to wishlist"
+  },
+  "Added to Compare": {
+    "hi": "Added to Compare"
+  },
+  "Address": {
+    "hi": "Address"
+  },
+  "All": {
+    "hi": "All"
+  },
+  "All Categories": {
+    "hi": "All Categories"
+  },
+  "All Products": {
+    "hi": "All Products"
+  },
+  "Already have an account?": {
+    "hi": "Already have an account?"
+  },
+  "Any special instructions for delivery...": {
+    "hi": "Any special instructions for delivery..."
+  },
+  "Apply": {
+    "hi": "Apply"
+  },
+  "Apply at checkout": {
+    "hi": "Apply at checkout"
+  },
+  "Attribute": {
+    "hi": "Attribute"
+  },
+  "Available": {
+    "hi": "Available"
+  },
+  "Average": {
+    "hi": "Average"
+  },
+  "Awesome!": {
+    "hi": "Awesome!"
+  },
+  "Back to Orders": {
+    "hi": "Back to Orders"
+  },
+  "Bal:": {
+    "hi": "Bal:"
+  },
+  "Beauty": {
+    "hi": "Beauty"
+  },
+  "Beauty &": {
+    "hi": "Beauty &"
+  },
+  "Best Price": {
+    "hi": "Best Price"
+  },
+  "Best Sellers": {
+    "hi": "Best Sellers"
+  },
+  "Brand": {
+    "hi": "Brand"
+  },
+  "Browse products and click Compare to add items here.": {
+    "hi": "Browse products and click Compare to add items here."
+  },
+  "Built with": {
+    "hi": "Built with"
+  },
+  "Buy Now": {
+    "hi": "Buy Now"
+  },
+  "CVV": {
+    "hi": "CVV"
+  },
+  "Card Holder Name": {
+    "hi": "Card Holder Name"
+  },
+  "Card Number": {
+    "hi": "Card Number"
+  },
+  "Cash on Delivery": {
+    "hi": "Cash on Delivery"
+  },
+  "Categories": {
+    "hi": "Categories"
+  },
+  "Category": {
+    "hi": "Category"
+  },
+  "Check back later for new offers and discounts!": {
+    "hi": "Check back later for new offers and discounts!"
+  },
+  "Check back soon for exclusive limited-time deals!": {
+    "hi": "Check back soon for exclusive limited-time deals!"
+  },
+  "Check back soon for lightning deals!": {
+    "hi": "Check back soon for lightning deals!"
+  },
+  "Checkout": {
+    "hi": "Checkout"
+  },
+  "City": {
+    "hi": "City"
+  },
+  "Claim Today's Coupon": {
+    "hi": "Claim Today's Coupon"
+  },
+  "Claim your daily lucky coupon above to get started!": {
+    "hi": "Claim your daily lucky coupon above to get started!"
+  },
+  "Clear All": {
+    "hi": "Clear All"
+  },
+  "Clear filters": {
+    "hi": "Clear filters"
+  },
+  "Click the wheel": {
+    "hi": "Click the wheel"
+  },
+  "Code sent to": {
+    "hi": "Code sent to"
+  },
+  "Compare Now": {
+    "hi": "Compare Now"
+  },
+  "Compare Products": {
+    "hi": "Compare Products"
+  },
+  "Complete your order": {
+    "hi": "Complete your order"
+  },
+  "Confirm Password": {
+    "hi": "Confirm Password"
+  },
+  "Confirmation": {
+    "hi": "Confirmation"
+  },
+  "Confirmation email": {
+    "hi": "Confirmation email"
+  },
+  "Confirmed": {
+    "hi": "Confirmed"
+  },
+  "Congratulations!": {
+    "hi": "Congratulations!"
+  },
+  "Copy Code": {
+    "hi": "Copy Code"
+  },
+  "Coupon Applied": {
+    "hi": "Coupon Applied"
+  },
+  "Coupon Discount": {
+    "hi": "Coupon Discount"
+  },
+  "Coupons that have expired after use will appear here.": {
+    "hi": "Coupons that have expired after use will appear here."
+  },
+  "Coupons you apply to orders will show up here.": {
+    "hi": "Coupons you apply to orders will show up here."
+  },
+  "Create Account": {
+    "hi": "Create Account"
+  },
+  "Credit / Debit Card": {
+    "hi": "Credit / Debit Card"
+  },
+  "Current": {
+    "hi": "Current"
+  },
+  "Current Level": {
+    "hi": "Current Level"
+  },
+  "Currently unavailable": {
+    "hi": "Currently unavailable"
+  },
+  "Customer Reviews": {
+    "hi": "Customer Reviews"
+  },
+  "Customer Support": {
+    "hi": "Customer Support"
+  },
+  "Daily Lucky": {
+    "hi": "Daily Lucky"
+  },
+  "Dashboard": {
+    "hi": "Dashboard"
+  },
+  "Date": {
+    "hi": "Date"
+  },
+  "Days": {
+    "hi": "Days"
+  },
+  "Delivered": {
+    "hi": "Delivered"
+  },
+  "Delivery": {
+    "hi": "Delivery"
+  },
+  "Delivery Address": {
+    "hi": "Delivery Address"
+  },
+  "Demo SSL Secured Payment": {
+    "hi": "Demo SSL Secured Payment"
+  },
+  "Description": {
+    "hi": "Description"
+  },
+  "Digital Lifestyle": {
+    "hi": "Digital Lifestyle"
+  },
+  "Discount": {
+    "hi": "Discount"
+  },
+  "Discover Your": {
+    "hi": "Discover Your"
+  },
+  "Discover Your Style": {
+    "hi": "Discover Your Style"
+  },
+  "Discover premium beauty products for a radiant you.": {
+    "hi": "Discover premium beauty products for a radiant you."
+  },
+  "Discover the latest technology and smart devices designed to make your everyday life easier, faster, and better.": {
+    "hi": "Discover the latest technology and smart devices designed to make your everyday life easier, faster, and better."
+  },
+  "Don't have an account?": {
+    "hi": "Don't have an account?"
+  },
+  "Earn points, unlock badges, and redeem exclusive rewards": {
+    "hi": "Earn points, unlock badges, and redeem exclusive rewards"
+  },
+  "Earned": {
+    "hi": "Earned"
+  },
+  "Easy Returns": {
+    "hi": "Easy Returns"
+  },
+  "Edit Profile": {
+    "hi": "Edit Profile"
+  },
+  "Email": {
+    "hi": "Email"
+  },
+  "Email Address": {
+    "hi": "Email Address"
+  },
+  "Enjoy!": {
+    "hi": "Enjoy!"
+  },
+  "Enter OTP": {
+    "hi": "Enter OTP"
+  },
+  "Enter coupon code": {
+    "hi": "Enter coupon code"
+  },
+  "Enter your email address to receive a 6-digit verification code": {
+    "hi": "Enter your email address to receive a 6-digit verification code"
+  },
+  "Estimated Delivery:": {
+    "hi": "Estimated Delivery:"
+  },
+  "Every spin gives you a chance to win": {
+    "hi": "Every spin gives you a chance to win"
+  },
+  "Exclusive Rewards": {
+    "hi": "Exclusive Rewards"
+  },
+  "Exclusive product & category deals — while they last.": {
+    "hi": "Exclusive product & category deals — while they last."
+  },
+  "Expected by": {
+    "hi": "Expected by"
+  },
+  "Experience": {
+    "hi": "Experience"
+  },
+  "Expired": {
+    "hi": "Expired"
+  },
+  "Expires in": {
+    "hi": "Expires in"
+  },
+  "Expiry": {
+    "hi": "Expiry"
+  },
+  "Explore Categories": {
+    "hi": "Explore Categories"
+  },
+  "Explore Now": {
+    "hi": "Explore Now"
+  },
+  "Fashion": {
+    "hi": "Fashion"
+  },
+  "Fast & Reliable Delivery": {
+    "hi": "Fast & Reliable Delivery"
+  },
+  "Featured Products": {
+    "hi": "Featured Products"
+  },
+  "Features": {
+    "hi": "Features"
+  },
+  "First Name": {
+    "hi": "First Name"
+  },
+  "Fitness and sports equipment in a modern gym": {
+    "hi": "Fitness and sports equipment in a modern gym"
+  },
+  "Flash Sale": {
+    "hi": "Flash Sale"
+  },
+  "For Every You": {
+    "hi": "For Every You"
+  },
+  "Free": {
+    "hi": "Free"
+  },
+  "Free Shipping": {
+    "hi": "Free Shipping"
+  },
+  "Free shipping": {
+    "hi": "Free shipping"
+  },
+  "Free shipping & easy returns": {
+    "hi": "Free shipping & easy returns"
+  },
+  "From Your Wishlist": {
+    "hi": "From Your Wishlist"
+  },
+  "Full Name": {
+    "hi": "Full Name"
+  },
+  "Gear up for your active lifestyle with top-quality sports equipment.": {
+    "hi": "Gear up for your active lifestyle with top-quality sports equipment."
+  },
+  "Get Coupon": {
+    "hi": "Get Coupon"
+  },
+  "Get your orders delivered quickly and safely to your doorstep.": {
+    "hi": "Get your orders delivered quickly and safely to your doorstep."
+  },
+  "Got it!": {
+    "hi": "Got it!"
+  },
+  "Grab Deal": {
+    "hi": "Grab Deal"
+  },
+  "Grab these deals before time runs out!": {
+    "hi": "Grab these deals before time runs out!"
+  },
+  "Great Deals": {
+    "hi": "Great Deals"
+  },
+  "Handpicked just for you": {
+    "hi": "Handpicked just for you"
+  },
+  "Have a coupon?": {
+    "hi": "Have a coupon?"
+  },
+  "Highest": {
+    "hi": "Highest"
+  },
+  "History": {
+    "hi": "History"
+  },
+  "Home & Living": {
+    "hi": "Home & Living"
+  },
+  "Home Better": {
+    "hi": "Home Better"
+  },
+  "How It Works": {
+    "hi": "How It Works"
+  },
+  "Hrs": {
+    "hi": "Hrs"
+  },
+  "In Stock": {
+    "hi": "In Stock"
+  },
+  "Items": {
+    "hi": "Items"
+  },
+  "Items Ordered": {
+    "hi": "Items Ordered"
+  },
+  "Join Cartify and start shopping": {
+    "hi": "Join Cartify and start shopping"
+  },
+  "Just landed in our store": {
+    "hi": "Just landed in our store"
+  },
+  "Land on a prize": {
+    "hi": "Land on a prize"
+  },
+  "Last Name": {
+    "hi": "Last Name"
+  },
+  "Last name": {
+    "hi": "Last name"
+  },
+  "Level Roadmap": {
+    "hi": "Level Roadmap"
+  },
+  "Limited Time Offers": {
+    "hi": "Limited Time Offers"
+  },
+  "Limited Time Only": {
+    "hi": "Limited Time Only"
+  },
+  "Login to your Cartify account": {
+    "hi": "Login to your Cartify account"
+  },
+  "Login with Email & Password": {
+    "hi": "Login with Email & Password"
+  },
+  "Login with OTP": {
+    "hi": "Login with OTP"
+  },
+  "Login with OTP instead": {
+    "hi": "Login with OTP instead"
+  },
+  "Looks like you haven't added anything to your cart yet. Start shopping and discover amazing products!": {
+    "hi": "Looks like you haven't added anything to your cart yet. Start shopping and discover amazing products!"
+  },
+  "Lowest": {
+    "hi": "Lowest"
+  },
+  "Maharashtra": {
+    "hi": "Maharashtra"
+  },
+  "Make Your": {
+    "hi": "Make Your"
+  },
+  "Manage your coupons, claim daily lucky coupons, and explore available offers!": {
+    "hi": "Manage your coupons, claim daily lucky coupons, and explore available offers!"
+  },
+  "Max": {
+    "hi": "Max"
+  },
+  "Min": {
+    "hi": "Min"
+  },
+  "Modern luxury living room with stylish sofa and elegant decor": {
+    "hi": "Modern luxury living room with stylish sofa and elegant decor"
+  },
+  "Modern technology devices - laptop, smartphone, smartwatch and earbuds": {
+    "hi": "Modern technology devices - laptop, smartphone, smartwatch and earbuds"
+  },
+  "More": {
+    "hi": "More"
+  },
+  "Most popular products": {
+    "hi": "Most popular products"
+  },
+  "Move to Cart": {
+    "hi": "Move to Cart"
+  },
+  "Mumbai": {
+    "hi": "Mumbai"
+  },
+  "My Wishlist": {
+    "hi": "My Wishlist"
+  },
+  "Name on card": {
+    "hi": "Name on card"
+  },
+  "New": {
+    "hi": "New"
+  },
+  "New Season Arrivals": {
+    "hi": "New Season Arrivals"
+  },
+  "New to Cartify? No worries — we'll create your account automatically after OTP verification!": {
+    "hi": "New to Cartify? No worries — we'll create your account automatically after OTP verification!"
+  },
+  "Newest First": {
+    "hi": "Newest First"
+  },
+  "No active flash sales": {
+    "hi": "No active flash sales"
+  },
+  "No active offers": {
+    "hi": "No active offers"
+  },
+  "No activity yet. Start shopping!": {
+    "hi": "No activity yet. Start shopping!"
+  },
+  "No available coupons": {
+    "hi": "No available coupons"
+  },
+  "No daily lucky coupons yet": {
+    "hi": "No daily lucky coupons yet"
+  },
+  "No expired coupons": {
+    "hi": "No expired coupons"
+  },
+  "No orders yet": {
+    "hi": "No orders yet"
+  },
+  "No products found": {
+    "hi": "No products found"
+  },
+  "No products to compare": {
+    "hi": "No products to compare"
+  },
+  "No transactions found": {
+    "hi": "No transactions found"
+  },
+  "No used coupons yet": {
+    "hi": "No used coupons yet"
+  },
+  "Not satisfied? Return products hassle-free.": {
+    "hi": "Not satisfied? Return products hassle-free."
+  },
+  "OFF": {
+    "hi": "OFF"
+  },
+  "OTP Login": {
+    "hi": "OTP Login"
+  },
+  "Offer Ended": {
+    "hi": "Offer Ended"
+  },
+  "On All Orders": {
+    "hi": "On All Orders"
+  },
+  "On your order": {
+    "hi": "On your order"
+  },
+  "Once shipped, track your package from": {
+    "hi": "Once shipped, track your package from"
+  },
+  "Order": {
+    "hi": "Order"
+  },
+  "Order Date": {
+    "hi": "Order Date"
+  },
+  "Order Info": {
+    "hi": "Order Info"
+  },
+  "Order Notes (optional)": {
+    "hi": "Order Notes (optional)"
+  },
+  "Order Number": {
+    "hi": "Order Number"
+  },
+  "Order Placed Successfully!": {
+    "hi": "Order Placed Successfully!"
+  },
+  "Order Status": {
+    "hi": "Order Status"
+  },
+  "Order Summary": {
+    "hi": "Order Summary"
+  },
+  "Original Total": {
+    "hi": "Original Total"
+  },
+  "Our support team is here to help you anytime.": {
+    "hi": "Our support team is here to help you anytime."
+  },
+  "Our team will carefully pack your items within 24 hours.": {
+    "hi": "Our team will carefully pack your items within 24 hours."
+  },
+  "Out for Delivery": {
+    "hi": "Out for Delivery"
+  },
+  "Out of Stock": {
+    "hi": "Out of Stock"
+  },
+  "Outdoors": {
+    "hi": "Outdoors"
+  },
+  "Packed": {
+    "hi": "Packed"
+  },
+  "Paid": {
+    "hi": "Paid"
+  },
+  "Password": {
+    "hi": "Password"
+  },
+  "Pay": {
+    "hi": "Pay"
+  },
+  "Pay Status": {
+    "hi": "Pay Status"
+  },
+  "Pay when you receive your order": {
+    "hi": "Pay when you receive your order"
+  },
+  "Payable Amount": {
+    "hi": "Payable Amount"
+  },
+  "Payment": {
+    "hi": "Payment"
+  },
+  "Payment Method": {
+    "hi": "Payment Method"
+  },
+  "Perfect Style": {
+    "hi": "Perfect Style"
+  },
+  "Personal Care": {
+    "hi": "Personal Care"
+  },
+  "Pincode": {
+    "hi": "Pincode"
+  },
+  "Place Order": {
+    "hi": "Place Order"
+  },
+  "Points History": {
+    "hi": "Points History"
+  },
+  "Possible Rewards": {
+    "hi": "Possible Rewards"
+  },
+  "Premium beauty and skincare products collection": {
+    "hi": "Premium beauty and skincare products collection"
+  },
+  "Premium e-commerce platform. Fast checkout, secure payments, and quality assured — all at your fingertips.": {
+    "hi": "Premium e-commerce platform. Fast checkout, secure payments, and quality assured — all at your fingertips."
+  },
+  "Price": {
+    "hi": "Price"
+  },
+  "Price History": {
+    "hi": "Price History"
+  },
+  "Price: High to Low": {
+    "hi": "Price: High to Low"
+  },
+  "Price: Low to High": {
+    "hi": "Price: Low to High"
+  },
+  "Proceed to Checkout": {
+    "hi": "Proceed to Checkout"
+  },
+  "Product": {
+    "hi": "Product"
+  },
+  "Qty": {
+    "hi": "Qty"
+  },
+  "Qty:": {
+    "hi": "Qty:"
+  },
+  "Recent Activity": {
+    "hi": "Recent Activity"
+  },
+  "Recently Viewed": {
+    "hi": "Recently Viewed"
+  },
+  "Redeem Now": {
+    "hi": "Redeem Now"
+  },
+  "Redeem your Cartify Points for exclusive rewards": {
+    "hi": "Redeem your Cartify Points for exclusive rewards"
+  },
+  "Related": {
+    "hi": "Related"
+  },
+  "Remove": {
+    "hi": "Remove"
+  },
+  "Resend OTP": {
+    "hi": "Resend OTP"
+  },
+  "Reward Redeemed!": {
+    "hi": "Reward Redeemed!"
+  },
+  "Reward Shop": {
+    "hi": "Reward Shop"
+  },
+  "Rewards Dashboard": {
+    "hi": "Rewards Dashboard"
+  },
+  "Sale Ended": {
+    "hi": "Sale Ended"
+  },
+  "Save Changes": {
+    "hi": "Save Changes"
+  },
+  "Save your favorite products to your wishlist and come back to them later!": {
+    "hi": "Save your favorite products to your wishlist and come back to them later!"
+  },
+  "Saved": {
+    "hi": "Saved"
+  },
+  "Sec": {
+    "hi": "Sec"
+  },
+  "Secure Payment": {
+    "hi": "Secure Payment"
+  },
+  "Secure Payments": {
+    "hi": "Secure Payments"
+  },
+  "Secure online payment": {
+    "hi": "Secure online payment"
+  },
+  "Send OTP": {
+    "hi": "Send OTP"
+  },
+  "Shipped": {
+    "hi": "Shipped"
+  },
+  "Shipping": {
+    "hi": "Shipping"
+  },
+  "Shipping & tracking": {
+    "hi": "Shipping & tracking"
+  },
+  "Shipping Details": {
+    "hi": "Shipping Details"
+  },
+  "Shipping To": {
+    "hi": "Shipping To"
+  },
+  "Shop Beauty": {
+    "hi": "Shop Beauty"
+  }
+}

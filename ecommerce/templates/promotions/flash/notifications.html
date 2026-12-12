@@ -1,0 +1,14 @@
+{% load i18n %}
+<section class="fs-alerts fs-section" id="sale-alerts" aria-labelledby="alerts-heading">
+  <i class="fa-regular fa-bell fs-state-icon" aria-hidden="true"></i>
+  <div>
+    <h2 id="alerts-heading">{% trans "Never Miss a Flash Sale!" %}</h2>
+    <p>{% trans "Get notified when new electronics flash sales go live." %}</p>
+    <p class="fs-muted">{% trans "Browser alerts work while this page is open. Your preferences are saved on this device." %}</p>
+    <p id="fsAlertStatus" role="status"></p>
+  </div>
+  <div class="fs-alert-actions">
+    <button class="fs-button fs-primary" id="fsEnableAlerts" type="button" hidden>{% trans "Enable Sale Alerts" %}</button>
+    <button class="fs-button fs-outline" id="fsClearAlerts" type="button" hidden>{% trans "Clear saved reminders" %}</button>
+  </div>
+</section>

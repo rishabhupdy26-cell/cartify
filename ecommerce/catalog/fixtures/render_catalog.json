@@ -1,0 +1,1242 @@
+[
+{
+  "model": "catalog.category",
+  "pk": 1,
+  "fields": {
+    "name": "Electronics",
+    "slug": "electronics",
+    "description": "Electronics products",
+    "image": "",
+    "parent": null,
+    "is_active": true
+  }
+},
+{
+  "model": "catalog.category",
+  "pk": 2,
+  "fields": {
+    "name": "Fashion",
+    "slug": "fashion",
+    "description": "Fashion products",
+    "image": "",
+    "parent": null,
+    "is_active": true
+  }
+},
+{
+  "model": "catalog.category",
+  "pk": 3,
+  "fields": {
+    "name": "Home & Kitchen",
+    "slug": "home-kitchen",
+    "description": "Home & Kitchen products",
+    "image": "",
+    "parent": null,
+    "is_active": true
+  }
+},
+{
+  "model": "catalog.category",
+  "pk": 4,
+  "fields": {
+    "name": "Sports & Outdoors",
+    "slug": "sports-outdoors",
+    "description": "Sports & Outdoors products",
+    "image": "",
+    "parent": null,
+    "is_active": true
+  }
+},
+{
+  "model": "catalog.category",
+  "pk": 5,
+  "fields": {
+    "name": "Books & Media",
+    "slug": "books-media",
+    "description": "Books & Media products",
+    "image": "",
+    "parent": null,
+    "is_active": true
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": 1,
+  "fields": {
+    "name": "Wireless Bluetooth Headphones",
+    "slug": "wireless-bluetooth-headphones",
+    "category": 1,
+    "description": "High-quality wireless bluetooth headphones with premium features and excellent durability. Perfect for everyday use.",
+    "price": "4999.00",
+    "compare_price": "7999.00",
+    "stock": 29,
+    "image": "products/wireless-bluetooth-headphones.png",
+    "brand": "",
+    "features": "",
+    "is_active": true,
+    "is_featured": true,
+    "created_at": "2026-07-10T23:01:44.094Z",
+    "updated_at": "2026-07-16T12:56:05.472Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": 2,
+  "fields": {
+    "name": "USB-C Fast Charging Cable 2m",
+    "slug": "usb-c-fast-charging-cable-2m",
+    "category": 1,
+    "description": "High-quality usb-c fast charging cable 2m with premium features and excellent durability. Perfect for everyday use.",
+    "price": "899.00",
+    "compare_price": "1499.00",
+    "stock": 100,
+    "image": "products/WhatsApp_Image_2026-07-16_at_12.49.40_PM_2.jpeg",
+    "brand": "",
+    "features": "",
+    "is_active": true,
+    "is_featured": true,
+    "created_at": "2026-07-10T23:01:44.110Z",
+    "updated_at": "2026-07-16T12:57:19.307Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": 3,
+  "fields": {
+    "name": "Portable Power Bank 20000mAh",
+    "slug": "portable-power-bank-20000mah",
+    "category": 1,
+    "description": "High-quality portable power bank 20000mah with premium features and excellent durability. Perfect for everyday use.",
+    "price": "2499.00",
+    "compare_price": "3999.00",
+    "stock": 40,
+    "image": "products/portable-power-bank-20000mah.png",
+    "brand": "",
+    "features": "",
+    "is_active": true,
+    "is_featured": true,
+    "created_at": "2026-07-10T23:01:44.127Z",
+    "updated_at": "2026-07-16T12:57:36.914Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": 4,
+  "fields": {
+    "name": "4K Webcam with Microphone",
+    "slug": "4k-webcam-with-microphone",
+    "category": 1,
+    "description": "High-quality 4k webcam with microphone with premium features and excellent durability. Perfect for everyday use.",
+    "price": "5999.00",
+    "compare_price": "8999.00",
+    "stock": 15,
+    "image": "products/WhatsApp_Image_2026-07-16_at_12.59.31_PM_XL4GCON.jpeg",
+    "brand": "",
+    "features": "",
+    "is_active": true,
+    "is_featured": false,
+    "created_at": "2026-07-10T23:01:44.142Z",
+    "updated_at": "2026-07-16T13:20:04.095Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": 5,
+  "fields": {
+    "name": "Smart LED Desk Lamp",
+    "slug": "smart-led-desk-lamp",
+    "category": 1,
+    "description": "High-quality smart led desk lamp with premium features and excellent durability. Perfect for everyday use.",
+    "price": "3499.00",
+    "compare_price": "5499.00",
+    "stock": 30,
+    "image": "products/smart-led-desk-lamp.png",
+    "brand": "",
+    "features": "",
+    "is_active": true,
+    "is_featured": false,
+    "created_at": "2026-07-10T23:01:44.157Z",
+    "updated_at": "2026-07-16T13:00:45.563Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": 6,
+  "fields": {
+    "name": "Wireless Mouse & Keyboard Set",
+    "slug": "wireless-mouse-keyboard-set",
+    "category": 1,
+    "description": "High-quality wireless mouse & keyboard set with premium features and excellent durability. Perfect for everyday use.",
+    "price": "1999.00",
+    "compare_price": "3499.00",
+    "stock": 50,
+    "image": "products/wireless-mouse-keyboard-set.png",
+    "brand": "",
+    "features": "",
+    "is_active": true,
+    "is_featured": false,
+    "created_at": "2026-07-10T23:01:44.171Z",
+    "updated_at": "2026-07-16T13:03:00.865Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": 7,
+  "fields": {
+    "name": "Monitor Stand with USB Hub",
+    "slug": "monitor-stand-with-usb-hub",
+    "category": 1,
+    "description": "High-quality monitor stand with usb hub with premium features and excellent durability. Perfect for everyday use.",
+    "price": "2999.00",
+    "compare_price": "4499.00",
+    "stock": 20,
+    "image": "products/monitor-stand-with-usb-hub.png",
+    "brand": "",
+    "features": "",
+    "is_active": true,
+    "is_featured": false,
+    "created_at": "2026-07-10T23:01:44.183Z",
+    "updated_at": "2026-07-16T13:03:42.792Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": 8,
+  "fields": {
+    "name": "External SSD 1TB",
+    "slug": "external-ssd-1tb",
+    "category": 1,
+    "description": "High-quality external ssd 1tb with premium features and excellent durability. Perfect for everyday use.",
+    "price": "8999.00",
+    "compare_price": "12999.00",
+    "stock": 18,
+    "image": "products/external-ssd-1tb.png",
+    "brand": "",
+    "features": "",
+    "is_active": true,
+    "is_featured": false,
+    "created_at": "2026-07-10T23:01:44.194Z",
+    "updated_at": "2026-07-16T13:04:55.926Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": 9,
+  "fields": {
+    "name": "HDMI 2.1 Cable 2m",
+    "slug": "hdmi-21-cable-2m",
+    "category": 1,
+    "description": "High-quality hdmi 2.1 cable 2m with premium features and excellent durability. Perfect for everyday use.",
+    "price": "1299.00",
+    "compare_price": "1999.00",
+    "stock": 80,
+    "image": "products/hdmi-21-cable-2m.png",
+    "brand": "",
+    "features": "",
+    "is_active": true,
+    "is_featured": false,
+    "created_at": "2026-07-10T23:01:44.208Z",
+    "updated_at": "2026-07-16T13:06:37.904Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": 10,
+  "fields": {
+    "name": "USB 3.0 Hub 7-Port",
+    "slug": "usb-30-hub-7-port",
+    "category": 1,
+    "description": "High-quality usb 3.0 hub 7-port with premium features and excellent durability. Perfect for everyday use.",
+    "price": "1699.00",
+    "compare_price": "2499.00",
+    "stock": 35,
+    "image": "products/usb-30-hub-7-port.png",
+    "brand": "",
+    "features": "",
+    "is_active": true,
+    "is_featured": false,
+    "created_at": "2026-07-10T23:01:44.221Z",
+    "updated_at": "2026-07-16T13:07:50.049Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": 11,
+  "fields": {
+    "name": "Premium Cotton T-Shirt",
+    "slug": "premium-cotton-t-shirt",
+    "category": 2,
+    "description": "High-quality premium cotton t-shirt with premium features and excellent durability. Perfect for everyday use.",
+    "price": "799.00",
+    "compare_price": "1299.00",
+    "stock": 60,
+    "image": "products/premium-cotton-t-shirt.png",
+    "brand": "",
+    "features": "",
+    "is_active": true,
+    "is_featured": true,
+    "created_at": "2026-07-10T23:01:44.237Z",
+    "updated_at": "2026-07-16T13:11:41.236Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": 12,
+  "fields": {
+    "name": "Casual Denim Jeans",
+    "slug": "casual-denim-jeans",
+    "category": 2,
+    "description": "High-quality casual denim jeans with premium features and excellent durability. Perfect for everyday use.",
+    "price": "1999.00",
+    "compare_price": "3499.00",
+    "stock": 45,
+    "image": "products/casual-denim-jeans.png",
+    "brand": "",
+    "features": "",
+    "is_active": true,
+    "is_featured": true,
+    "created_at": "2026-07-10T23:01:44.250Z",
+    "updated_at": "2026-07-16T13:12:12.879Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": 13,
+  "fields": {
+    "name": "Wool Winter Jacket",
+    "slug": "wool-winter-jacket",
+    "category": 2,
+    "description": "High-quality wool winter jacket with premium features and excellent durability. Perfect for everyday use.",
+    "price": "5999.00",
+    "compare_price": "9999.00",
+    "stock": 20,
+    "image": "products/wool-winter-jacket.png",
+    "brand": "",
+    "features": "",
+    "is_active": true,
+    "is_featured": true,
+    "created_at": "2026-07-10T23:01:44.262Z",
+    "updated_at": "2026-07-16T13:12:53.871Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": 14,
+  "fields": {
+    "name": "Leather Messenger Bag",
+    "slug": "leather-messenger-bag",
+    "category": 2,
+    "description": "High-quality leather messenger bag with premium features and excellent durability. Perfect for everyday use.",
+    "price": "4999.00",
+    "compare_price": "7999.00",
+    "stock": 15,
+    "image": "products/leather-messenger-bag.png",
+    "brand": "",
+    "features": "",
+    "is_active": true,
+    "is_featured": false,
+    "created_at": "2026-07-10T23:01:44.277Z",
+    "updated_at": "2026-07-16T13:13:58.182Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": 15,
+  "fields": {
+    "name": "Sports Running Shoes",
+    "slug": "sports-running-shoes",
+    "category": 2,
+    "description": "High-quality sports running shoes with premium features and excellent durability. Perfect for everyday use.",
+    "price": "3499.00",
+    "compare_price": "5999.00",
+    "stock": 35,
+    "image": "products/sports-running-shoes.png",
+    "brand": "",
+    "features": "",
+    "is_active": true,
+    "is_featured": false,
+    "created_at": "2026-07-10T23:01:44.292Z",
+    "updated_at": "2026-07-16T13:17:03.051Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": 16,
+  "fields": {
+    "name": "Casual Sneakers White",
+    "slug": "casual-sneakers-white",
+    "category": 2,
+    "description": "High-quality casual sneakers white with premium features and excellent durability. Perfect for everyday use.",
+    "price": "2499.00",
+    "compare_price": "3999.00",
+    "stock": 50,
+    "image": "products/WhatsApp_Image_2026-07-11_at_2.37.02_AM_2.jpeg",
+    "brand": "",
+    "features": "",
+    "is_active": true,
+    "is_featured": false,
+    "created_at": "2026-07-10T23:01:44.306Z",
+    "updated_at": "2026-07-11T02:50:03.749Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": 17,
+  "fields": {
+    "name": "Formal Business Shoes",
+    "slug": "formal-business-shoes",
+    "category": 2,
+    "description": "High-quality formal business shoes with premium features and excellent durability. Perfect for everyday use.",
+    "price": "3999.00",
+    "compare_price": "6499.00",
+    "stock": 25,
+    "image": "products/WhatsApp_Image_2026-07-16_at_12.49.34_PM_1.jpeg",
+    "brand": "",
+    "features": "",
+    "is_active": true,
+    "is_featured": false,
+    "created_at": "2026-07-10T23:01:44.322Z",
+    "updated_at": "2026-07-16T13:21:06.734Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": 18,
+  "fields": {
+    "name": "Cotton Casual Shirt",
+    "slug": "cotton-casual-shirt",
+    "category": 2,
+    "description": "High-quality cotton casual shirt with premium features and excellent durability. Perfect for everyday use.",
+    "price": "1299.00",
+    "compare_price": "1999.00",
+    "stock": 70,
+    "image": "products/cotton-casual-shirt.png",
+    "brand": "",
+    "features": "",
+    "is_active": true,
+    "is_featured": false,
+    "created_at": "2026-07-10T23:01:44.335Z",
+    "updated_at": "2026-07-16T13:27:11.163Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": 19,
+  "fields": {
+    "name": "Summer Shorts",
+    "slug": "summer-shorts",
+    "category": 2,
+    "description": "High-quality summer shorts with premium features and excellent durability. Perfect for everyday use.",
+    "price": "999.00",
+    "compare_price": "1599.00",
+    "stock": 55,
+    "image": "products/WhatsApp_Image_2026-07-11_at_2.37.01_AM_2.jpeg",
+    "brand": "",
+    "features": "",
+    "is_active": true,
+    "is_featured": false,
+    "created_at": "2026-07-10T23:01:44.351Z",
+    "updated_at": "2026-07-11T02:49:01.963Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": 20,
+  "fields": {
+    "name": "Chinos Trousers Beige",
+    "slug": "chinos-trousers-beige",
+    "category": 2,
+    "description": "High-quality chinos trousers beige with premium features and excellent durability. Perfect for everyday use.",
+    "price": "1699.00",
+    "compare_price": "2699.00",
+    "stock": 40,
+    "image": "products/WhatsApp_Image_2026-07-11_at_2.37.02_AM.jpeg",
+    "brand": "",
+    "features": "",
+    "is_active": true,
+    "is_featured": false,
+    "created_at": "2026-07-10T23:01:44.366Z",
+    "updated_at": "2026-07-11T02:49:42.285Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": 21,
+  "fields": {
+    "name": "Stainless Steel Knife Set",
+    "slug": "stainless-steel-knife-set",
+    "category": 3,
+    "description": "High-quality stainless steel knife set with premium features and excellent durability. Perfect for everyday use.",
+    "price": "2999.00",
+    "compare_price": "4999.00",
+    "stock": 30,
+    "image": "products/WhatsApp_Image_2026-07-11_at_2.37.01_AM.jpeg",
+    "brand": "",
+    "features": "",
+    "is_active": true,
+    "is_featured": true,
+    "created_at": "2026-07-10T23:01:44.385Z",
+    "updated_at": "2026-07-11T02:48:39.993Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": 22,
+  "fields": {
+    "name": "Non-stick Cookware Set 5pc",
+    "slug": "non-stick-cookware-set-5pc",
+    "category": 3,
+    "description": "High-quality non-stick cookware set 5pc with premium features and excellent durability. Perfect for everyday use.",
+    "price": "4499.00",
+    "compare_price": "6999.00",
+    "stock": 19,
+    "image": "products/WhatsApp_Image_2026-07-16_at_1.24.16_PM.jpeg",
+    "brand": "",
+    "features": "",
+    "is_active": true,
+    "is_featured": true,
+    "created_at": "2026-07-10T23:01:44.398Z",
+    "updated_at": "2026-07-16T13:24:52.889Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": 23,
+  "fields": {
+    "name": "Electric Kettle 1.8L",
+    "slug": "electric-kettle-18l",
+    "category": 3,
+    "description": "High-quality electric kettle 1.8l with premium features and excellent durability. Perfect for everyday use.",
+    "price": "1299.00",
+    "compare_price": "1999.00",
+    "stock": 50,
+    "image": "products/WhatsApp_Image_2026-07-16_at_12.49.38_PM_1.jpeg",
+    "brand": "",
+    "features": "",
+    "is_active": true,
+    "is_featured": true,
+    "created_at": "2026-07-10T23:01:44.414Z",
+    "updated_at": "2026-07-16T13:28:04.516Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": 24,
+  "fields": {
+    "name": "Coffee Maker with Grinder",
+    "slug": "coffee-maker-with-grinder",
+    "category": 3,
+    "description": "High-quality coffee maker with grinder with premium features and excellent durability. Perfect for everyday use.",
+    "price": "3999.00",
+    "compare_price": "5999.00",
+    "stock": 25,
+    "image": "products/WhatsApp_Image_2026-07-11_at_2.37.00_AM_2.jpeg",
+    "brand": "",
+    "features": "",
+    "is_active": true,
+    "is_featured": false,
+    "created_at": "2026-07-10T23:01:44.428Z",
+    "updated_at": "2026-07-11T02:48:08.652Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": 25,
+  "fields": {
+    "name": "Microwave Oven 25L",
+    "slug": "microwave-oven-25l",
+    "category": 3,
+    "description": "High-quality microwave oven 25l with premium features and excellent durability. Perfect for everyday use.",
+    "price": "5999.00",
+    "compare_price": "8999.00",
+    "stock": 12,
+    "image": "products/WhatsApp_Image_2026-07-16_at_12.49.38_PM.jpeg",
+    "brand": "",
+    "features": "",
+    "is_active": true,
+    "is_featured": false,
+    "created_at": "2026-07-10T23:01:44.442Z",
+    "updated_at": "2026-07-16T13:28:41.739Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": 26,
+  "fields": {
+    "name": "Blender 1000W",
+    "slug": "blender-1000w",
+    "category": 3,
+    "description": "High-quality blender 1000w with premium features and excellent durability. Perfect for everyday use.",
+    "price": "2499.00",
+    "compare_price": "3999.00",
+    "stock": 35,
+    "image": "products/WhatsApp_Image_2026-07-11_at_2.36.59_AM_2.jpeg",
+    "brand": "",
+    "features": "",
+    "is_active": true,
+    "is_featured": false,
+    "created_at": "2026-07-10T23:01:44.457Z",
+    "updated_at": "2026-07-11T02:46:31.647Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": 27,
+  "fields": {
+    "name": "Toaster 4-Slice",
+    "slug": "toaster-4-slice",
+    "category": 3,
+    "description": "High-quality toaster 4-slice with premium features and excellent durability. Perfect for everyday use.",
+    "price": "1999.00",
+    "compare_price": "2999.00",
+    "stock": 40,
+    "image": "products/WhatsApp_Image_2026-07-16_at_12.49.37_PM.jpeg",
+    "brand": "",
+    "features": "",
+    "is_active": true,
+    "is_featured": false,
+    "created_at": "2026-07-10T23:01:44.469Z",
+    "updated_at": "2026-07-16T13:31:28.779Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": 28,
+  "fields": {
+    "name": "Air Fryer 4.5L",
+    "slug": "air-fryer-45l",
+    "category": 3,
+    "description": "High-quality air fryer 4.5l with premium features and excellent durability. Perfect for everyday use.",
+    "price": "5499.00",
+    "compare_price": "7999.00",
+    "stock": 18,
+    "image": "products/WhatsApp_Image_2026-07-16_at_12.49.37_PM_1.jpeg",
+    "brand": "",
+    "features": "",
+    "is_active": true,
+    "is_featured": false,
+    "created_at": "2026-07-10T23:01:44.484Z",
+    "updated_at": "2026-07-16T13:32:31.079Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": 29,
+  "fields": {
+    "name": "Dish Drying Rack",
+    "slug": "dish-drying-rack",
+    "category": 3,
+    "description": "High-quality dish drying rack with premium features and excellent durability. Perfect for everyday use.",
+    "price": "799.00",
+    "compare_price": "1299.00",
+    "stock": 60,
+    "image": "products/WhatsApp_Image_2026-07-16_at_1.30.14_PM.jpeg",
+    "brand": "",
+    "features": "",
+    "is_active": true,
+    "is_featured": false,
+    "created_at": "2026-07-10T23:01:44.497Z",
+    "updated_at": "2026-07-16T13:30:52.647Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": 30,
+  "fields": {
+    "name": "Glass Food Storage Containers",
+    "slug": "glass-food-storage-containers",
+    "category": 3,
+    "description": "High-quality glass food storage containers with premium features and excellent durability. Perfect for everyday use.",
+    "price": "1499.00",
+    "compare_price": "2299.00",
+    "stock": 55,
+    "image": "products/WhatsApp_Image_2026-07-11_at_2.36.59_AM.jpeg",
+    "brand": "",
+    "features": "",
+    "is_active": true,
+    "is_featured": false,
+    "created_at": "2026-07-10T23:01:44.512Z",
+    "updated_at": "2026-07-16T12:30:14.387Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": 31,
+  "fields": {
+    "name": "Yoga Mat Premium 6mm",
+    "slug": "yoga-mat-premium-6mm",
+    "category": 4,
+    "description": "High-quality yoga mat premium 6mm with premium features and excellent durability. Perfect for everyday use.",
+    "price": "1999.00",
+    "compare_price": "2999.00",
+    "stock": 50,
+    "image": "products/WhatsApp_Image_2026-07-11_at_2.36.58_AM_kRbAocC.jpeg",
+    "brand": "",
+    "features": "",
+    "is_active": true,
+    "is_featured": true,
+    "created_at": "2026-07-10T23:01:44.533Z",
+    "updated_at": "2026-07-11T02:44:27.391Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": 32,
+  "fields": {
+    "name": "Dumbbell Set 20kg",
+    "slug": "dumbbell-set-20kg",
+    "category": 4,
+    "description": "High-quality dumbbell set 20kg with premium features and excellent durability. Perfect for everyday use.",
+    "price": "3499.00",
+    "compare_price": "4999.00",
+    "stock": 25,
+    "image": "products/dumbbell-set-20kg.png",
+    "brand": "",
+    "features": "",
+    "is_active": true,
+    "is_featured": true,
+    "created_at": "2026-07-10T23:01:44.547Z",
+    "updated_at": "2026-07-16T13:33:21.841Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": 33,
+  "fields": {
+    "name": "Resistance Bands Set",
+    "slug": "resistance-bands-set",
+    "category": 4,
+    "description": "High-quality resistance bands set with premium features and excellent durability. Perfect for everyday use.",
+    "price": "799.00",
+    "compare_price": "1299.00",
+    "stock": 80,
+    "image": "products/WhatsApp_Image_2026-07-16_at_1.37.24_PM.jpeg",
+    "brand": "",
+    "features": "",
+    "is_active": true,
+    "is_featured": true,
+    "created_at": "2026-07-10T23:01:44.562Z",
+    "updated_at": "2026-07-16T13:38:20.086Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": 34,
+  "fields": {
+    "name": "Gym Bag with Shoe Compartment",
+    "slug": "gym-bag-with-shoe-compartment",
+    "category": 4,
+    "description": "High-quality gym bag with shoe compartment with premium features and excellent durability. Perfect for everyday use.",
+    "price": "1699.00",
+    "compare_price": "2499.00",
+    "stock": 40,
+    "image": "products/WhatsApp_Image_2026-07-16_at_12.49.36_PM_1.jpeg",
+    "brand": "",
+    "features": "",
+    "is_active": true,
+    "is_featured": false,
+    "created_at": "2026-07-10T23:01:44.577Z",
+    "updated_at": "2026-07-16T13:41:26.375Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": 35,
+  "fields": {
+    "name": "Water Bottle Stainless Steel",
+    "slug": "water-bottle-stainless-steel",
+    "category": 4,
+    "description": "High-quality water bottle stainless steel with premium features and excellent durability. Perfect for everyday use.",
+    "price": "999.00",
+    "compare_price": "1599.00",
+    "stock": 100,
+    "image": "products/WhatsApp_Image_2026-07-16_at_12.49.36_PM.jpeg",
+    "brand": "",
+    "features": "",
+    "is_active": true,
+    "is_featured": false,
+    "created_at": "2026-07-10T23:01:44.591Z",
+    "updated_at": "2026-07-16T13:40:48.023Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": 36,
+  "fields": {
+    "name": "Bicycle Helmet Safety",
+    "slug": "bicycle-helmet-safety",
+    "category": 4,
+    "description": "High-quality bicycle helmet safety with premium features and excellent durability. Perfect for everyday use.",
+    "price": "1299.00",
+    "compare_price": "1999.00",
+    "stock": 45,
+    "image": "products/WhatsApp_Image_2026-07-16_at_1.37.24_PM_1.jpeg",
+    "brand": "",
+    "features": "",
+    "is_active": true,
+    "is_featured": false,
+    "created_at": "2026-07-10T23:01:44.647Z",
+    "updated_at": "2026-07-16T13:38:54.947Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": 37,
+  "fields": {
+    "name": "Camping Tent 4-Person",
+    "slug": "camping-tent-4-person",
+    "category": 4,
+    "description": "High-quality camping tent 4-person with premium features and excellent durability. Perfect for everyday use.",
+    "price": "4999.00",
+    "compare_price": "7999.00",
+    "stock": 15,
+    "image": "products/WhatsApp_Image_2026-07-16_at_1.37.24_PM_2.jpeg",
+    "brand": "",
+    "features": "",
+    "is_active": true,
+    "is_featured": false,
+    "created_at": "2026-07-10T23:01:44.681Z",
+    "updated_at": "2026-07-16T13:39:21.105Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": 38,
+  "fields": {
+    "name": "Sleeping Bag Warm",
+    "slug": "sleeping-bag-warm",
+    "category": 4,
+    "description": "High-quality sleeping bag warm with premium features and excellent durability. Perfect for everyday use.",
+    "price": "2999.00",
+    "compare_price": "4499.00",
+    "stock": 20,
+    "image": "products/WhatsApp_Image_2026-07-11_at_2.36.56_AM.jpeg",
+    "brand": "",
+    "features": "",
+    "is_active": true,
+    "is_featured": false,
+    "created_at": "2026-07-10T23:01:44.696Z",
+    "updated_at": "2026-07-11T02:41:08.567Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": 39,
+  "fields": {
+    "name": "Hiking Backpack 50L",
+    "slug": "hiking-backpack-50l",
+    "category": 4,
+    "description": "High-quality hiking backpack 50l with premium features and excellent durability. Perfect for everyday use.",
+    "price": "3999.00",
+    "compare_price": "5999.00",
+    "stock": 18,
+    "image": "products/WhatsApp_Image_2026-07-11_at_2.36.55_AM_1.jpeg",
+    "brand": "",
+    "features": "",
+    "is_active": true,
+    "is_featured": false,
+    "created_at": "2026-07-10T23:01:44.709Z",
+    "updated_at": "2026-07-11T02:40:43.238Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": 40,
+  "fields": {
+    "name": "Exercise Mat Folding",
+    "slug": "exercise-mat-folding",
+    "category": 4,
+    "description": "High-quality exercise mat folding with premium features and excellent durability. Perfect for everyday use.",
+    "price": "1499.00",
+    "compare_price": "2299.00",
+    "stock": 35,
+    "image": "products/WhatsApp_Image_2026-07-11_at_2.36.55_AM.jpeg",
+    "brand": "",
+    "features": "",
+    "is_active": true,
+    "is_featured": false,
+    "created_at": "2026-07-10T23:01:44.722Z",
+    "updated_at": "2026-07-11T02:41:56.909Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": 41,
+  "fields": {
+    "name": "Python Programming Guide",
+    "slug": "python-programming-guide",
+    "category": 5,
+    "description": "High-quality python programming guide with premium features and excellent durability. Perfect for everyday use.",
+    "price": "599.00",
+    "compare_price": "999.00",
+    "stock": 40,
+    "image": "products/WhatsApp_Image_2026-07-16_at_1.45.36_PM.jpeg",
+    "brand": "",
+    "features": "",
+    "is_active": true,
+    "is_featured": true,
+    "created_at": "2026-07-10T23:01:44.753Z",
+    "updated_at": "2026-07-16T13:52:27.728Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": 42,
+  "fields": {
+    "name": "Web Development Handbook",
+    "slug": "web-development-handbook",
+    "category": 5,
+    "description": "High-quality web development handbook with premium features and excellent durability. Perfect for everyday use.",
+    "price": "699.00",
+    "compare_price": "1099.00",
+    "stock": 35,
+    "image": "products/WhatsApp_Image_2026-07-16_at_1.45.37_PM.jpeg",
+    "brand": "",
+    "features": "",
+    "is_active": true,
+    "is_featured": true,
+    "created_at": "2026-07-10T23:01:44.766Z",
+    "updated_at": "2026-07-16T13:52:04.489Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": 43,
+  "fields": {
+    "name": "Business Strategy Book",
+    "slug": "business-strategy-book",
+    "category": 5,
+    "description": "High-quality business strategy book with premium features and excellent durability. Perfect for everyday use.",
+    "price": "649.00",
+    "compare_price": "999.00",
+    "stock": 30,
+    "image": "products/WhatsApp_Image_2026-07-16_at_1.51.18_PM.jpeg",
+    "brand": "",
+    "features": "",
+    "is_active": true,
+    "is_featured": true,
+    "created_at": "2026-07-10T23:01:44.782Z",
+    "updated_at": "2026-07-16T13:51:46.470Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": 44,
+  "fields": {
+    "name": "Fiction Novel Bestseller",
+    "slug": "fiction-novel-bestseller",
+    "category": 5,
+    "description": "High-quality fiction novel bestseller with premium features and excellent durability. Perfect for everyday use.",
+    "price": "399.00",
+    "compare_price": "699.00",
+    "stock": 60,
+    "image": "products/WhatsApp_Image_2026-07-16_at_1.45.37_PM_1.jpeg",
+    "brand": "",
+    "features": "",
+    "is_active": true,
+    "is_featured": false,
+    "created_at": "2026-07-10T23:01:44.797Z",
+    "updated_at": "2026-07-16T13:49:55.243Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": 45,
+  "fields": {
+    "name": "Science & Technology Guide",
+    "slug": "science-technology-guide",
+    "category": 5,
+    "description": "High-quality science & technology guide with premium features and excellent durability. Perfect for everyday use.",
+    "price": "549.00",
+    "compare_price": "899.00",
+    "stock": 24,
+    "image": "products/WhatsApp_Image_2026-07-16_at_1.45.39_PM.jpeg",
+    "brand": "",
+    "features": "",
+    "is_active": true,
+    "is_featured": false,
+    "created_at": "2026-07-10T23:01:44.813Z",
+    "updated_at": "2026-07-16T13:49:32.942Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": 46,
+  "fields": {
+    "name": "Cookbook Italian Recipes",
+    "slug": "cookbook-italian-recipes",
+    "category": 5,
+    "description": "High-quality cookbook italian recipes with premium features and excellent durability. Perfect for everyday use.",
+    "price": "499.00",
+    "compare_price": "799.00",
+    "stock": 45,
+    "image": "products/WhatsApp_Image_2026-07-16_at_1.45.38_PM.jpeg",
+    "brand": "",
+    "features": "",
+    "is_active": true,
+    "is_featured": false,
+    "created_at": "2026-07-10T23:01:44.829Z",
+    "updated_at": "2026-07-16T13:49:00.997Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": 47,
+  "fields": {
+    "name": "Travel Guide Europe",
+    "slug": "travel-guide-europe",
+    "category": 5,
+    "description": "High-quality travel guide europe with premium features and excellent durability. Perfect for everyday use.",
+    "price": "579.00",
+    "compare_price": "899.00",
+    "stock": 35,
+    "image": "products/WhatsApp_Image_2026-07-16_at_1.45.37_PM_2.jpeg",
+    "brand": "",
+    "features": "",
+    "is_active": true,
+    "is_featured": false,
+    "created_at": "2026-07-10T23:01:44.843Z",
+    "updated_at": "2026-07-16T13:48:39.512Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": 48,
+  "fields": {
+    "name": "Self-Help Personal Growth",
+    "slug": "self-help-personal-growth",
+    "category": 5,
+    "description": "High-quality self-help personal growth with premium features and excellent durability. Perfect for everyday use.",
+    "price": "449.00",
+    "compare_price": "749.00",
+    "stock": 50,
+    "image": "products/WhatsApp_Image_2026-07-16_at_1.48.01_PM.jpeg",
+    "brand": "",
+    "features": "",
+    "is_active": true,
+    "is_featured": false,
+    "created_at": "2026-07-10T23:01:44.860Z",
+    "updated_at": "2026-07-16T13:48:22.928Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": 49,
+  "fields": {
+    "name": "Biography Autobiography",
+    "slug": "biography-autobiography",
+    "category": 5,
+    "description": "High-quality biography autobiography with premium features and excellent durability. Perfect for everyday use.",
+    "price": "529.00",
+    "compare_price": "849.00",
+    "stock": 27,
+    "image": "products/WhatsApp_Image_2026-07-11_at_1.39.09_AM.jpeg",
+    "brand": "",
+    "features": "",
+    "is_active": true,
+    "is_featured": false,
+    "created_at": "2026-07-10T23:01:44.875Z",
+    "updated_at": "2026-07-16T13:47:08.975Z"
+  }
+},
+{
+  "model": "catalog.product",
+  "pk": 50,
+  "fields": {
+    "name": "Children Book Series Set",
+    "slug": "children-book-series-set",
+    "category": 5,
+    "description": "High-quality children book series set with premium features and excellent durability. Perfect for everyday use.",
+    "price": "1299.00",
+    "compare_price": "1999.00",
+    "stock": 37,
+    "image": "products/WhatsApp_Image_2026-07-11_at_1.39.07_AM.jpeg",
+    "brand": "",
+    "features": "",
+    "is_active": true,
+    "is_featured": false,
+    "created_at": "2026-07-10T23:01:44.889Z",
+    "updated_at": "2026-07-11T02:13:54.681Z"
+  }
+},
+{
+  "model": "catalog.productimage",
+  "pk": 1,
+  "fields": {
+    "product": 1,
+    "image": "products/WhatsApp_Image_2026-07-16_at_12.49.40_PM_3.jpeg",
+    "sort_order": 0,
+    "created_at": "2026-07-16T12:56:05.501Z"
+  }
+},
+{
+  "model": "catalog.productimage",
+  "pk": 2,
+  "fields": {
+    "product": 3,
+    "image": "products/WhatsApp_Image_2026-07-16_at_12.49.40_PM.jpeg",
+    "sort_order": 0,
+    "created_at": "2026-07-16T12:57:36.923Z"
+  }
+},
+{
+  "model": "catalog.productimage",
+  "pk": 3,
+  "fields": {
+    "product": 4,
+    "image": "products/WhatsApp_Image_2026-07-16_at_12.59.31_PM_Ko3JGDW.jpeg",
+    "sort_order": 0,
+    "created_at": "2026-07-16T13:00:04.892Z"
+  }
+},
+{
+  "model": "catalog.productimage",
+  "pk": 4,
+  "fields": {
+    "product": 5,
+    "image": "products/WhatsApp_Image_2026-07-16_at_12.49.39_PM_2_nx4AbOv.jpeg",
+    "sort_order": 0,
+    "created_at": "2026-07-16T13:00:45.573Z"
+  }
+},
+{
+  "model": "catalog.productimage",
+  "pk": 5,
+  "fields": {
+    "product": 6,
+    "image": "products/WhatsApp_Image_2026-07-16_at_1.02.27_PM_1.jpeg",
+    "sort_order": 0,
+    "created_at": "2026-07-16T13:03:00.873Z"
+  }
+},
+{
+  "model": "catalog.productimage",
+  "pk": 6,
+  "fields": {
+    "product": 7,
+    "image": "products/WhatsApp_Image_2026-07-16_at_12.49.39_PM_1.jpeg",
+    "sort_order": 0,
+    "created_at": "2026-07-16T13:03:42.801Z"
+  }
+},
+{
+  "model": "catalog.productimage",
+  "pk": 7,
+  "fields": {
+    "product": 8,
+    "image": "products/WhatsApp_Image_2026-07-16_at_12.49.39_PM.jpeg",
+    "sort_order": 0,
+    "created_at": "2026-07-16T13:04:55.935Z"
+  }
+},
+{
+  "model": "catalog.productimage",
+  "pk": 8,
+  "fields": {
+    "product": 9,
+    "image": "products/WhatsApp_Image_2026-07-16_at_12.49.38_PM_3.jpeg",
+    "sort_order": 0,
+    "created_at": "2026-07-16T13:06:37.914Z"
+  }
+},
+{
+  "model": "catalog.productimage",
+  "pk": 9,
+  "fields": {
+    "product": 10,
+    "image": "products/WhatsApp_Image_2026-07-16_at_12.49.38_PM_2.jpeg",
+    "sort_order": 0,
+    "created_at": "2026-07-16T13:07:10.337Z"
+  }
+},
+{
+  "model": "catalog.productimage",
+  "pk": 10,
+  "fields": {
+    "product": 10,
+    "image": "products/WhatsApp_Image_2026-07-16_at_12.49.40_PM_2_8F6wsyx.jpeg",
+    "sort_order": 0,
+    "created_at": "2026-07-16T13:07:50.058Z"
+  }
+},
+{
+  "model": "catalog.productimage",
+  "pk": 11,
+  "fields": {
+    "product": 11,
+    "image": "products/WhatsApp_Image_2026-07-11_at_2.37.01_AM_3.jpeg",
+    "sort_order": 0,
+    "created_at": "2026-07-16T13:08:28.518Z"
+  }
+},
+{
+  "model": "catalog.productimage",
+  "pk": 12,
+  "fields": {
+    "product": 12,
+    "image": "products/WhatsApp_Image_2026-07-16_at_12.49.35_PM_3.jpeg",
+    "sort_order": 0,
+    "created_at": "2026-07-16T13:12:12.888Z"
+  }
+},
+{
+  "model": "catalog.productimage",
+  "pk": 13,
+  "fields": {
+    "product": 13,
+    "image": "products/WhatsApp_Image_2026-07-16_at_12.49.35_PM_2.jpeg",
+    "sort_order": 0,
+    "created_at": "2026-07-16T13:12:53.881Z"
+  }
+},
+{
+  "model": "catalog.productimage",
+  "pk": 14,
+  "fields": {
+    "product": 14,
+    "image": "products/WhatsApp_Image_2026-07-16_at_12.49.35_PM_1.jpeg",
+    "sort_order": 0,
+    "created_at": "2026-07-16T13:13:58.192Z"
+  }
+},
+{
+  "model": "catalog.productimage",
+  "pk": 15,
+  "fields": {
+    "product": 15,
+    "image": "products/WhatsApp_Image_2026-07-16_at_12.49.34_PM_2_T3QnWe8.jpeg",
+    "sort_order": 0,
+    "created_at": "2026-07-16T13:15:17.716Z"
+  }
+},
+{
+  "model": "catalog.productimage",
+  "pk": 16,
+  "fields": {
+    "product": 18,
+    "image": "products/WhatsApp_Image_2026-07-16_at_1.26.37_PM.jpeg",
+    "sort_order": 0,
+    "created_at": "2026-07-16T13:27:11.172Z"
+  }
+},
+{
+  "model": "catalog.productimage",
+  "pk": 17,
+  "fields": {
+    "product": 32,
+    "image": "products/WhatsApp_Image_2026-07-16_at_12.49.36_PM_2.jpeg",
+    "sort_order": 0,
+    "created_at": "2026-07-16T13:33:21.851Z"
+  }
+},
+{
+  "model": "catalog.productimage",
+  "pk": 18,
+  "fields": {
+    "product": 49,
+    "image": "products/WhatsApp_Image_2026-07-16_at_1.45.37_PM_3.jpeg",
+    "sort_order": 0,
+    "created_at": "2026-07-16T13:47:08.987Z"
+  }
+}
+]
