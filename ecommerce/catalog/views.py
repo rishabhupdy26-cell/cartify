@@ -5,11 +5,43 @@ from django.shortcuts import render, get_object_or_404, redirect
 from django.db.models import Avg, Q, Count, Sum
 from django.http import JsonResponse
 from django.utils import timezone
-from django.views.decorators.http import require_POST
+from django.views.decorators.cache import cache_control
+from django.views.decorators.http import require_GET, require_POST
 
 from orders.models import OrderItem
 
 from .models import Category, Product, ProductReview
+
+
+SEARCH_PROMPT_CATEGORIES = ('Electronics', 'Fashion', 'Home & Kitchen')
+SEARCH_PROMPT_PRODUCTS = (
+    ('Denim Jeans', 'denim jeans'),
+    ('Winter Jackets', 'winter jacket'),
+    ('Air Fryers', 'air fryer'),
+    ('Coffee Makers', 'coffee maker'),
+    ('Microwave Ovens', 'microwave oven'),
+    ('Dumbbells', 'dumbbell'),
+    ('Yoga Mats', 'yoga mat'),
+)
+
+
+@require_GET
+@cache_control(max_age=30)
+def search_prompts(request):
+    categories = Category.objects.filter(is_active=True)
+    preferred_categories = set(categories.filter(name__in=SEARCH_PROMPT_CATEGORIES).values_list('name', flat=True))
+    products = Product.objects.filter(is_active=True)
+    matching_products = products.aggregate(**{
+        f'phrase_{index}': Count('pk', filter=Q(name__icontains=term))
+        for index, (_, term) in enumerate(SEARCH_PROMPT_PRODUCTS)
+    })
+
+    suggestions = [name for name in SEARCH_PROMPT_CATEGORIES if name in preferred_categories]
+    suggestions.extend(label for index, (label, _) in enumerate(SEARCH_PROMPT_PRODUCTS)
+                       if matching_products[f'phrase_{index}'])
+    suggestions.extend(categories.exclude(name__in=preferred_categories).order_by('-pk').values_list('name', flat=True)[:3])
+    suggestions.extend(products.order_by('-pk').values_list('name', flat=True)[:5])
+    return JsonResponse({'suggestions': list(dict.fromkeys(suggestions))})
 
 
 class ProductReviewForm(forms.ModelForm):

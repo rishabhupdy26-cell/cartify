@@ -70,5 +70,8 @@
 .vs-mobile-mic:hover{background:rgba(0,0,0,.04);transform:scale(1.05);}
 [data-theme="dark"] .vs-mobile-mic:hover{background:rgba(255,255,255,.08);}
 .vs-mobile-mic[aria-pressed="true"]{color:#fff;background:var(--accent);animation:vs-pulse-ring 1.4s ease-out infinite;}
-@media(max-width:1024px){.vs-mobile-mic{display:flex;}}
+@media(max-width:1024px){
+  .vs-mobile-mic{display:flex;}
+  .nav-search .vs-mic-btn{display:none;}
+}
 @media(max-width:480px){.vs-overlay-card{padding:2rem 1.25rem;}.vs-big-mic{width:64px;height:64px;font-size:1.3rem;}}

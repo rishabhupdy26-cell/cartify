@@ -322,3 +322,4 @@ class SpinWheelSpinAdmin(admin.ModelAdmin):
     list_filter = ['is_applied', 'created_at']
     search_fields = ['user__username', 'coupon_code']
     readonly_fields = ['created_at']
+from . import marketplace_admin  # noqa: F401  (register marketplace admin)

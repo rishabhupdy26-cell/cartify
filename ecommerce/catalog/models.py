@@ -38,6 +38,10 @@ class Product(models.Model):
     # so existing products/admin forms are unaffected.
     brand = models.CharField(max_length=150, blank=True)
     features = models.TextField(blank=True, help_text="One feature per line, shown in comparison table")
+    comparison_attributes = models.JSONField(
+        default=dict, blank=True,
+        help_text="Optional verified comparison attributes such as model, gtin, sku, ram, storage, colour, condition and warranty.",
+    )
     is_active = models.BooleanField(default=True)
     is_featured = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)

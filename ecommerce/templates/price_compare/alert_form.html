@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Price Alert · {{ product.name }} · Cartify{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/market-compare.css' %}">{% endblock %}
+{% block content %}
+<div class="container page market-page market-alerts">
+  <nav class="market-actions market-nav"><a href="{% url 'market_compare' product.slug %}">Back to price comparison</a><a href="{% url 'market_alerts' %}">My price alerts</a></nav>
+  <div class="market-panel">
+    <h1>{% if alert %}Edit{% else %}Set{% endif %} price alert</h1>
+    <h2>{{ product.name }}</h2>
+    <p>Get an alert when a selected store has this item in stock at or below your target, including known shipping.</p>
+    <form method="post" class="market-alert-form">
+      {% csrf_token %}
+      {{ form.as_div }}
+      <button type="submit" class="btn btn-primary">Save alert</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

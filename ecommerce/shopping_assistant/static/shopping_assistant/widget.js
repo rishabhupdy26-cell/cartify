@@ -205,6 +205,20 @@
     if (detail.kind === 'quantity') {
       block.append(link('Open cart and edit quantity', urls.cart));
     }
+    if (detail.kind === 'market_prices') {
+      const list = element('ul');
+      detail.offers.forEach((offer) => {
+        const listed = priceFormat.format(Number(offer.selling_price));
+        const total = offer.total_including_shipping === null ? 'shipping unknown' :
+          priceFormat.format(Number(offer.total_including_shipping)) + ' delivered';
+        list.append(element('li', '', offer.store + ' · ' + listed + ' listed · ' + total));
+      });
+      if (list.children.length) block.append(list);
+      if (detail.offers.length === 0) block.append(element('p', '', 'No fresh, in-stock offers are available.'));
+      if (detail.best_store) block.append(element('p', '', 'Best delivered deal · ' + detail.best_store));
+      if (detail.savings !== null) block.append(element('p', '', 'Potential savings · ' + priceFormat.format(Number(detail.savings))));
+      block.append(link('Open AI Price Comparison', detail.url));
+    }
     return block;
   }
 

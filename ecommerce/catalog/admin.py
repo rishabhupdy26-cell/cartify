@@ -65,7 +65,7 @@ class ProductAdmin(admin.ModelAdmin):
     fieldsets = (
         (None, {'fields': ('name', 'slug', 'category', 'brand', 'description')}),
         ('Pricing & Stock', {'fields': ('price', 'compare_price', 'stock')}),
-        ('Comparison Attributes', {'fields': ('features',)}),
+        ('Comparison Attributes', {'fields': ('features', 'comparison_attributes')}),
         ('Media', {'fields': ('image',)}),
         ('Status', {'fields': ('is_active', 'is_featured')}),
     )

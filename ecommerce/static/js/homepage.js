@@ -17,12 +17,15 @@
     var total  = slides.length;
     var current = 0;
     var autoTimer;
+    var autoCycle = 0;
 
     function goTo(idx) {
       if (idx < 0) idx = total - 1;
       if (idx >= total) idx = 0;
+      if (idx !== current) {
+        track.style.transform = 'translateX(-' + (idx * 100) + '%)';
+      }
       current = idx;
-      track.style.transform = 'translateX(-' + (current * 100) + '%)';
       dots.forEach(function(d, i) {
         d.classList.toggle('active', i === current);
       });
@@ -30,9 +33,28 @@
 
     function startAuto() {
       stopAuto();
-      autoTimer = setInterval(function() { goTo(current + 1); }, 5000);
+      if (total < 2) return;
+
+      var cycle = autoCycle;
+      var transition = track.getAnimations().find(function(animation) {
+        return animation.transitionProperty === 'transform';
+      });
+
+      function countDown() {
+        if (cycle !== autoCycle) return;
+        autoTimer = setTimeout(function() {
+          goTo(current + 1);
+          startAuto();
+        }, 15000);
+      }
+
+      if (transition) transition.finished.then(countDown, countDown);
+      else countDown();
     }
-    function stopAuto() { clearInterval(autoTimer); }
+    function stopAuto() {
+      clearTimeout(autoTimer);
+      autoCycle += 1;
+    }
 
     if (prev) prev.addEventListener('click', function() { goTo(current - 1); startAuto(); });
     if (next) next.addEventListener('click', function() { goTo(current + 1); startAuto(); });
@@ -50,6 +72,7 @@
         if (Math.abs(diff) > 50) { goTo(diff > 0 ? current + 1 : current - 1); }
         startAuto();
       }, {passive:true});
+      hero.addEventListener('touchcancel', startAuto, {passive:true});
     }
 
     goTo(0);

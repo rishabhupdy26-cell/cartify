@@ -1,6 +1,8 @@
+import json
 from datetime import timedelta
 from typing import Literal
 
+from django.core.serializers.json import DjangoJSONEncoder
 from django.db.models import Count, Sum
 from django.urls import reverse
 from django.utils import timezone
@@ -199,8 +201,8 @@ GUIDANCE = {
     'dark_mode': ('Select the moon or sun icon in the navigation bar to switch between light and dark mode.', None, ''),
     'privacy': ('Cartify requires authentication for account information. Keep your password, email codes, and payment details out of chat.', None, ''),
     'ratings': ('Cartify shows approved customer reviews on product pages when available. Use the product reviews tool for actual ratings and review text.', 'product_list', 'Browse products'),
-    'alerts': ('Price-drop alerts are not available on Cartify. You can check the current price and recorded price history from the product page.', 'product_list', 'Browse products'),
-    'marketplaces': ('Cartify has no verified live prices from other retailers. I can show the current Cartify price and link to the product page.', 'product_list', 'Browse products'),
+    'alerts': ('Open AI Price Comparison for a product to set an alert for its delivered total. Open My price alerts to manage alerts.', 'market_alerts', 'My price alerts'),
+    'marketplaces': ('AI Price Comparison shows Cartify and fresh, approved retailer offers when authorized data is available. Ask which product to compare.', 'product_list', 'Browse products'),
 }
 
 
@@ -212,6 +214,8 @@ class GuidanceArgs(Args):
 
 def storefront_guidance(turn, args):
     turn.topic = 'support'
+    if args.topic == 'marketplaces':
+        return compare_external_prices(turn, ProductArgs())
     if args.topic in ('payment', 'upi'):
         if razorpay.configured():
             payment = 'Cash on Delivery is available. Cartify also has Razorpay Checkout in test mode; it does not accept real payments.'
@@ -220,16 +224,32 @@ def storefront_guidance(turn, args):
         answer, route, label = payment, 'cart', 'Open cart'
     else:
         answer, route, label = GUIDANCE[args.topic]
-    if args.topic in ('marketplaces', 'alerts') and (product := turn.get_product()):
-        row = turn.add_card(product)
-        answer += f' {row["name"]} currently costs ₹{row["price"]} on Cartify.'
-        link_panel(turn, 'product_detail', 'View product on Cartify', args=(product.slug,))
+    if args.topic == 'alerts' and (product := turn.get_product()):
+        turn.add_card(product)
+        link_panel(turn, 'market_alert_edit', 'Set Price Alert', args=(product.slug,))
     elif route:
         link_panel(turn, route, label)
     return {'answer': answer}
 
 
+def compare_external_prices(turn, args):
+    from promotions.price_compare.ai import comparison_facts
+    from promotions.price_compare.service import collect_offers
+
+    turn.topic = 'market_prices'
+    product = turn.get_product(args.product_id, args.query)
+    if product is None:
+        return {'found': False, 'next_step': 'Ask which Cartify product or model to compare.'}
+    turn.add_card(product)
+    facts = comparison_facts(product, collect_offers(product, presentation=False))
+    data = json.loads(json.dumps(facts, cls=DjangoJSONEncoder))
+    turn.panel = {'kind': 'market_prices', 'url': reverse('market_compare', args=[product.slug]),
+                  'offers': data['offers'], 'best_store': data['best_store'], 'savings': data['max_savings']}
+    return data
+
+
 CAPABILITY_TOOLS = {
+    'compare_external_prices': (ProductArgs, compare_external_prices, 'Compare a Cartify product across retailers, lowest listed or delivered price, savings, and recent price trend using verified same-variant live offers. Use query for a product name, product_id when known. Always refer to the generated comparison panel for figures. Use this for marketplace price questions.'),
     'get_live_promotions': (PromotionArgs, active_promotions, 'Show live, in-stock effective promotions and their ending times. Use kind=flash_sale for flash sales.'),
     'get_shopping_activity': (ActivityArgs, shopping_activity, 'Use aggregated completed purchases to find trending products or products bought together with the current product.'),
     'get_account_shopping_details': (AccountArgs, account_help, 'Show cart, discounts, wishlist sales, coupon eligibility and expiry, reward points, redemption options or missions privately in Cartify.'),

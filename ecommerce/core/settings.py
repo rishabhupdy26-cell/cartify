@@ -145,6 +145,9 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 GEMINI_API_KEY = os.environ.get('GEMINI_API_KEY', '').strip()
 GEMINI_MODEL = os.environ.get('GEMINI_MODEL', '').strip() or 'gemini-3.5-flash-lite'
+MARKET_ENABLE_DEMO = os.environ.get('MARKET_ENABLE_DEMO', '').lower() == 'true'
+MARKET_ENABLE_FORECAST = os.environ.get('MARKET_ENABLE_FORECAST', '').lower() == 'true'
+MARKET_ALERT_EMAIL_ENABLED = os.environ.get('MARKET_ALERT_EMAIL_ENABLED', '').lower() == 'true'
 CHATBOT_DAILY_AI_LIMIT = int(os.environ.get('CHATBOT_DAILY_AI_LIMIT', '150'))
 CHATBOT_CLIENT_IP_HEADER = 'HTTP_X_REAL_IP' if IS_PRODUCTION else ''
 

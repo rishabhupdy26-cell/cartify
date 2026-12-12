@@ -1,5 +1,6 @@
 from django.urls import path
 from . import views
+from .price_compare import views as market
 
 urlpatterns = [
     # Flash Sales & Offers (public display data / home page banners)
@@ -28,4 +29,10 @@ urlpatterns = [
     path('compare/add/<int:product_id>/', views.compare_add_api, name='compare_add_api'),
     path('compare/remove/<int:product_id>/', views.compare_remove_api, name='compare_remove_api'),
     path('compare/clear/', views.compare_clear_api, name='compare_clear_api'),
+    path('price-alerts/', market.alerts_page, name='market_alerts'),
+    path('price-alerts/<int:pk>/delete/', market.alert_delete, name='market_alert_delete'),
+    path('price-alerts/product/<slug:slug>/', market.alert_edit, name='market_alert_edit'),
+    path('price-compare/<slug:slug>/', market.comparison_page, name='market_compare'),
+    path('price-compare/<slug:slug>/analysis/', market.analysis_view, name='market_analysis'),
+    path('price-compare/<slug:slug>/refresh/', market.refresh_view, name='market_refresh'),
 ]

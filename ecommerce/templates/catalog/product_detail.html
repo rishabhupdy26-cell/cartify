@@ -87,6 +87,10 @@
           <i class="fa-solid fa-code-compare"></i>
           <span>{% if in_compare %}{% trans "Added to Compare" %}{% else %}{% trans "Add to Compare" %}{% endif %}</span>
         </button>
+        <a class="bb-compare-toggle" href="{% url 'market_compare' product.slug %}">
+          <i class="fa-solid fa-chart-line" aria-hidden="true"></i>
+          <span>{% trans "AI Price Comparison" %}</span>
+        </a>
       </div>
 
       <p style="color:var(--text-light);line-height:1.8;margin-bottom:1.5rem;font-size:.92rem;">{{ product.description }}</p>

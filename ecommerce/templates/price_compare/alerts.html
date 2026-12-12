@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}My Price Alerts · Cartify{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/market-compare.css' %}">{% endblock %}
+{% block content %}
+<div class="container page market-page market-alerts">
+  <nav class="market-actions market-nav"><a href="{% url 'product_list' %}">Browse products</a></nav>
+  <h1>My price alerts</h1>
+  {% for message in messages %}<p class="market-notice" role="status">{{ message }}</p>{% endfor %}
+  <section class="market-panel">
+    <h2>Notifications</h2>
+    {% for notice in notices %}
+      <article class="market-alert-row"><a href="{% url 'market_compare' notice.alert.product.slug %}">{{ notice.alert.product.name }}</a>
+        <p>{{ notice.platform }} reached ₹{{ notice.total|floatformat:2 }} including shipping.</p>
+        <small>{{ notice.created_at|date:"d M Y, g:i A T" }}</small></article>
+    {% empty %}<p class="market-muted">No price alerts have been triggered yet.</p>{% endfor %}
+  </section>
+  <section class="market-panel">
+    <h2>Saved alerts</h2>
+    {% for alert in alerts %}
+      <article class="market-alert-row">
+        <strong>{{ alert.product.name }}</strong>
+        <p>₹{{ alert.target|floatformat:2 }} · {% if alert.enabled %}Active{% else %}Paused{% endif %}{% if alert.in_app %} · In-app{% endif %}{% if alert.email %} · Email{% endif %}</p>
+        <p>{{ alert.store_names }}</p>
+        <div class="market-actions"><a href="{% url 'market_alert_edit' alert.product.slug %}" class="btn btn-secondary">Edit alert</a>
+          <form method="post" action="{% url 'market_alert_delete' alert.pk %}">{% csrf_token %}<button type="submit" class="btn btn-secondary">Delete alert</button></form></div>
+      </article>
+    {% empty %}<p class="market-muted">Open AI Price Comparison on a product to set a price alert.</p>{% endfor %}
+  </section>
+</div>
+{% endblock %}

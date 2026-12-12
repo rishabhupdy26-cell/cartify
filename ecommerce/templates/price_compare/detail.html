@@ -1,0 +1,195 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}AI Price Comparison · {{ product.name }} · Cartify{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/market-compare.css' %}">{% endblock %}
+{% block content %}
+<div class="container page market-page">
+  <nav class="market-actions market-nav" aria-label="Price comparison navigation">
+    <a href="{% url 'product_detail' product.slug %}"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Product details</a>
+    <a href="{% url 'market_alerts' %}">My price alerts</a>
+  </nav>
+  <header class="market-hero">
+    {% with picture=product.images.all.0 %}
+      {% if picture.image or product.image %}
+        <img class="market-hero-image" src="{% if picture.image %}{{ picture.image.url }}{% else %}{{ product.image.url }}{% endif %}" alt="{{ product.name }}">
+      {% endif %}
+    {% endwith %}
+    <div>
+      <h1>AI Price Comparison</h1>
+      <p class="market-product">{{ product.name }}</p>
+      <p class="market-muted">{% if product.brand %}{{ product.brand }}{% endif %}{% if product.brand and product.category %} · {% endif %}{{ product.category.name }}</p>
+      <div class="market-actions">
+        {% if mode == 'live' %}
+          <a class="btn btn-primary" href="{% url 'market_alert_edit' product.slug %}"><i class="fa-regular fa-bell" aria-hidden="true"></i> Set Price Alert</a>
+          <form method="post" action="{% url 'market_refresh' product.slug %}">
+            {% csrf_token %}<button class="btn btn-secondary" type="submit"><i class="fa-solid fa-rotate" aria-hidden="true"></i> Refresh Prices</button>
+          </form>
+          {% if demo_enabled %}<a href="?mode=demo">View demonstration</a>{% endif %}
+        {% else %}
+          <a class="btn btn-secondary" href="{% url 'market_compare' product.slug %}">View live offers</a>
+        {% endif %}
+      </div>
+    </div>
+  </header>
+  {% if mode == 'demo' %}
+    <p class="market-notice" role="status"><strong>Demonstration data</strong> · All offers, savings, and retailer history on this page are simulated. Sample offers cannot be purchased or used for price alerts.</p>
+  {% elif not fresh_external %}
+    <p class="market-notice" role="status">Cartify pricing is available. There are no fresh, approved external offers for this product.</p>
+  {% endif %}
+  {% if mode == 'live' %}
+    <p class="market-muted market-time">Last updated
+      {% if latest_external %}· latest retailer quote <time datetime="{{ latest_external|date:'c' }}">{{ latest_external|date:"d M Y, g:i A T" }}</time>{% else %}· Cartify checked on this page load{% endif %}
+      {% if next_sync %} · Feed refresh eligible from {{ next_sync|date:"d M Y, g:i A T" }}{% endif %}
+    </p>
+  {% endif %}
+  {% for message in messages %}<p class="market-notice" role="status">{{ message }}</p>{% endfor %}
+
+  <section aria-labelledby="market-metrics">
+    <h2 id="market-metrics">Deal summary</h2>
+    <div class="market-metrics">
+      <div class="market-primary">
+        <span>{% if mode == 'demo' %}Sample best deal{% else %}Best delivered deal{% endif %}</span>
+        {% if metrics.best %}<strong>₹{{ metrics.best.total|floatformat:2 }}</strong><span>{{ metrics.best.platform }}</span>
+        {% else %}<strong>Unavailable</strong><span>No comparable delivered total</span>{% endif %}
+      </div>
+      <div><span>Lowest listed</span><strong>{% if metrics.lowest != None %}₹{{ metrics.lowest|floatformat:2 }}{% else %}—{% endif %}</strong></div>
+      <div><span>Highest listed</span><strong>{% if metrics.highest != None %}₹{{ metrics.highest|floatformat:2 }}{% else %}—{% endif %}</strong></div>
+      <div><span>Average listed</span><strong>{% if metrics.average != None %}₹{{ metrics.average|floatformat:2 }}{% else %}—{% endif %}</strong></div>
+      <div><span>Potential savings</span><strong>{% if metrics.savings != None %}₹{{ metrics.savings|floatformat:2 }}{% else %}—{% endif %}</strong><span>Highest vs lowest delivered total</span></div>
+    </div>
+    <p class="market-muted">Delivered totals include known shipping. Check final charges and delivery for your address at the store.</p>
+  </section>
+
+  <section aria-labelledby="market-stores">
+    <h2 id="market-stores">{% if mode == 'demo' %}Sample store offers{% else %}Store offers{% endif %}</h2>
+    {% if offers %}
+      <div class="market-cards">
+        {% for offer in offers %}
+          <article class="market-card{% if offer.stale %} market-stale{% endif %}">
+            <header><span class="market-mark" aria-hidden="true">{% if offer.logo %}<img src="{{ offer.logo }}" alt="" referrerpolicy="no-referrer">{% else %}{{ offer.mark }}{% endif %}</span><div><h3>{{ offer.platform }}</h3><small>{{ offer.seller|default:"Seller unavailable" }}</small></div></header>
+            {% if offer.image %}<img src="{{ offer.image }}" alt="" class="market-offer-image" loading="lazy" referrerpolicy="no-referrer">{% endif %}
+            <p class="market-title">{{ offer.title }}</p>
+            <div class="market-badges">
+              {% if offer.demo %}<span>Demonstration</span>{% endif %}
+              {% if offer.stale %}<span>Stale quote</span>{% endif %}
+              {% for badge in offer.badges %}<span>{{ badge }}</span>{% endfor %}
+            </div>
+            <div class="market-price"><strong>₹{{ offer.price|floatformat:2 }}</strong>
+              {% if offer.discount %}<del>₹{{ offer.original|floatformat:2 }}</del><span>{{ offer.discount }}% off</span>{% endif %}
+            </div>
+            <dl class="market-facts">
+              <div><dt>Original price</dt><dd>{% if offer.original != None %}₹{{ offer.original|floatformat:2 }}{% else %}Unavailable{% endif %}</dd></div>
+              <div><dt>Delivered total</dt><dd>{% if offer.total != None %}₹{{ offer.total|floatformat:2 }}{% else %}Unknown{% endif %}</dd></div>
+              <div><dt>Shipping</dt><dd>{% if offer.shipping != None %}₹{{ offer.shipping|floatformat:2 }}{% else %}Unknown{% endif %}</dd></div>
+              <div><dt>Availability</dt><dd>{% if offer.availability == 'in_stock' %}In stock{% elif offer.availability == 'out_of_stock' %}Out of stock{% else %}Unknown{% endif %}</dd></div>
+              <div><dt>Rating</dt><dd>{% if offer.rating != None %}{{ offer.rating|floatformat:1 }} / 5{% else %}Unavailable{% endif %}</dd></div>
+              <div><dt>Delivery estimate</dt><dd>{{ offer.delivery|date:"d M Y"|default:"Unavailable" }}</dd></div>
+              {% if offer.confidence != None %}<div><dt>Match confidence</dt><dd>{{ offer.confidence }}%</dd></div>{% endif %}
+              <div><dt>Observed</dt><dd><time datetime="{{ offer.observed_at|date:'c' }}">{{ offer.observed_at|date:"d M Y, g:i A T" }}</time></dd></div>
+            </dl>
+            <div class="market-actions">
+              {% if offer.url %}
+                {% if offer.key == 'cartify' %}
+                  <a class="btn btn-secondary" href="{{ offer.url }}">Visit Store</a>
+                  {% if offer.eligible %}<form method="post" action="{% url 'buy_now' product.pk %}">
+                    {% csrf_token %}<button class="btn btn-primary" type="submit">Buy Now</button>
+                  </form>{% endif %}
+                {% else %}
+                  <a class="btn btn-secondary" href="{{ offer.url }}" target="_blank" rel="noopener noreferrer sponsored">Visit Store</a>
+                {% endif %}
+              {% endif %}
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+      <details class="market-panel market-table-panel" open>
+        <summary>Comparison table</summary>
+        <div class="market-table-scroll">
+          <table class="market-table" id="market-offer-table">
+            <thead><tr><th scope="col">Store</th><th scope="col"><button type="button" data-sort="1">Listed price ↕</button></th>
+              <th scope="col">Shipping</th><th scope="col"><button type="button" data-sort="3">Delivered total ↕</button></th>
+              <th scope="col">Availability</th><th scope="col">Estimated delivery</th></tr></thead>
+            <tbody>{% for offer in offers %}
+              <tr><th scope="row">{{ offer.platform }}{% if offer.demo %} (demo){% elif offer.stale %} (stale){% endif %}</th>
+                <td data-price="{{ offer.price|floatformat:'2u' }}">₹{{ offer.price|floatformat:2 }}</td>
+                <td>{% if offer.shipping != None %}₹{{ offer.shipping|floatformat:2 }}{% else %}—{% endif %}</td>
+                <td {% if offer.total != None %}data-price="{{ offer.total|floatformat:'2u' }}"{% endif %}>{% if offer.total != None %}₹{{ offer.total|floatformat:2 }}{% else %}—{% endif %}</td>
+                <td>{% if offer.availability == 'in_stock' %}In stock{% elif offer.availability == 'out_of_stock' %}Out of stock{% else %}Unknown{% endif %}{% if offer.stale %} · stale{% endif %}</td>
+                <td>{{ offer.delivery|date:"d M Y"|default:"—" }}</td></tr>
+            {% endfor %}</tbody>
+          </table>
+        </div>
+      </details>
+      <div class="market-columns">
+        <figure class="market-panel">
+          <figcaption><h3>{% if mode == 'demo' %}Sample price comparison{% else %}Current price comparison{% endif %}</h3></figcaption>
+          <div class="market-chart"><canvas id="market-bars" aria-label="Comparison of listed prices and delivered totals" role="img"></canvas></div>
+        </figure>
+        <div class="market-panel">
+          <h3>Calculate your savings</h3>
+          {% if metrics.savings != None %}
+            <div class="market-selects" id="market-calculator">
+              <label>Compare from<select id="market-from">{% for offer in offers %}{% if offer.eligible and offer.total != None %}<option value="{{ offer.total|floatformat:'2u' }}">{{ offer.platform }} · ₹{{ offer.total|floatformat:2 }}</option>{% endif %}{% endfor %}</select></label>
+              <label>Compare to<select id="market-to">{% for offer in offers %}{% if offer.eligible and offer.total != None %}<option value="{{ offer.total|floatformat:'2u' }}">{{ offer.platform }} · ₹{{ offer.total|floatformat:2 }}</option>{% endif %}{% endfor %}</select></label>
+            </div>
+            <output id="market-saving" class="market-calc-output" aria-live="polite"></output>
+          {% else %}<p class="market-muted">Two eligible offers with shipping prices are needed.</p>{% endif %}
+        </div>
+      </div>
+    {% else %}<p class="market-panel">No sample offers have been loaded for this product.</p>{% endif %}
+  </section>
+
+  <section class="market-panel" aria-labelledby="market-history">
+    <h2 id="market-history">{% if mode == 'demo' %}Sample price history{% else %}Price history{% endif %}</h2>
+    <form class="market-actions market-filter" method="get">
+      {% if mode == 'demo' %}<input type="hidden" name="mode" value="demo">{% endif %}
+      <label>Range<select name="days"><option value="30" {% if days == 30 %}selected{% endif %}>Last 30 days</option><option value="90" {% if days == 90 %}selected{% endif %}>Last 90 days</option><option value="365" {% if days == 365 %}selected{% endif %}>Last 365 days</option></select></label>
+      <label>Interval<select name="period"><option value="daily" {% if period == 'daily' %}selected{% endif %}>Daily</option><option value="weekly" {% if period == 'weekly' %}selected{% endif %}>Weekly averages</option><option value="monthly" {% if period == 'monthly' %}selected{% endif %}>Monthly averages</option></select></label>
+      <button class="btn btn-secondary" type="submit">Apply</button>
+    </form>
+    {% if history.series %}
+      <div class="market-chart"><canvas id="market-history-chart" aria-label="Recorded prices over the selected date range" role="img"></canvas></div>
+      <p class="market-muted">Cartify history combines recorded regular prices with today’s checkout price. Retailer history shows daily observations for each offer.</p>
+      <div class="market-table-scroll"><table class="market-table">
+        <thead><tr><th scope="col">Offer</th><th scope="col">Lowest</th><th scope="col">Highest</th><th scope="col">Average</th><th scope="col">Latest change</th></tr></thead>
+        <tbody>{% for row in history.series %}<tr><th scope="row">{{ row.label }}</th><td>₹{{ row.lowest|floatformat:2 }}</td><td>₹{{ row.highest|floatformat:2 }}</td><td>₹{{ row.average|floatformat:2 }}</td>
+        <td>{% if row.change < 0 %}↓ ₹{{ row.change|stringformat:'s'|slice:'1:' }}{% elif row.change > 0 %}↑ ₹{{ row.change|floatformat:2 }}{% elif row.change == 0 %}Unchanged{% else %}—{% endif %}</td></tr>{% endfor %}</tbody>
+      </table></div>
+    {% else %}<p class="market-muted">No observations in this range.</p>{% endif %}
+  </section>
+
+  {% if history.forecasts %}
+    <section class="market-panel" aria-labelledby="market-forecasts">
+      <h2 id="market-forecasts">{% if mode == 'demo' %}Sample forecasts{% else %}Estimated future prices{% endif %}</h2>
+      <p class="market-muted">Estimates use chronological backtests. The uncertainty ranges reflect historical forecast error and can miss future price changes.</p>
+      <div class="market-chart"><canvas id="market-forecast-chart" aria-label="Future price estimates and uncertainty ranges" role="img"></canvas></div>
+      {% for forecast in history.forecasts %}
+        <details class="market-forecast-row"><summary>{{ forecast.label }} · {{ forecast.recommendation }}</summary>
+          <ul>{% for horizon, step in forecast.steps.items %}
+            <li>{{ horizon }} days · ₹{{ step.price|floatformat:2 }} · range ₹{{ step.low|floatformat:2 }}–₹{{ step.high|floatformat:2 }} · change ₹{{ step.change|floatformat:2 }} · {{ step.model }} · backtest MAE ₹{{ step.mae|floatformat:2 }} over {{ step.folds }} predictions (baseline ₹{{ step.baseline_mae|floatformat:2 }})</li>
+          {% endfor %}</ul>
+        </details>
+      {% endfor %}
+    </section>
+  {% endif %}
+
+  {% if mode == 'live' %}
+    <section class="market-panel" aria-labelledby="market-analysis">
+      <h2 id="market-analysis"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> Gemini deal analysis</h2>
+      {% if ai_enabled %}
+        <form id="market-ai-form" method="post" action="{% url 'market_analysis' product.slug %}">
+          {% csrf_token %}<label for="market-ai-question">Ask about these offers</label>
+          <div class="market-actions"><input name="question" id="market-ai-question" minlength="4" maxlength="280" required value="Which offer is the best deal, and should I buy now or wait?">
+          <button class="btn btn-primary" type="submit">Ask Gemini</button></div>
+        </form>
+        <p class="market-ai-answer" id="market-ai-answer" role="status"></p>
+      {% else %}<p>Google Gemini is unavailable until the site is configured.</p>{% endif %}
+    </section>
+  {% endif %}
+</div>
+{{ chart|json_script:"market-chart-data" }}
+{% endblock %}
+{% block extra_js %}
+<script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"></script>
+<script defer src="{% static 'js/market-compare.js' %}"></script>
+{% endblock %}

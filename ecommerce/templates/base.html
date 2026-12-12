@@ -28,6 +28,7 @@
   <script defer src="{% static 'js/product_scan.js' %}"></script>
   <script defer src="{% static 'js/promotions.js' %}"></script>
   <script defer src="{% static 'js/voice_search.js' %}"></script>
+  <script defer src="{% static 'js/nav_search.js' %}"></script>
   <script defer src="{% static 'js/cart_toast.js' %}"></script>
   {% if assistant_enabled %}<script defer src="{% static 'shopping_assistant/widget.js' %}"></script>{% endif %}
 
@@ -95,8 +96,11 @@
 
           <!-- Search -->
           <div class="nav-search">
-            <i class="fa-solid fa-search"></i>
-            <input type="text" id="navSearchInput" placeholder="{% trans 'Search products...' %}" onkeydown="if(event.key==='Enter'){window.location='/products/?q='+encodeURIComponent(this.value);}">
+            <i class="fa-solid fa-search" aria-hidden="true"></i>
+            <input type="text" id="navSearchInput" aria-label="{% trans 'Search products' %}"
+                   placeholder="{% trans 'Search products...' %}" data-search-prefix="{% trans 'Search for' %}"
+                   data-search-prompts="{% url 'search_prompts' %}"
+                   onkeydown="if(event.key==='Enter'){window.location='/products/?q='+encodeURIComponent(this.value);}">
           </div>
 
           <a href="/wishlist/" title="{% trans 'Wishlist' %}" style="position:relative;">
@@ -264,6 +268,7 @@
           {% if user.is_authenticated %}
             <a href="/users/profile/">{% trans "Profile" %}</a>
             <a href="/orders/my-orders/">{% trans "My Orders" %}</a>
+            <a href="{% url 'market_alerts' %}">{% trans "Price Alerts" %}</a>
             <a href="/users/logout/">{% trans "Logout" %}</a>
           {% else %}
             <a href="/users/login/">{% trans "Login" %}</a>

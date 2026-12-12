@@ -570,3 +570,4 @@ class ComparisonLog(models.Model):
 
     def __str__(self):
         return f"Compare: {self.product.name}"
+from . import marketplace_models  # noqa: F401  (register marketplace models)
