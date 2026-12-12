@@ -15,6 +15,15 @@
 .market-actions form, .market-page p { margin-bottom: 0; }
 .market-nav { justify-content: space-between; }
 .market-nav a { text-decoration: underline; text-underline-offset: 3px; }
+.market-picker-main { flex: 1; min-width: 0; }
+.market-product-choice, .market-product-choice:hover { color: var(--text); text-decoration: none; }
+.market-product-choice .product-card-body { display: flex; flex-direction: column; gap: .5rem; padding-bottom: 14px; }
+.market-product-choice .product-card-body .btn { margin-top: auto; }
+.market-product-choice:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 768px) {
+  .market-picker-main { flex-basis: 100%; }
+  .market-picker-sidebar { order: 1; }
+}
 .market-hero {
   display: flex; align-items: center; gap: clamp(1rem, 4vw, 2.5rem);
   border: 1px solid var(--border); border-radius: 1.25rem; background: var(--market-wash);

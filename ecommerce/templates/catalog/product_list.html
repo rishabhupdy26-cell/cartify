@@ -3,13 +3,14 @@
 {% block title %}{% if price_comparison %}{% trans "AI Price Comparison" %}{% else %}{% trans "Products" %}{% endif %} - Cartify{% endblock %}
 {% block extra_css %}
 <link rel="stylesheet" href="{% static 'css/promotions.css' %}">
+{% if price_comparison %}<link rel="stylesheet" href="{% static 'css/market-compare.css' %}">{% endif %}
 {% endblock %}
 {% block content %}
 {% if price_comparison %}{% url 'market_catalog' as catalog_url %}{% else %}{% url 'product_list' as catalog_url %}{% endif %}
 <div class="container page">
   <div style="display:flex;gap:2rem;align-items:flex-start;flex-wrap:wrap;">
     <!-- Sidebar -->
-    <div class="sidebar-filter">
+    <div class="sidebar-filter{% if price_comparison %} market-picker-sidebar{% endif %}">
       <div class="card" style="padding:1.25rem;">
         <div class="filter-section">
           <h3 class="filter-title"><i class="fa-solid fa-list me-2" style="color:var(--accent);"></i>{% trans "Categories" %}</h3>
@@ -49,14 +50,14 @@
     </div>
 
     <!-- Main -->
-    <div style="flex:1;min-width:0;">
+    <div {% if price_comparison %}class="market-picker-main"{% else %}style="flex:1;min-width:0;"{% endif %}>
       <div class="flex-between" style="margin-bottom:1.5rem;flex-wrap:wrap;gap:1rem;">
-        <div data-aos="fade-up">
+        <div{% if not price_comparison %} data-aos="fade-up"{% endif %}>
           <h1 style="font-size:1.4rem;font-weight:700;margin:0;letter-spacing:-.3px;">
             {% if price_comparison %}{% trans "AI Price Comparison" %}{% elif active_category %}{{ active_category.name }}{% elif search %}{% blocktranslate with q=search %}Results for "{{ q }}"{% endblocktranslate %}{% else %}{% trans "All Products" %}{% endif %}
           </h1>
           {% if price_comparison %}
-            <p class="small mt-2 mb-1">{% trans "Search for a product and select Compare Prices to see its available offers and price history." %}</p>
+            <p class="small mt-2 mb-1">{% trans "Choose a product to see its available offers and price history." %}</p>
           {% endif %}
           <p style="font-size:.85rem;color:var(--text-light);margin:4px 0 0;">
             {{ products|length }} {% trans "products found" %}
@@ -72,24 +73,39 @@
           {% endif %}
         </div>
 
-        <div style="display:flex;gap:.75rem;align-items:center;position:relative;z-index:60;" data-aos="fade-up">
+        <div style="display:flex;gap:.75rem;align-items:center;position:relative;z-index:60;"{% if not price_comparison %} data-aos="fade-up"{% endif %}>
           <form method="get" style="display:flex;gap:.5rem;" id="searchForm">
             {% if active_category %}<input type="hidden" name="category" value="{{ active_category.slug }}">{% endif %}
             <div class="search-bar" style="max-width:240px;">
               <i class="fa-solid fa-search search-icon"></i>
-              <input type="text" name="q" id="productSearchInput" value="{{ search }}" placeholder="{% trans 'Search products...' %}" style="padding-left:2.5rem;" autocomplete="off">
+              <input type="text" name="q" id="productSearchInput" aria-label="{% trans 'Find a product' %}" value="{{ search }}" placeholder="{% trans 'Search products...' %}" style="padding-left:2.5rem;" autocomplete="off">
               <div id="suggestionsBox" data-result-base="{% if price_comparison %}{{ catalog_url }}{% else %}/product/{% endif %}"
                    data-result-label="{% if price_comparison %}{% trans 'Compare Prices' %}{% else %}{% trans 'View product' %}{% endif %}"
                    style="position:absolute;top:calc(100% + 6px);left:0;right:0;background:var(--bg1);border:1px solid var(--border);border-radius:var(--radius-sm);box-shadow:var(--shadow-hover);display:none;z-index:50;max-height:280px;overflow:auto;"></div>
             </div>
-            <button type="submit" class="btn btn-primary btn-sm"><i class="fa-solid fa-magnifying-glass"></i></button>
+            <button type="submit" class="btn btn-primary btn-sm" aria-label="{% trans 'Search' %}"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></button>
           </form>
         </div>
       </div>
 
       {% if products %}
-      <div class="grid-3" data-skeleton="6">
+      <div class="grid-3"{% if not price_comparison %} data-skeleton="6"{% endif %}>
         {% for p in products %}
+        {% if price_comparison %}
+        <a href="{% url 'market_compare' p.slug %}" class="product-card market-product-choice">
+          <div class="product-media">
+            {% with pimg=p.images.all.0 %}
+              {% if pimg and pimg.image %}<img src="{{ pimg.image.url }}" alt="" loading="lazy">
+              {% elif p.image %}<img src="{{ p.image.url }}" alt="" loading="lazy">
+              {% else %}<div class="no-img"><i class="fa-solid fa-box-open" aria-hidden="true"></i></div>{% endif %}
+            {% endwith %}
+          </div>
+          <div class="product-card-body">
+            <span class="product-card-title">{{ p.name }}</span>
+            <span class="btn btn-primary btn-sm btn-block">{% trans "Compare Prices" %}</span>
+          </div>
+        </a>
+        {% else %}
         <div class="product-card" data-aos="fade-up" data-aos-delay="{{ forloop.counter|divisibleby:3|yesno:'0,50,100' }}">
           <div class="product-media">
             {% with pimg=p.images.all.0 %}
@@ -123,11 +139,6 @@
               <span class="product-card-price">₹{{ p.price }}</span>
               {% if p.compare_price %}<span class="product-card-compare">₹{{ p.compare_price }}</span>{% endif %}
             </div>
-            {% if price_comparison %}
-              <a href="{% url 'market_compare' p.slug %}" class="btn btn-outline btn-sm btn-block mt-2">
-                <i class="fa-solid fa-chart-line" aria-hidden="true"></i> {% trans "Compare Prices" %}
-              </a>
-            {% endif %}
           </div>
           <div class="product-card-footer">
             <form method="post" action="/wishlist/toggle/{{ p.id }}/" style="margin:0;flex:0;">
@@ -148,6 +159,7 @@
             </button>
           </div>
         </div>
+        {% endif %}
         {% endfor %}
       </div>
       {% else %}

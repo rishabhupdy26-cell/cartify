@@ -224,6 +224,9 @@ def product_list_view(request, price_comparison=False):
         )
         return JsonResponse({'results': list(suggestion_qs)})
 
+    if price_comparison:
+        products = products.prefetch_related('images')
+
     return render(
         request,
         'catalog/product_list.html',

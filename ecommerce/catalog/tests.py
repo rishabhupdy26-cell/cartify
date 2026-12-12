@@ -36,6 +36,7 @@ class ComparisonDiscoveryTests(TestCase):
         self.assertContains(self.client.get(reverse('home')), f'href="{catalog_url}"')
         catalog = self.client.get(catalog_url, {'q': 'pencil'})
         self.assertContains(catalog, 'AI Price Comparison')
-        self.assertContains(catalog, f'href="{product_url}"')
+        self.assertContains(catalog, f'href="{product_url}" class="product-card market-product-choice"')
+        self.assertNotContains(catalog, 'Add to Cart')
         self.assertNotContains(catalog, 'Wool Winter Jacket')
         self.assertContains(self.client.get(product_url), 'Canvas Pencil Case')

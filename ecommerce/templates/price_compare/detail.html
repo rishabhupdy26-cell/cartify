@@ -6,6 +6,7 @@
 <div class="container page market-page">
   <nav class="market-actions market-nav" aria-label="Price comparison navigation">
     <a href="{% url 'product_detail' product.slug %}"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Product details</a>
+    <a href="{% url 'market_catalog' %}">Compare another product</a>
     <a href="{% url 'market_alerts' %}">My price alerts</a>
   </nav>
   <header class="market-hero">
