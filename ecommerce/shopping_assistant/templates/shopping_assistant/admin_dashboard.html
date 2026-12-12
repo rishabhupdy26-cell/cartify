@@ -1,0 +1,29 @@
+{% extends "admin/change_list.html" %}
+{% block content %}
+  {% if assistant_analytics %}{% with stats=assistant_analytics %}
+    <section class="module" aria-labelledby="assistant-analytics-title">
+      <h2 id="assistant-analytics-title">AI Chatbot Analytics</h2>
+      <table style="width:100%">
+        <tbody>
+          <tr><th scope="row">Conversations and messages currently retained</th><td>{{ stats.sessions }} conversations · {{ stats.total_messages }} messages</td></tr>
+          <tr><th scope="row">Active in the past 7 days</th><td>{{ stats.active_accounts }} accounts · {{ stats.active_guests }} guest browsers</td></tr>
+          <tr><th scope="row">Gemini results</th><td>{{ stats.success }} successful · {{ stats.failures }} failed or interrupted</td></tr>
+          <tr><th scope="row">Database-only answers</th><td>{{ stats.local }}</td></tr>
+          <tr><th scope="row">Customer feedback</th><td>{{ stats.feedback.likes }} helpful out of {{ stats.feedback.total }} ratings</td></tr>
+          <tr><th scope="row">Provider token usage</th><td>{{ stats.totals.input }} input · {{ stats.totals.output }} output</td></tr>
+          <tr><th scope="row">Estimated Gemini 3.5 Flash-Lite cost</th><td>US${{ stats.totals.cost|floatformat:6 }} at standard list rates</td></tr>
+          <tr><th scope="row">Average turn duration</th><td>{{ stats.totals.latency|default_if_none:0|floatformat:0 }} ms</td></tr>
+        </tbody>
+      </table>
+      <div style="display:flex;flex-wrap:wrap;gap:2.5rem;padding:1rem">
+        <section><h3>Most requested topics in the past 30 days</h3>
+          <ol>{% for topic, count in stats.topics %}<li>{{ topic }} · {{ count }}</li>{% empty %}<li>No questions recorded yet.</li>{% endfor %}</ol>
+        </section>
+        <section><h3>Products returned most often in recent searches</h3>
+          <ol>{% for product, count in stats.popular %}<li>{{ product }} · {{ count }}</li>{% empty %}<li>No catalog searches recorded yet.</li>{% endfor %}</ol>
+        </section>
+      </div>
+    </section>
+  {% endwith %}{% endif %}
+  {{ block.super }}
+{% endblock %}

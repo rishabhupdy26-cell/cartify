@@ -1,0 +1,502 @@
+[
+  {
+    "id": 1,
+    "question": "Show me the latest smartphones.",
+    "reference": "Here are the latest smartphones available on Cartify, along with their prices, specifications and ratings."
+  },
+  {
+    "id": 2,
+    "question": "Show me laptops under ₹50,000.",
+    "reference": "I found these laptops within your ₹50,000 budget. You can compare their specifications and prices."
+  },
+  {
+    "id": 3,
+    "question": "Find wireless headphones under ₹2,000.",
+    "reference": "Here are the wireless headphones available within your budget."
+  },
+  {
+    "id": 4,
+    "question": "Show me Samsung products.",
+    "reference": "Here are the available Samsung products on Cartify."
+  },
+  {
+    "id": 5,
+    "question": "Which smartphones have 5G support?",
+    "reference": "Here are the smartphones in our catalogue that support 5G connectivity."
+  },
+  {
+    "id": 6,
+    "question": "Show me the latest arrivals.",
+    "reference": "Explore our recently added products across different categories."
+  },
+  {
+    "id": 7,
+    "question": "Which products are currently trending?",
+    "reference": "These products are currently popular based on available shopping activity and sales data."
+  },
+  {
+    "id": 8,
+    "question": "Show me gaming laptops.",
+    "reference": "Here are the available gaming laptops with their processor, RAM and graphics specifications."
+  },
+  {
+    "id": 9,
+    "question": "Find affordable smartwatches.",
+    "reference": "Certainly! What is your preferred budget? I can help you find suitable smartwatches."
+  },
+  {
+    "id": 10,
+    "question": "Show me products available in black colour.",
+    "reference": "Here are the available products with black colour variants."
+  },
+  {
+    "id": 11,
+    "question": "Which smartphone is best under ₹20,000?",
+    "reference": "I can recommend suitable smartphones under ₹20,000. Do you prioritise gaming, camera quality or battery life?"
+  },
+  {
+    "id": 12,
+    "question": "Recommend a laptop for programming.",
+    "reference": "For programming, I recommend at least 16 GB RAM, an SSD and a capable processor. Here are suitable laptops from our catalogue."
+  },
+  {
+    "id": 13,
+    "question": "Suggest a smartphone with good battery life.",
+    "reference": "Here are smartphones with strong battery specifications. Actual battery life may vary depending on usage."
+  },
+  {
+    "id": 14,
+    "question": "Which laptop is best for college students?",
+    "reference": "I recommend a lightweight laptop with good battery life, an SSD and sufficient RAM. Here are some suitable options."
+  },
+  {
+    "id": 15,
+    "question": "Recommend a phone for gaming.",
+    "reference": "Here are smartphones with capable processors, sufficient RAM and high-refresh-rate displays within your budget."
+  },
+  {
+    "id": 16,
+    "question": "Suggest a birthday gift under ₹1,000.",
+    "reference": "Here are some gift options available under ₹1,000 on Cartify."
+  },
+  {
+    "id": 17,
+    "question": "Which smartphone has the best camera?",
+    "reference": "Here are some camera-focused smartphones from our catalogue. What is your budget?"
+  },
+  {
+    "id": 18,
+    "question": "Recommend headphones for online classes.",
+    "reference": "I recommend headphones with a clear microphone, comfortable design and reliable connectivity. Here are some options."
+  },
+  {
+    "id": 19,
+    "question": "Suggest products based on my previous purchases.",
+    "reference": "Based on your available purchase history, here are some products you may find useful."
+  },
+  {
+    "id": 20,
+    "question": "Show me products similar to the one I recently viewed.",
+    "reference": "Here are similar products based on your recently viewed item's category, features and specifications."
+  },
+  {
+    "id": 21,
+    "question": "Compare Samsung and Apple smartphones.",
+    "reference": "Please select the specific Samsung and Apple models you want to compare."
+  },
+  {
+    "id": 22,
+    "question": "Which phone has better battery life?",
+    "reference": "Please select two phones. I will compare their battery capacity, charging features and available battery information."
+  },
+  {
+    "id": 23,
+    "question": "Which laptop has better performance?",
+    "reference": "I can compare their processors, RAM, storage and graphics specifications to help you decide."
+  },
+  {
+    "id": 24,
+    "question": "Compare these two products.",
+    "reference": "Here is a side-by-side comparison of the selected products, including price, specifications and ratings."
+  },
+  {
+    "id": 25,
+    "question": "Which smartphone has a better camera?",
+    "reference": "Based on the available camera specifications and verified information, here is how both smartphones compare."
+  },
+  {
+    "id": 26,
+    "question": "Which product offers better value for money?",
+    "reference": "Based on your requirements, specifications and current prices, this product may offer better value."
+  },
+  {
+    "id": 27,
+    "question": "What is the difference between these two laptops?",
+    "reference": "Here are the key differences in processor, RAM, storage, display, graphics and price."
+  },
+  {
+    "id": 28,
+    "question": "Which smartphone has more storage?",
+    "reference": "According to our product specifications, here is the storage comparison between the selected smartphones."
+  },
+  {
+    "id": 29,
+    "question": "Which headphones have better features?",
+    "reference": "Here is a comparison of their connectivity, battery life, microphone and available audio features."
+  },
+  {
+    "id": 30,
+    "question": "Which of these products should I buy?",
+    "reference": "Based on your budget and preferences, I can recommend the most suitable option and explain why."
+  },
+  {
+    "id": 31,
+    "question": "What is the price of this product?",
+    "reference": "The current price of [Product Name] is ₹[Current Price]."
+  },
+  {
+    "id": 32,
+    "question": "Has this product's price decreased recently?",
+    "reference": "According to our recorded price history, the price has changed from ₹[Previous Price] to ₹[Current Price]."
+  },
+  {
+    "id": 33,
+    "question": "Show me the price history of this product.",
+    "reference": "Here is the available historical price chart for this product."
+  },
+  {
+    "id": 34,
+    "question": "What was the lowest recorded price?",
+    "reference": "The lowest recorded price on Cartify was ₹[Price] on [Date]."
+  },
+  {
+    "id": 35,
+    "question": "Is this product cheaper on Amazon?",
+    "reference": "I can compare Cartify's price with Amazon if verified external pricing information is available."
+  },
+  {
+    "id": 36,
+    "question": "Compare this product's price with Flipkart.",
+    "reference": "Here is the comparison using the latest available verified prices for the same product variant."
+  },
+  {
+    "id": 37,
+    "question": "Where can I get this product at the lowest price?",
+    "reference": "Based on available verified comparison data, here is the lowest listed price and seller."
+  },
+  {
+    "id": 38,
+    "question": "How much money can I save?",
+    "reference": "Based on the current comparison, you could save ₹[Amount], excluding any additional charges."
+  },
+  {
+    "id": 39,
+    "question": "Notify me when this product's price drops.",
+    "reference": "You can create a price-drop alert if this feature is enabled. Would you like to set one?"
+  },
+  {
+    "id": 40,
+    "question": "Is this a good time to buy this product?",
+    "reference": "Based on its recorded price history, the current price is [higher/lower/similar] compared with previous prices."
+  },
+  {
+    "id": 41,
+    "question": "What offers are available today?",
+    "reference": "Here are the active offers and discounts currently available on Cartify."
+  },
+  {
+    "id": 42,
+    "question": "Which products have the highest discounts?",
+    "reference": "Here are products sorted by their current discount percentages."
+  },
+  {
+    "id": 43,
+    "question": "Show me products with more than 30% discount.",
+    "reference": "I found these products offering discounts greater than 30%."
+  },
+  {
+    "id": 44,
+    "question": "Do I have any available coupons?",
+    "reference": "Here are the active coupons associated with your account. Please sign in if you haven't already."
+  },
+  {
+    "id": 45,
+    "question": "How do I apply a coupon?",
+    "reference": "Open your cart or checkout page, select or enter a valid coupon code and click Apply."
+  },
+  {
+    "id": 46,
+    "question": "Why is my coupon not working?",
+    "reference": "Your coupon may have expired, reached its usage limit or failed to meet the minimum purchase requirement. I can check its eligibility."
+  },
+  {
+    "id": 47,
+    "question": "Are there any flash sales today?",
+    "reference": "Here are the currently active flash sales and their remaining time, if available."
+  },
+  {
+    "id": 48,
+    "question": "How does Spin & Win work?",
+    "reference": "Open the Spin & Win section and spin the wheel according to the available eligibility rules to receive a reward."
+  },
+  {
+    "id": 49,
+    "question": "When will my coupon expire?",
+    "reference": "Your selected coupon expires on [Expiry Date]."
+  },
+  {
+    "id": 50,
+    "question": "How can I get an additional discount?",
+    "reference": "You can explore eligible coupons, flash sales, rewards and other available promotional offers."
+  },
+  {
+    "id": 51,
+    "question": "Show me my shopping cart.",
+    "reference": "Here are the products currently in your cart, including their quantities and prices."
+  },
+  {
+    "id": 52,
+    "question": "Add this product to my cart.",
+    "reference": "Would you like me to add [Product Name] to your cart? Please confirm the quantity."
+  },
+  {
+    "id": 53,
+    "question": "Remove this product from my cart.",
+    "reference": "Please confirm that you want to remove [Product Name] from your cart."
+  },
+  {
+    "id": 54,
+    "question": "What is my total cart value?",
+    "reference": "Your current cart total is ₹[Total Amount]."
+  },
+  {
+    "id": 55,
+    "question": "How much discount am I getting?",
+    "reference": "Your current eligible discount is ₹[Discount Amount]."
+  },
+  {
+    "id": 56,
+    "question": "Add this product to my wishlist.",
+    "reference": "Would you like to add [Product Name] to your wishlist?"
+  },
+  {
+    "id": 57,
+    "question": "Show me my wishlist.",
+    "reference": "Here are the products currently saved in your wishlist."
+  },
+  {
+    "id": 58,
+    "question": "Is a product in my wishlist on sale?",
+    "reference": "I found these products in your wishlist that currently have active discounts."
+  },
+  {
+    "id": 59,
+    "question": "Increase the quantity of this product.",
+    "reference": "Please enter your preferred quantity. I will check available stock before updating your cart."
+  },
+  {
+    "id": 60,
+    "question": "How do I place an order?",
+    "reference": "Add products to your cart, proceed to checkout, provide your delivery details, select an available payment method and confirm your order."
+  },
+  {
+    "id": 61,
+    "question": "Where is my order?",
+    "reference": "Your order #[Order ID] is currently [Order Status]. You can view more details using the Track Order button."
+  },
+  {
+    "id": 62,
+    "question": "Show me my recent orders.",
+    "reference": "Here are the recent orders associated with your account."
+  },
+  {
+    "id": 63,
+    "question": "When will my order arrive?",
+    "reference": "Your estimated delivery date is [Date], if available."
+  },
+  {
+    "id": 64,
+    "question": "Has my order been packed?",
+    "reference": "Your current order status is [Actual Order Status]."
+  },
+  {
+    "id": 65,
+    "question": "Has my order been shipped?",
+    "reference": "According to our tracking system, your order is currently [Actual Order Status]."
+  },
+  {
+    "id": 66,
+    "question": "Is my order out for delivery?",
+    "reference": "Your order status is [Actual Order Status]. I can show you the available tracking details."
+  },
+  {
+    "id": 67,
+    "question": "Show me my live order tracking.",
+    "reference": "Click Track Order to view the available delivery location and order progress."
+  },
+  {
+    "id": 68,
+    "question": "Who is my delivery agent?",
+    "reference": "Your assigned delivery agent is [Agent Name], if an agent has been assigned and the information is available for customers."
+  },
+  {
+    "id": 69,
+    "question": "How can I cancel my order?",
+    "reference": "Open My Orders and select your order. If it is eligible for cancellation, I can guide you through the process."
+  },
+  {
+    "id": 70,
+    "question": "Show me my complete order history.",
+    "reference": "Here is your complete available order history, including order dates, amounts and statuses."
+  },
+  {
+    "id": 71,
+    "question": "What payment methods are available?",
+    "reference": "Cartify currently supports [Actual Available Payment Methods]."
+  },
+  {
+    "id": 72,
+    "question": "Is Cash on Delivery available?",
+    "reference": "Yes, Cash on Delivery is available for eligible orders on Cartify."
+  },
+  {
+    "id": 73,
+    "question": "Can I pay using UPI?",
+    "reference": "UPI payment is currently unavailable if the online payment gateway has not been enabled."
+  },
+  {
+    "id": 74,
+    "question": "Is online payment secure?",
+    "reference": "Online payment availability depends on the enabled payment gateway. Cartify will display supported payment methods during checkout."
+  },
+  {
+    "id": 75,
+    "question": "Can I return this product?",
+    "reference": "Return eligibility depends on the product and Cartify's applicable return policy. I can check the available information."
+  },
+  {
+    "id": 76,
+    "question": "What is the return policy?",
+    "reference": "Here is Cartify's published return policy. If a return policy is not configured, please contact customer support."
+  },
+  {
+    "id": 77,
+    "question": "How can I request a refund?",
+    "reference": "If your order is eligible, follow the available refund request process. Otherwise, contact customer support."
+  },
+  {
+    "id": 78,
+    "question": "When will I receive my refund?",
+    "reference": "I can check your refund status if refund tracking is available for your order."
+  },
+  {
+    "id": 79,
+    "question": "Can I exchange my product?",
+    "reference": "Exchange eligibility depends on the product and applicable store policies."
+  },
+  {
+    "id": 80,
+    "question": "What should I do if I receive a damaged product?",
+    "reference": "Keep your order details and photographs of the damaged product, then contact customer support for assistance."
+  },
+  {
+    "id": 81,
+    "question": "How do I create an account?",
+    "reference": "Click Sign Up, enter the required details, complete verification if required and create your account."
+  },
+  {
+    "id": 82,
+    "question": "How can I reset my password?",
+    "reference": "Click Forgot Password on the login page and follow the password recovery instructions."
+  },
+  {
+    "id": 83,
+    "question": "Can I sign in using Google?",
+    "reference": "You can use Continue with Google if Google authentication is enabled on Cartify."
+  },
+  {
+    "id": 84,
+    "question": "How do I change my mobile number?",
+    "reference": "Open My Profile, edit your mobile number and complete verification if required."
+  },
+  {
+    "id": 85,
+    "question": "How can I update my delivery address?",
+    "reference": "Go to your account's address management section or update your address during checkout."
+  },
+  {
+    "id": 86,
+    "question": "How can I contact customer support?",
+    "reference": "You can contact Cartify through the available customer support channels listed on the website."
+  },
+  {
+    "id": 87,
+    "question": "Why am I unable to log in?",
+    "reference": "Please check your credentials and account verification status. You can also use Forgot Password to recover access."
+  },
+  {
+    "id": 88,
+    "question": "How do I change the website language?",
+    "reference": "Select your preferred language from the language selector in the navigation bar."
+  },
+  {
+    "id": 89,
+    "question": "How can I enable dark mode?",
+    "reference": "Click the dark mode toggle available on the website."
+  },
+  {
+    "id": 90,
+    "question": "Is my personal information secure?",
+    "reference": "Cartify uses account authentication and security controls to protect your information. Never share your passwords or OTPs with anyone."
+  },
+  {
+    "id": 91,
+    "question": "Find similar products using this uploaded image.",
+    "reference": "Upload your image, and I will search for visually similar products in our catalogue if image search is enabled."
+  },
+  {
+    "id": 92,
+    "question": "Can you identify this product from a photo?",
+    "reference": "I can analyse the image and suggest possible matching products. Image identification may not always be exact."
+  },
+  {
+    "id": 93,
+    "question": "Suggest the best products within my budget.",
+    "reference": "Certainly! Tell me your budget and preferred product category."
+  },
+  {
+    "id": 94,
+    "question": "Which products are frequently bought together?",
+    "reference": "Here are products frequently purchased together based on available order history."
+  },
+  {
+    "id": 95,
+    "question": "Which product has the highest customer rating?",
+    "reference": "Here are the highest-rated products based on available customer reviews."
+  },
+  {
+    "id": 96,
+    "question": "Show me products that are currently in stock.",
+    "reference": "Here are the products currently available for purchase on Cartify."
+  },
+  {
+    "id": 97,
+    "question": "How many reward points do I have?",
+    "reference": "Your current reward points balance is [Reward Points]."
+  },
+  {
+    "id": 98,
+    "question": "How can I redeem my reward points?",
+    "reference": "Open the Reward Shop and select an available reward that matches your points balance and eligibility."
+  },
+  {
+    "id": 99,
+    "question": "Which shopping missions are available for me?",
+    "reference": "Here are your available shopping missions, completion requirements and rewards."
+  },
+  {
+    "id": 100,
+    "question": "Can you help me choose the best product?",
+    "reference": "Absolutely! Tell me your budget, preferred brand, product category and requirements. I will help you find suitable products on Cartify."
+  }
+]

@@ -2,6 +2,9 @@
 
 Cartify is a Django storefront with a product catalog, cart, checkout, order tracking, and an admin dashboard. See the [Django project guide](ecommerce/README.md) for local setup.
 
+The [Cartify AI Assistant implementation report](06_DOCUMENTATION/CARTIFY_AI_ASSISTANT.md) covers Gemini configuration, the admin dashboard, and verification.
+The [100-question functional report](06_DOCUMENTATION/CARTIFY_ASSISTANT_100_QUESTION_REPORT.md) records each expected behavior, actual reply, and test status.
+
 ## Render deployment
 
 Connect this repository as a Render Blueprint. The Blueprint runs a free Docker web service in Singapore. Supply a `DATABASE_URL` for a dedicated PostgreSQL database. For Neon, use a connection string with `sslmode=require`. Render generates `DJANGO_SECRET_KEY`.

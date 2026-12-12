@@ -29,6 +29,7 @@ urlpatterns = [
     path('payment/', include('payments.urls')),
     path('promo/', include('promotions.urls')),
     path('gamification/', include('gamification.urls')),
+    path('assistant/', include('shopping_assistant.urls')),
 
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
 

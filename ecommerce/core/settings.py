@@ -67,6 +67,7 @@ INSTALLED_APPS = [
     'order_tracking',
     'promotions',
     'gamification',
+    'shopping_assistant',
 ]
 
 
@@ -109,6 +110,7 @@ TEMPLATES = [
                 'promotions.context_processors.active_flash_sale_processor',
                 'promotions.context_processors.admin_notifications_processor',
                 'gamification.context_processors.gamification_processor',
+                'shopping_assistant.context_processors.assistant_widget',
             ],
 
         },
@@ -140,6 +142,11 @@ MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+GEMINI_API_KEY = os.environ.get('GEMINI_API_KEY', '').strip()
+GEMINI_MODEL = os.environ.get('GEMINI_MODEL', '').strip() or 'gemini-3.5-flash-lite'
+CHATBOT_DAILY_AI_LIMIT = int(os.environ.get('CHATBOT_DAILY_AI_LIMIT', '150'))
+CHATBOT_CLIENT_IP_HEADER = 'HTTP_X_REAL_IP' if IS_PRODUCTION else ''
 
 # ---------------------------------------------------------------------------
 # Internationalization (i18n)

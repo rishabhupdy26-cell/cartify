@@ -17,6 +17,7 @@
   <link rel="stylesheet" href="{% static 'css/promotions.css' %}">
   <link rel="stylesheet" href="{% static 'css/voice_search.css' %}">
   <link rel="stylesheet" href="{% static 'css/language_selector.css' %}">
+  {% if assistant_enabled %}<link rel="stylesheet" href="{% static 'shopping_assistant/widget.css' %}">{% endif %}
 
   {% block extra_css %}{% endblock %}
 
@@ -28,6 +29,7 @@
   <script defer src="{% static 'js/promotions.js' %}"></script>
   <script defer src="{% static 'js/voice_search.js' %}"></script>
   <script defer src="{% static 'js/cart_toast.js' %}"></script>
+  {% if assistant_enabled %}<script defer src="{% static 'shopping_assistant/widget.js' %}"></script>{% endif %}
 
 </head>
 <body>
@@ -344,6 +346,7 @@
   </script>
 
   {% block extra_js %}{% endblock %}
+  {% if assistant_enabled %}{% include 'shopping_assistant/widget.html' %}{% endif %}
 
 </body>
 </html>

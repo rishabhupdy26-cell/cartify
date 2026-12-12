@@ -27,6 +27,7 @@ CSRF_COOKIE_SECURE = True
 WHITENOISE_ROOT = BASE_DIR / 'render_assets'
 
 OTP_CLIENT_IP_HEADER = 'HTTP_CF_CONNECTING_IP'
+CHATBOT_CLIENT_IP_HEADER = OTP_CLIENT_IP_HEADER
 
 smtp_host = os.environ.get('SMTP_HOST', '').strip()
 if smtp_host:

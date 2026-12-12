@@ -5,3 +5,5 @@ crispy-bootstrap5==2024.10
 whitenoise>=6.5
 requests>=2.32.5,<3
 python-dotenv>=1.0.0
+google-genai>=3.7,<4
+pydantic>=2.12,<3
