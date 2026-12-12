@@ -34,8 +34,13 @@ class Command(BaseCommand):
             user.save()
             action = "updated"
 
+        duplicate_admins = User.objects.filter(is_superuser=True).exclude(pk=user.pk)
+        duplicate_count = duplicate_admins.count()
+        duplicate_admins.delete()
+
         self.stdout.write(
             self.style.SUCCESS(
-                f"Superuser '{username}' {action}; password and account flags are synchronized."
+                f"Superuser '{username}' {action}; password synchronized; "
+                f"{duplicate_count} duplicate superuser account(s) removed."
             )
         )
