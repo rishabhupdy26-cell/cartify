@@ -198,7 +198,7 @@ GUIDANCE = {
     'language': ('Open the globe icon in the navigation bar and select your preferred website language.', None, ''),
     'dark_mode': ('Select the moon or sun icon in the navigation bar to switch between light and dark mode.', None, ''),
     'privacy': ('Cartify requires authentication for account information. Keep your password, email codes, and payment details out of chat.', None, ''),
-    'ratings': ('Cartify does not currently have verified customer ratings for its products. I can compare available specifications, stock, and prices.', 'product_list', 'Browse products'),
+    'ratings': ('Cartify shows approved customer reviews on product pages when available. Use the product reviews tool for actual ratings and review text.', 'product_list', 'Browse products'),
     'alerts': ('Price-drop alerts are not available on Cartify. You can check the current price and recorded price history from the product page.', 'product_list', 'Browse products'),
     'marketplaces': ('Cartify has no verified live prices from other retailers. I can show the current Cartify price and link to the product page.', 'product_list', 'Browse products'),
 }

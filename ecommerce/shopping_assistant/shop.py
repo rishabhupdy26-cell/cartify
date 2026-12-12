@@ -5,7 +5,7 @@ from decimal import Decimal
 from difflib import get_close_matches
 from typing import Annotated, Literal
 
-from django.db.models import Q
+from django.db.models import Avg, Count, Q
 from django.urls import reverse
 from django.utils import timezone
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
@@ -66,7 +66,9 @@ def terms(query):
 
 
 def storefront_products():
-    return Product.objects.filter(is_active=True).select_related('category').prefetch_related('images', 'flash_sales')
+    return (Product.objects.filter(is_active=True).select_related('category').prefetch_related('images', 'flash_sales')
+            .annotate(review_score=Avg('reviews__rating', filter=Q(reviews__is_approved=True)),
+                      review_count=Count('reviews', filter=Q(reviews__is_approved=True))))
 
 
 def image_url(product):
@@ -82,6 +84,8 @@ def image_url(product):
 def card(product, price=None):
     price = price or get_effective_price(product)
     original = max(price.original_price, product.compare_price or price.original_price)
+    summary = ({'average': product.review_score, 'count': product.review_count} if hasattr(product, 'review_score') else
+               product.reviews.filter(is_approved=True).aggregate(average=Avg('rating'), count=Count('pk')))
     return {
         'id': product.pk, 'name': product.name, 'brand': product.brand,
         'category': product.category.name if product.category else '', 'image': image_url(product),
@@ -89,14 +93,15 @@ def card(product, price=None):
         'compare_url': reverse('compare_add_api', args=[product.pk]),
         'price': str(price.unit_price), 'original_price': str(original),
         'discount_percent': float(round((original - price.unit_price) * 100 / original, 1)) if original else 0,
-        'rating': None, 'stock': min(product.stock, price.max_quantity), 'highlights': [line[:95] for line in product.feature_list[:3]],
+        'rating': round(summary['average'], 1) if summary['count'] else None, 'review_count': summary['count'],
+        'stock': min(product.stock, price.max_quantity), 'highlights': [line[:95] for line in product.feature_list[:3]],
         'promo': price.source,
     }
 
 
 def public_product(row):
     return {key: row[key] for key in ('id', 'name', 'brand', 'category', 'price', 'original_price',
-                                      'discount_percent', 'rating', 'stock', 'promo', 'highlights')}
+                                      'discount_percent', 'rating', 'review_count', 'stock', 'promo', 'highlights')}
 
 
 def product_matches(tokens):
@@ -210,6 +215,7 @@ class ShoppingTurn:
     cards: dict = field(default_factory=dict)
     panel: dict = field(default_factory=dict)
     proposals: list = field(default_factory=list)
+    verified_ratings: set[int] = field(default_factory=set)
     topic: str = 'general'
     local_answer: str = ''
     private: bool = False
@@ -311,7 +317,7 @@ def compare_products(turn, args):
     turn.topic = 'comparison'
     ids = list(dict.fromkeys(args.product_ids))
     if not (ids or args.names):
-        ids = list(dict.fromkeys(([turn.context_id] if turn.context_id else []) + turn.previous_ids))[:4]
+        ids = list(dict.fromkeys(([turn.context_id] if turn.context_id else []) + list(turn.cards) + turn.previous_ids))[:4]
     found = {product.pk: product for product in storefront_products().filter(pk__in=ids)}
     ordered = [found[pk] for pk in ids if pk in found]
     for name in args.names:
@@ -366,6 +372,20 @@ def recommendations(turn, args):
         rows = [row for row in rows if row['id'] != related]
     turn.remember(rows)
     return {'products': [public_product(row) for row in rows], 'scan_limited': turn.truncated}
+
+
+def product_reviews(turn, args):
+    from .conversation import redact
+
+    turn.topic = 'product_reviews'
+    product = turn.get_product(args.product_id, args.query)
+    if not product:
+        return {'found': False}
+    row = turn.add_card(product)
+    reviews = list(product.reviews.filter(is_approved=True).values('rating', 'comment')[:8])
+    turn.verified_ratings.update(item['rating'] for item in reviews)
+    return {**public_product(row), 'reviews': [{'rating': item['rating'], 'comment': redact(item['comment'])[:350]}
+                                              for item in reviews]}
 
 
 def customer_order(turn, args):
@@ -454,6 +474,7 @@ def support_answer(turn, args):
 TOOLS = {
     'search_products': (SearchArgs, search_products, 'Search active in-stock Cartify products with short product terms and an optional exact rupee budget. Use discount sort for highest discounts.'),
     'get_product_details': (ProductArgs, get_product_details, 'Get actual product specifications and current prices using a product ID or name.'),
+    'get_product_reviews': (ProductArgs, product_reviews, 'Retrieve actual published customer reviews and rating for a product. Reviewer identities are omitted.'),
     'compare_products': (CompareArgs, compare_products, 'Compare 2 to 4 actual products by ID or name. If omitted, use the currently displayed products.'),
     'check_product_availability': (ProductArgs, check_availability, 'Check current live stock and pricing for a specific product.'),
     'get_customer_order_status': (OrderArgs, customer_order, 'Let Cartify privately look up the signed-in customer’s order. Omit order_number so Cartify resolves it from the customer request.'),
@@ -480,4 +501,4 @@ def run_tool(turn, name, raw_args, registry=None):
     except ValidationError:
         return {'error': 'Invalid tool parameters. Use only the documented fields and allowed values.'}
     result = function(turn, args)
-    return {'private_result_displayed_by_cartify': True} if turn.private else result
+    return {'private_result_displayed_by_cartify': True, 'sign_in_required': turn.panel.get('url') == reverse('login')} if turn.private else result

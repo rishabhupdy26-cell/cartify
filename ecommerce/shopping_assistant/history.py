@@ -8,7 +8,8 @@ from django.db.models import F
 from django.utils import timezone
 from django.utils.crypto import get_random_string, salted_hmac
 
-from .conversation import account_intent, order_intent, redact
+from .conversation import redact
+from .formatting import render_reply
 from .models import ChatAction, ChatFeedback, ChatMessage, ChatRateBucket, ChatSession, ChatbotUsage
 
 
@@ -92,6 +93,7 @@ def message_data(message, key):
     return {
         'id': message.pk, 'role': message.role, 'text': message.text, 'created_at': message.created_at.isoformat(),
         **message.data,
+        'html': render_reply(message.text) if message.role == ChatMessage.Role.ASSISTANT and message.data.get('mode') == 'gemini' else None,
         'feedback': message.feedback.liked if hasattr(message, 'feedback') else None,
         'actions': [action_data(action) for action in message.actions.all()
                     if action.browser_key == key and (action.confirmed_at or action.expires_at > timezone.now())],
@@ -123,12 +125,11 @@ def acquire_turn(chat):
 
 
 def begin_turn(chat, text, image=False):
-    private = bool(order_intent(text) or account_intent(text))
     acquire_turn(chat)
     item = ChatMessage.objects.create(session=chat, role=ChatMessage.Role.USER,
-                                      text=redact(text), data={'photo': True} if image else {}, share_with_ai=not private)
+                                      text=redact(text), data={'photo': True} if image else {})
     if chat.title == 'New chat':
-        chat.title = ('Account help' if private else item.text[:80]) or 'Photo search'
+        chat.title = item.text[:80] or 'Photo search'
     chat.save(update_fields=['active_turn', 'turn_expires_at', 'expires_at', 'title', 'updated_at'])
     return item
 
@@ -146,12 +147,15 @@ def previous_products(chat, user_message):
 
 
 @transaction.atomic
-def finish_turn(chat, replacement, user_message, key, turn, text, mode, usage, statistics):
+def finish_turn(chat, replacement, user_message, key, turn, text, usage, statistics):
     locked = ChatSession.objects.select_for_update().filter(pk=chat.pk, active_turn=chat.active_turn).first()
     if not locked:
         raise ChatConflict('This conversation is no longer active.')
     cards = list(turn.cards.values())
-    static_data = {'cards': cards, 'panel': turn.panel, 'mode': mode, 'regenerable': not (turn.private or user_message.data.get('photo'))}
+    panel = turn.panel
+    if turn.private and turn.local_answer:
+        panel = {'kind': 'account', **panel, 'account_summary': turn.local_answer}
+    static_data = {'cards': cards, 'panel': panel, 'mode': 'gemini', 'regenerable': not (turn.private or user_message.data.get('photo'))}
     message = replacement or ChatMessage(session=locked, role=ChatMessage.Role.ASSISTANT)
     if replacement:
         message.actions.filter(confirmed_at__isnull=True).delete()
@@ -166,5 +170,5 @@ def finish_turn(chat, replacement, user_message, key, turn, text, mode, usage, s
     locked.save(update_fields=['active_turn', 'turn_expires_at', 'updated_at'])
     return {
         'id': message.pk, 'role': message.role, 'text': message.text, 'created_at': message.created_at.isoformat(),
-        **static_data, 'feedback': None, 'actions': [action_data(action) for action in actions],
+        **static_data, 'html': render_reply(text), 'feedback': None, 'actions': [action_data(action) for action in actions],
     }

@@ -1,8 +1,43 @@
-from django.shortcuts import render, get_object_or_404
-from django.db.models import Q, Count, Sum
+from django import forms
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.shortcuts import render, get_object_or_404, redirect
+from django.db.models import Avg, Q, Count, Sum
 from django.http import JsonResponse
 from django.utils import timezone
-from .models import Category, Product
+from django.views.decorators.http import require_POST
+
+from orders.models import OrderItem
+
+from .models import Category, Product, ProductReview
+
+
+class ProductReviewForm(forms.ModelForm):
+    class Meta:
+        model = ProductReview
+        fields = ('rating', 'comment')
+
+
+def eligible_review(product, user):
+    return (user.is_authenticated
+            and OrderItem.objects.filter(product=product, order__user=user, order__status='delivered')
+            .exclude(order__payment_status='failed').exists()
+            and not product.reviews.filter(customer=user).exists())
+
+
+@login_required
+@require_POST
+def submit_review(request, slug):
+    product = get_object_or_404(Product, slug=slug, is_active=True)
+    form = ProductReviewForm(request.POST)
+    if eligible_review(product, request.user) and form.is_valid():
+        _, created = ProductReview.objects.get_or_create(product=product, customer=request.user,
+                                                        defaults=form.cleaned_data)
+        if created:
+            messages.success(request, 'Thanks. Your review is pending moderation.')
+    else:
+        messages.error(request, 'Choose a rating from 1 to 5 and enter a review. One review is allowed per verified purchase account.')
+    return redirect('product_detail', slug=slug)
 
 
 
@@ -203,6 +238,9 @@ def product_detail_view(request, slug):
         'related': related,
         'in_compare': product.id in compare_ids,
         'compare_full': len(compare_ids) >= 4 and product.id not in compare_ids,
+        'reviews': product.reviews.filter(is_approved=True)[:10],
+        'review_summary': product.reviews.filter(is_approved=True).aggregate(count=Count('pk'), average=Avg('rating')),
+        'can_review': eligible_review(product, request.user),
     })
 
 

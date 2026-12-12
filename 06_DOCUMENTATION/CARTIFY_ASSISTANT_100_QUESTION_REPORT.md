@@ -1,5 +1,7 @@
 # Cartify AI Assistant 100-question functional report
 
+This is a historical report for the database-mode release. The Gemini-only release uses a separate test suite and does not route conversations through the earlier fallback rules.
+
 100 of 100 reference cases passed. 0 failed.
 
 The Django chat endpoint ran with a test catalog, test orders, and synthetic customer data. The report records database fallback and local account results. It does not measure live Gemini model accuracy or validate external prices, product ratings, or visual identification. A case can pass by accurately explaining an unavailable feature or asking for missing information.

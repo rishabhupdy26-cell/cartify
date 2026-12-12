@@ -142,6 +142,7 @@
 
   function detailView(detail) {
     const block = element('div', 'ca-detail');
+    if (detail.account_summary) block.append(element('p', '', detail.account_summary));
     if (detail.kind === 'link') block.append(link(detail.label, detail.url));
     if (detail.kind === 'items') {
       if (detail.items.length) {
@@ -262,6 +263,10 @@
     const article = element('article', `ca-message ca-${entry.role === 'user' ? 'user' : 'assistant'}`);
     article.dataset.message = entry.id;
     const bubble = element('div', 'ca-bubble', entry.text || (entry.photo ? 'Product photo attached' : ''));
+    if (entry.role === 'assistant' && entry.mode === 'gemini' && entry.html) {
+      bubble.classList.add('ca-markdown');
+      bubble.innerHTML = entry.html;
+    }
     if (entry.text && entry.photo) bubble.append(element('div', '', 'Product photo attached'));
     article.append(bubble);
     const meta = element('div', 'ca-message-meta');
@@ -398,6 +403,7 @@
       if (!complete) throw new Error('The connection ended before the answer arrived. You can send your question again.');
     } catch (error) {
       draft?.remove();
+      if (!replacement && !textarea.value) textarea.value = text;
       inform(error.message);
     } finally {
       state.busy = false;

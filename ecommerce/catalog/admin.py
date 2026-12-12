@@ -1,7 +1,18 @@
 from django.contrib import admin, messages
 from django.utils.html import format_html
 
-from .models import Category, Product, ProductImage, PriceHistory
+from .models import Category, Product, ProductImage, ProductReview, PriceHistory
+
+
+@admin.register(ProductReview)
+class ProductReviewAdmin(admin.ModelAdmin):
+    list_display = ('product', 'customer', 'rating', 'is_approved', 'created_at')
+    list_filter = ('is_approved', 'rating')
+    search_fields = ('product__name', 'comment')
+    readonly_fields = ('product', 'customer', 'rating', 'comment', 'created_at')
+
+    def has_add_permission(self, request):
+        return False
 
 
 class ProductImageInline(admin.TabularInline):

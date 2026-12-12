@@ -116,6 +116,12 @@
 .ca-message.ca-assistant:has(.ca-cards) { width: 100%; }
 .ca-bubble { padding: .68rem .8rem; border-radius: 15px 15px 15px 5px; background: var(--ca-soft); white-space: pre-wrap; overflow-wrap: anywhere; }
 .ca-user .ca-bubble { border-radius: 15px 15px 5px 15px; background: var(--ca-wash); border: 1px solid var(--border); }
+.ca-markdown { white-space: normal; }
+.ca-markdown > :last-child { margin-bottom: 0; }
+.ca-markdown :is(h1, h2, h3, h4, h5, h6) { font-size: 1rem; font-weight: 730; }
+.ca-markdown :is(p, ul, ol, pre, blockquote) { margin: 0 0 .55rem; }
+.ca-markdown pre { white-space: pre; overflow: auto; padding: .5rem; background: var(--bg0); border-radius: 7px; }
+.ca-markdown blockquote { border-left: 2px solid var(--ca-accent); padding-left: .55rem; }
 .ca-message-meta { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem; margin: .25rem 0; color: var(--ca-muted); font-size: .69rem; }
 .ca-user .ca-message-meta { justify-content: end; }
 .ca-message-actions { margin-left: auto; gap: 0; }

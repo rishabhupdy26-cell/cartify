@@ -20,8 +20,8 @@ from catalog.models import Product
 from wishlist.utils import add_to_wishlist, wishlist_count
 
 from .context_processors import is_enabled
-from .conversation import MAX_TEXT, assistant_faq, cart_change, fallback_answer, guidance_answer, prepare_image, private_answer
-from .gemini import TokenUsage, api_error_type, stream_answer
+from .conversation import MAX_TEXT, prepare_image
+from .gemini import TokenUsage, api_error_type, public_error, stream_answer
 from .history import (
     GUEST_TTL, ChatConflict, ChatLimit, acquire_turn, action_data, allow_gemini, begin_turn,
     browser_key, enforce_rate, finish_turn, history_page, message_data, new_action,
@@ -53,6 +53,8 @@ def assistant_api(view):
             return problem('This conversation or action was not found.', 404)
         except ChatLimit:
             return problem('Please wait a minute before making more assistant requests.', 429)
+        except ProviderCapacity as exc:
+            return problem(public_error(str(exc)), 429 if str(exc) == 'daily_limit' else 503)
         except ChatConflict as exc:
             return problem(str(exc), 409)
         except ValueError as exc:
@@ -134,6 +136,15 @@ def event(name, **values):
     return json.dumps({'event': name, **values}, ensure_ascii=False, separators=(',', ':')) + '\n'
 
 
+def reserve_provider_turn():
+    if not allow_gemini():
+        raise ProviderCapacity('daily_limit' if settings.GEMINI_API_KEY else 'unconfigured')
+
+
+class ProviderCapacity(Exception):
+    pass
+
+
 def render_turn(request, chat, item, usage, text, context, image=None, replacement=None):
     key = browser_key(request)
     latest_reply = (chat.messages.filter(role=ChatMessage.Role.ASSISTANT, pk__lt=item.pk).order_by('-pk')
@@ -146,42 +157,29 @@ def render_turn(request, chat, item, usage, text, context, image=None, replaceme
     def stream():
         began = monotonic()
         tokens = TokenUsage()
-        mode, error_type, model = 'fallback', '', ''
-        outcome = ChatbotUsage.Outcome.FAILED
+        error_type = 'interrupted'
+        model = settings.GEMINI_MODEL[:100]
         completed = False
         try:
             yield event('start', chat=session_data(chat), user=user_data, replace=replacement.pk if replacement else None)
-            if private_answer(turn):
-                reply, mode, outcome = turn.local_answer, 'local', ChatbotUsage.Outcome.LOCAL
-            elif not image and (answer := (assistant_faq(turn) or guidance_answer(turn) or cart_change(turn))) is not None:
-                reply, mode, outcome = answer, 'local', ChatbotUsage.Outcome.LOCAL
-            elif allow_gemini():
-                model = settings.GEMINI_MODEL[:100]
-                try:
-                    with closing(stream_answer(turn, history, image, tokens)) as chunks:
-                        while True:
-                            try:
-                                delta = next(chunks)
-                            except StopIteration as end:
-                                reply = end.value
-                                break
-                            yield event('delta', text=delta)
-                    mode, outcome = ('local' if turn.private else 'gemini'), ChatbotUsage.Outcome.SUCCESS
-                except Exception as exc:
-                    error_type = api_error_type(exc)
-                    logger.warning('Cartify Gemini request failed (%s)', error_type)
-                    turn.cards.clear()
-                    turn.panel.clear()
-                    turn.proposals.clear()
-                    reply = fallback_answer(turn, image=bool(image))
-            else:
-                error_type = 'daily_limit' if settings.GEMINI_API_KEY else 'unconfigured'
-                outcome = ChatbotUsage.Outcome.FALLBACK
-                reply = fallback_answer(turn, image=bool(image))
-            payload = finish_turn(chat, replacement, item, key, turn, reply, mode, usage, {
+            try:
+                with closing(stream_answer(turn, history, image, tokens)) as chunks:
+                    while True:
+                        try:
+                            delta = next(chunks)
+                        except StopIteration as end:
+                            reply = end.value
+                            break
+                        yield event('delta', text=delta)
+            except Exception as exc:
+                error_type = api_error_type(exc)
+                logger.warning('Cartify Gemini request failed (%s)', error_type)
+                yield event('error', error=public_error(error_type))
+                return
+            payload = finish_turn(chat, replacement, item, key, turn, reply, usage, {
                 'input_tokens': tokens.input_tokens, 'output_tokens': tokens.output_tokens,
                 'elapsed_ms': int((monotonic() - began) * 1000), 'estimated_usd': tokens.estimate(model),
-                'outcome': outcome, 'error_type': error_type, 'model': model,
+                'outcome': ChatbotUsage.Outcome.SUCCESS, 'error_type': '', 'model': model,
             })
             completed = True
             yield event('done', message=payload)
@@ -194,8 +192,10 @@ def render_turn(request, chat, item, usage, text, context, image=None, replaceme
             if not completed:
                 ChatSession.objects.filter(pk=chat.pk, active_turn=chat.active_turn).update(active_turn=None, turn_expires_at=None)
                 ChatbotUsage.objects.filter(pk=usage.pk).update(outcome=ChatbotUsage.Outcome.FAILED,
-                    error_type='interrupted', input_tokens=tokens.input_tokens, output_tokens=tokens.output_tokens,
+                    error_type=error_type, input_tokens=tokens.input_tokens, output_tokens=tokens.output_tokens,
                     model=model, estimated_usd=tokens.estimate(model), elapsed_ms=int((monotonic() - began) * 1000))
+                if not replacement:
+                    ChatMessage.objects.filter(pk=item.pk).update(share_with_ai=False)
 
     response = StreamingHttpResponse(stream(), content_type='application/x-ndjson; charset=utf-8')
     response['X-Accel-Buffering'] = 'no'
@@ -217,6 +217,7 @@ def send(request, chat_id):
     with transaction.atomic():
         chat = get_object_or_404(owned_sessions(request).select_for_update(), pk=chat_id)
         item = begin_turn(chat, text.strip(), image=bool(image))
+        reserve_provider_turn()
         usage = ChatbotUsage.objects.create(session=chat)
     return render_turn(request, chat, item, usage, text.strip(), context, image=image)
 
@@ -237,6 +238,7 @@ def regenerate(request, chat_id):
         if not item or item.data.get('photo') or not item.share_with_ai:
             raise ChatConflict('Send a new message to continue this conversation.')
         acquire_turn(chat)
+        reserve_provider_turn()
         chat.save(update_fields=['active_turn', 'turn_expires_at', 'expires_at', 'updated_at'])
         usage = ChatbotUsage.objects.create(session=chat)
     return render_turn(request, chat, item, usage, item.text, context, replacement=replacement)

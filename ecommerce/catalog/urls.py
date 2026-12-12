@@ -6,4 +6,5 @@ urlpatterns = [
     path('products/', views.product_list_view, name='product_list'),
     path('product/<slug:slug>/', views.product_detail_view, name='product_detail'),
     path('product/<slug:slug>/price-history/', views.product_price_history_api, name='product_price_history_api'),
+    path('product/<slug:slug>/review/', views.submit_review, name='product_submit_review'),
 ]

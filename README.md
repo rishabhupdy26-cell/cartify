@@ -3,7 +3,7 @@
 Cartify is a Django storefront with a product catalog, cart, checkout, order tracking, and an admin dashboard. See the [Django project guide](ecommerce/README.md) for local setup.
 
 The [Cartify AI Assistant implementation report](06_DOCUMENTATION/CARTIFY_AI_ASSISTANT.md) covers Gemini configuration, the admin dashboard, and verification.
-The [100-question functional report](06_DOCUMENTATION/CARTIFY_ASSISTANT_100_QUESTION_REPORT.md) records each expected behavior, actual reply, and test status.
+The [100-question functional report](06_DOCUMENTATION/CARTIFY_ASSISTANT_100_QUESTION_REPORT.md) records the earlier database-mode baseline.
 
 ## Render deployment
 

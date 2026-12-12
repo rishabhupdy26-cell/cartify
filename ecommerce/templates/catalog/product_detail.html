@@ -59,10 +59,11 @@
       </div>
       <h1 style="font-size:1.6rem;font-weight:700;margin:0 0 .5rem;line-height:1.2;letter-spacing:-.3px;">{{ product.name }}</h1>
       
-      <div class="bb-rating mb-3">
-        <i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-regular fa-star"></i>
-        <span class="bb-rating-text">4.0 (1.2k {% trans "reviews" %})</span>
+      {% if review_summary.count %}
+      <div class="bb-rating mb-3"><i class="fa-solid fa-star" aria-hidden="true"></i>
+        <span class="bb-rating-text">{{ review_summary.average|floatformat:1 }} / 5 · {{ review_summary.count }} {% trans "reviews" %}</span>
       </div>
+      {% endif %}
 
       <div style="margin-bottom:1rem;">
         {% with dp=product.display_price %}
@@ -108,38 +109,29 @@
         </div>
       </div>
 
-      <!-- Reviews Section -->
-      <div class="glass-card" style="padding:1.25rem;margin-bottom:1.5rem;">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px;">
-          <div>
-            <div style="font-weight:600;margin-bottom:4px;font-size:.9rem;"><i class="fa-solid fa-star me-1" style="color:#ff9500;"></i>{% trans "Customer Reviews" %}</div>
-            <div class="bb-rating"><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-regular fa-star"></i><span class="bb-rating-text">4.0 {% trans "average" %}</span></div>
-          </div>
-          <div style="display:flex;gap:6px;">
-            <button class="btn btn-outline btn-sm" style="border-radius:12px;">1</button>
-            <button class="btn btn-outline btn-sm" style="border-radius:12px;">2</button>
-            <button class="btn btn-outline btn-sm" style="border-radius:12px;">3</button>
-            <button class="btn btn-outline btn-sm" style="border-radius:12px;">4</button>
-            <button class="btn btn-outline btn-sm" style="border-radius:12px;">5</button>
-          </div>
-        </div>
-        <div style="display:grid;gap:10px;">
-          <div class="glass-card" style="padding:12px 14px;">
-            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
-              <div style="font-weight:600;font-size:.88rem;"><i class="fa-regular fa-circle-user me-1"></i>Aman K.</div>
-              <div class="bb-rating"><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i></div>
-            </div>
-            <div style="font-size:.85rem;color:var(--text-light);">Premium quality and fast delivery. Highly recommended!</div>
-          </div>
-          <div class="glass-card" style="padding:12px 14px;">
-            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
-              <div style="font-weight:600;font-size:.88rem;"><i class="fa-regular fa-circle-user me-1"></i>Neha S.</div>
-              <div class="bb-rating"><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-regular fa-star"></i><i class="fa-regular fa-star"></i></div>
-            </div>
-            <div style="font-size:.85rem;color:var(--text-light);">Good product overall. Packaging was excellent.</div>
-          </div>
-        </div>
-      </div>
+      <section class="glass-card mb-4 p-3" id="customer-reviews">
+        <h2 class="h5">{% trans "Customer Reviews" %}</h2>
+        {% for review in reviews %}
+          <article class="glass-card p-3 mb-2">
+            <p class="mb-1"><strong>{{ review.rating }} / 5</strong> · {% trans "Verified customer" %}</p>
+            <p class="mb-0">{{ review.comment }}</p>
+          </article>
+        {% empty %}<p>{% trans "No published customer reviews yet." %}</p>{% endfor %}
+        {% if can_review %}
+          <form method="post" action="{% url 'product_submit_review' product.slug %}">
+            {% csrf_token %}
+            <label for="review-rating" class="form-label">{% trans "Your rating" %}</label>
+            <select id="review-rating" class="form-select mb-2" name="rating" required>
+              <option value="">{% trans "Choose a rating" %}</option>
+              <option value="1">1 / 5</option><option value="2">2 / 5</option><option value="3">3 / 5</option>
+              <option value="4">4 / 5</option><option value="5">5 / 5</option>
+            </select>
+            <label for="review-comment" class="form-label">{% trans "Your review" %}</label>
+            <textarea id="review-comment" class="form-control mb-2" name="comment" maxlength="1200" rows="3" required></textarea>
+            <button class="btn btn-outline" type="submit">{% trans "Submit review" %}</button>
+          </form>
+        {% endif %}
+      </section>
 
       <!-- Actions -->
       <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:1rem;">
