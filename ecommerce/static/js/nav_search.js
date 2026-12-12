@@ -49,7 +49,7 @@
     let delay = deleting ? 30 : 52;
     if (!deleting && length === prompt.length) {
       deleting = true;
-      delay = 1500;
+      delay = 4000;
     } else if (deleting && length === 0) {
       deleting = false;
       index = (index + 1) % prompts.length;
