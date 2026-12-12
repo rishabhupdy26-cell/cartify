@@ -24,3 +24,18 @@ class SearchPromptTests(TestCase):
         updated = self.client.get(url).json()['suggestions']
         self.assertIn('Stationery', updated)
         self.assertIn('Canvas Pencil Case', updated)
+
+
+class ComparisonDiscoveryTests(TestCase):
+    def test_homepage_links_to_searchable_comparison_catalog(self):
+        product = Product.objects.create(name='Canvas Pencil Case', price='250', stock=6)
+        Product.objects.create(name='Wool Winter Jacket', price='1000', stock=3)
+        catalog_url = reverse('market_catalog')
+        product_url = reverse('market_compare', args=[product.slug])
+
+        self.assertContains(self.client.get(reverse('home')), f'href="{catalog_url}"')
+        catalog = self.client.get(catalog_url, {'q': 'pencil'})
+        self.assertContains(catalog, 'AI Price Comparison')
+        self.assertContains(catalog, f'href="{product_url}"')
+        self.assertNotContains(catalog, 'Wool Winter Jacket')
+        self.assertContains(self.client.get(product_url), 'Canvas Pencil Case')

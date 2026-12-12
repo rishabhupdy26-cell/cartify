@@ -164,7 +164,7 @@ def home_view(request):
     })
 
 
-def product_list_view(request):
+def product_list_view(request, price_comparison=False):
     products = Product.objects.filter(is_active=True)
     category_slug = request.GET.get('category')
     search = request.GET.get('q')
@@ -236,6 +236,7 @@ def product_list_view(request):
             'price_min': price_min,
             'price_max': price_max,
             'brand': brand,
+            'price_comparison': price_comparison,
         },
     )
 

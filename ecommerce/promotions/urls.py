@@ -1,4 +1,7 @@
 from django.urls import path
+
+from catalog.views import product_list_view
+
 from . import views
 from .price_compare import views as market
 
@@ -32,6 +35,7 @@ urlpatterns = [
     path('price-alerts/', market.alerts_page, name='market_alerts'),
     path('price-alerts/<int:pk>/delete/', market.alert_delete, name='market_alert_delete'),
     path('price-alerts/product/<slug:slug>/', market.alert_edit, name='market_alert_edit'),
+    path('price-compare/', product_list_view, {'price_comparison': True}, name='market_catalog'),
     path('price-compare/<slug:slug>/', market.comparison_page, name='market_compare'),
     path('price-compare/<slug:slug>/analysis/', market.analysis_view, name='market_analysis'),
     path('price-compare/<slug:slug>/refresh/', market.refresh_view, name='market_refresh'),
