@@ -142,7 +142,7 @@ class ProductReview(models.Model):
         ordering = ['-created_at', '-pk']
         constraints = [
             models.UniqueConstraint(fields=['product', 'customer'], name='catalog_review_one_per_customer'),
-            models.CheckConstraint(condition=models.Q(rating__range=(1, 5)), name='catalog_review_rating_range'),
+            models.CheckConstraint(check=models.Q(rating__range=(1, 5)), name='catalog_review_rating_range'),
         ]
 
 

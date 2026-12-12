@@ -22,7 +22,7 @@ class ChatSession(models.Model):
         ]
         constraints = [
             models.CheckConstraint(
-                condition=(models.Q(owner__isnull=False, guest_key='', expires_at__isnull=True)
+                check=(models.Q(owner__isnull=False, guest_key='', expires_at__isnull=True)
                            | (models.Q(owner__isnull=True, expires_at__isnull=False) & ~models.Q(guest_key=''))),
                 name='assistant_session_has_one_owner',
             ),
@@ -106,7 +106,7 @@ class ChatbotSettings(models.Model):
     class Meta:
         verbose_name = 'AI assistant setting'
         verbose_name_plural = 'AI assistant settings'
-        constraints = [models.CheckConstraint(condition=models.Q(id=1), name='assistant_single_settings_row')]
+        constraints = [models.CheckConstraint(check=models.Q(id=1), name='assistant_single_settings_row')]
 
     def __str__(self):
         return 'Cartify AI Assistant'

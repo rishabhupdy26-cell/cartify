@@ -1,12 +1,23 @@
 from django.contrib.auth import get_user_model
 User = get_user_model()
 
-# Check if admin already exists
-if not User.objects.filter(username='admin').exists():
-    User.objects.create_superuser('admin', 'admin@shop.com', 'admin123')
+username = 'admin'
+email = 'admin@shop.com'
+password = 'admin123'
+
+user = User.objects.filter(username=username).first()
+if user is None:
+    user = User.objects.create_superuser(username, email, password)
     print("✅ Superuser 'admin' created successfully!")
-    print("Username: admin")
-    print("Email: admin@shop.com")
-    print("Password: admin123")
 else:
-    print("⚠️ Superuser 'admin' already exists")
+    user.email = email
+    user.set_password(password)
+    user.is_active = True
+    user.is_staff = True
+    user.is_superuser = True
+    user.save()
+    print("✅ Superuser 'admin' password updated successfully!")
+
+print(f"Username: {username}")
+print(f"Email: {email}")
+print(f"Password: {password}")
