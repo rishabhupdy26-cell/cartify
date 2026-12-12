@@ -2,6 +2,7 @@ import logging
 import socket
 import smtplib
 from datetime import timedelta
+from ipaddress import ip_address
 
 from django.conf import settings
 from django.core.mail import EmailMultiAlternatives
@@ -79,7 +80,7 @@ def profile_view(request):
 
 
 # ============================================================
-# FEATURE 1 : OTP LOGIN  (email-based, real Gmail SMTP)
+# FEATURE 1 : OTP LOGIN  (email-based)
 # ============================================================
 OTP_SESSION_KEY = 'otp_login_identifier'
 OTP_RECORD_SESSION_KEY = 'otp_login_record_id'
@@ -103,20 +104,16 @@ def _safe_next_url(request, candidate, fallback='/'):
 
 
 def _client_ip(request):
-    """Best-effort client IP for rate limiting.
-
-    REMOTE_ADDR is used by default.  In production (PythonAnywhere) the
-    load balancer sets X-Real-IP with the true client address, so we trust
-    that header only when OTP_TRUST_X_REAL_IP is enabled.
-    """
-    ip = request.META.get('REMOTE_ADDR') or None
-    if _otp_setting('OTP_TRUST_X_REAL_IP', False):
-        real = (request.META.get('HTTP_X_REAL_IP') or '').strip()
-        if real:
-            ip = real
-    if ip and len(ip) > 45:  # GenericIPAddressField max length
-        ip = None
-    return ip
+    """Use the deployment's trusted proxy header for the network limit."""
+    header = _otp_setting('OTP_CLIENT_IP_HEADER', '')
+    if not header and _otp_setting('OTP_TRUST_X_REAL_IP', False):
+        header = 'HTTP_X_REAL_IP'
+    for value in (request.META.get(header), request.META.get('REMOTE_ADDR')):
+        try:
+            return str(ip_address(value))
+        except ValueError:
+            continue
+    return None
 
 
 def _clear_otp_session(request):
@@ -207,12 +204,11 @@ def _mask_email(email):
 
 
 def _email_configured():
-    """True when Gmail SMTP credentials are present (no hardcoded fallback)."""
-    return bool(settings.EMAIL_HOST_USER and settings.EMAIL_HOST_PASSWORD)
+    return bool(settings.EMAIL_HOST_USER and settings.EMAIL_HOST_PASSWORD and settings.DEFAULT_FROM_EMAIL)
 
 
 def _send_otp_email(email, otp_code):
-    """Send a branded OTP email via Gmail SMTP using Django's email backend.
+    """Send a branded OTP email using Django's configured email backend.
 
     Returns (True, '') on success, or (False, user_message) on failure.
     The OTP is NEVER printed to console, logs, or returned to the browser.
@@ -220,10 +216,10 @@ def _send_otp_email(email, otp_code):
     # ---- Pre-flight: check credentials are loaded ----
     if not _email_configured():
         logger.error(
-            'Email credentials missing: GMAIL_EMAIL is %s, GMAIL_APP_PASSWORD is %s. '
-            'Set them in your .env file (see .env.example).',
+            'OTP email configuration is incomplete: SMTP user %s, password %s, sender %s.',
             'set' if settings.EMAIL_HOST_USER else 'EMPTY',
             'set' if settings.EMAIL_HOST_PASSWORD else 'EMPTY',
+            'set' if settings.DEFAULT_FROM_EMAIL else 'EMPTY',
         )
         return False, _(
             'Email login is temporarily unavailable because the email service '
@@ -256,15 +252,17 @@ def _send_otp_email(email, otp_code):
             headers={'X-Auto-Response-Suppress': 'All', 'Auto-Submitted': 'auto-generated'},
         )
         msg.attach_alternative(html_body, 'text/html')
-        msg.send(fail_silently=False)
+        if msg.send(fail_silently=False) != 1:
+            logger.error('OTP email backend did not accept the message')
+            return False, _('Could not send the OTP email right now. Please try again shortly.')
         logger.info('OTP email sent successfully to %s', _mask_email(email))
         return True, ''
 
     except smtplib.SMTPAuthenticationError as exc:
-        logger.error('SMTP authentication failed for %s: %s', _mask_email(email), exc)
+        logger.error('OTP SMTP authentication failed (status %s)', exc.smtp_code)
         return False, _(
             'Email authentication failed. The site administrator needs to check '
-            'the Gmail address and App Password configuration.'
+            'the email service configuration.'
         )
     except smtplib.SMTPRecipientsRefused as exc:
         logger.warning('SMTP recipient refused for %s: %s', _mask_email(email), exc)

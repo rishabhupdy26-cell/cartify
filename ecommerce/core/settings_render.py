@@ -26,8 +26,14 @@ CSRF_COOKIE_SECURE = True
 # WhiteNoise serves the demo images bundled with the release.
 WHITENOISE_ROOT = BASE_DIR / 'render_assets'
 
-EMAIL_HOST = os.environ.get('SMTP_HOST', EMAIL_HOST)
-EMAIL_PORT = int(os.environ.get('SMTP_PORT', str(EMAIL_PORT)))
-EMAIL_HOST_USER = os.environ.get('SMTP_USER', EMAIL_HOST_USER)
-EMAIL_HOST_PASSWORD = os.environ.get('SMTP_PASSWORD', EMAIL_HOST_PASSWORD)
-DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', DEFAULT_FROM_EMAIL)
+OTP_CLIENT_IP_HEADER = 'HTTP_CF_CONNECTING_IP'
+
+smtp_host = os.environ.get('SMTP_HOST', '').strip()
+if smtp_host:
+    EMAIL_HOST = smtp_host
+    EMAIL_PORT = int(os.environ.get('SMTP_PORT', '2525'))
+    EMAIL_HOST_USER = os.environ.get('SMTP_USER', '').strip()
+    EMAIL_HOST_PASSWORD = os.environ.get('SMTP_PASSWORD', '')
+    DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', '').strip()
+else:
+    DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', DEFAULT_FROM_EMAIL)

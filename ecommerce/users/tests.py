@@ -231,6 +231,18 @@ class OTPRateLimitTests(TestCase):
     def request_otp(self, email='shopper@example.com'):
         return self.client.post(OTP_URL_LOGIN, {'identifier': email}, follow=True)
 
+    @override_settings(OTP_CLIENT_IP_HEADER='HTTP_CF_CONNECTING_IP', OTP_MAX_REQUESTS_PER_IP=1)
+    def test_render_rate_limit_uses_trusted_client_address(self):
+        for email, address in (('one@example.com', '192.0.2.1'), ('two@example.com', '192.0.2.2')):
+            self.client.post(OTP_URL_LOGIN, {'identifier': email}, HTTP_CF_CONNECTING_IP=address)
+
+        self.assertEqual(len(mail.outbox), 2)
+        response = self.client.post(
+            OTP_URL_LOGIN, {'identifier': 'three@example.com'}, HTTP_CF_CONNECTING_IP='192.0.2.1',
+        )
+        self.assertContains(response, 'Too many OTP requests from your network')
+        self.assertEqual(len(mail.outbox), 2)
+
     @staticmethod
     def _age_last_send():
         """Pretend the cooldown has elapsed without touching the hourly window."""
