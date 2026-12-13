@@ -17,12 +17,6 @@ def configured():
     )
 
 
-def demo_enabled():
-    return not settings.IS_PRODUCTION and not (
-        settings.RAZORPAY_TEST_KEY_ID or settings.RAZORPAY_TEST_KEY_SECRET
-    )
-
-
 def amount_in_paise(order):
     return int(order.total_amount * 100)
 

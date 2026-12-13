@@ -5,6 +5,7 @@ from django.http import JsonResponse
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 from catalog.models import Product
+from payments.upi import release_expired_stock
 from promotions.pricing import get_effective_price
 from .cart import Cart, CartError
 
@@ -32,6 +33,13 @@ def _parse_quantity(request, default=1):
         return int(request.POST.get('quantity', default))
     except (TypeError, ValueError):
         return default
+
+
+def _purchasable_product(product_id):
+    product = get_object_or_404(Product, id=product_id, is_active=True)
+    if release_expired_stock([product.pk]):
+        product.refresh_from_db(fields=['stock'])
+    return product
 
 
 def _check_flash_deal(product, requested_id):
@@ -64,7 +72,7 @@ def cart_add(request, product_id):
     # Adding to cart also cancels any active Buy Now session
     _restore_cart_if_buy_now(request)
     cart = Cart(request)
-    product = get_object_or_404(Product, id=product_id, is_active=True)
+    product = _purchasable_product(product_id)
     quantity = _parse_quantity(request)
 
     try:
@@ -77,6 +85,9 @@ def cart_add(request, product_id):
         return redirect(request.META.get('HTTP_REFERER', 'cart'))
 
     ep = get_effective_price(product)
+    from orders.analytics.events import Kind, record
+
+    record(request, Kind.CART, product=product)
 
     # AJAX request → return JSON for the toast notification
     if _is_ajax(request):
@@ -140,7 +151,7 @@ def cart_update(request, product_id):
 def buy_now_view(request, product_id):
     """Buy Now: validate stock, stash current cart, place only this product
     in the cart, then redirect to checkout.  Requires login."""
-    product = get_object_or_404(Product, id=product_id, is_active=True)
+    product = _purchasable_product(product_id)
 
     # ---- quantity (POST or GET, default 1) ----
     try:
@@ -194,7 +205,7 @@ def buy_now_resume_view(request):
     pending = request.session.pop('_buy_now_pending', None)
     if not pending:
         return redirect('home')
-    product = get_object_or_404(Product, id=pending['product_id'], is_active=True)
+    product = _purchasable_product(pending['product_id'])
     try:
         _check_flash_deal(product, pending.get('flash_sale'))
     except CartError as exc:
@@ -218,6 +229,9 @@ def buy_now_resume_view(request):
 def _stash_cart_for_buy_now(request, product, quantity):
     """Save the user's real cart aside and replace it with a single-item cart."""
     current_cart = request.session.get('cart', {})
+    from orders.analytics.events import Kind, record
+
+    record(request, Kind.CART, product=product)
     request.session[_BUY_NOW_SAVED_CART_KEY] = current_cart
 
     # Build a cart with only the buy-now product. The price stored here is a

@@ -1,0 +1,35 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+<div class="container-fluid">
+  <div class="d-flex gap-3 flex-wrap mb-3">
+    <a href="{% url 'admin:payments_upiconfiguration_changelist' %}">Configure receiving QR</a>
+    {% if perms.orders.view_business_analytics %}<a href="{% url 'business_analytics:overview' %}?report=payments">Payment analytics and exports</a>{% endif %}
+  </div>
+  <p>Check each transfer in the receiving bank or merchant account. The review queue includes late submissions, duplicate references and refunds pending reconciliation.</p>
+  <div class="row g-3 mb-3">{% for label, value in stats %}
+    <div class="col-6 col-md-3"><div class="border rounded p-3 h-100"><small>{{ label }}</small><br><strong class="fs-4">{{ value }}</strong></div></div>
+  {% endfor %}</div>
+  <form method="get" class="d-flex align-items-end gap-2 mb-3">
+    <label>Status <select name="status"><option value="">All records</option>
+      {% for value, label in statuses %}<option value="{{ value }}"{% if selected == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select></label>
+    <button class="button" type="submit">Filter</button>
+  </form>
+  <div class="table-responsive"><table class="table">
+    <thead><tr><th>Order</th><th>Payment</th><th>Customer</th><th>Method</th><th>Expected INR</th><th>Received INR</th><th>Reference</th><th>Submitted</th><th>Verified</th><th>Status</th><th>Review</th></tr></thead>
+    <tbody>{% for payment in page %}
+      <tr><td>{{ payment.order.order_number }}{% if payment.order.payment_demo %} · <strong>Demo</strong>{% endif %}</td>
+      <td>{{ payment.pk }}</td><td>{{ payment.order.full_name }}</td><td>{{ payment.get_payment_method_display }}</td>
+      <td>{{ payment.amount }}</td><td>{{ payment.received_amount|default_if_none:"—" }}</td>
+      <td>{{ payment.verified_reference|default:payment.last_reference|default:"—" }}</td>
+      <td>{{ payment.last_submission|date:'d M, H:i'|default:"—" }}</td><td>{{ payment.verified_at|date:'d M, H:i'|default:"—" }}</td>
+      <td>{{ payment.get_status_display }}</td><td><a href="{% url 'upi_admin_review' payment.pk %}">Review payment{% if payment.has_evidence %} and evidence{% endif %}</a></td></tr>
+    {% empty %}<tr><td colspan="11">No payments match this view.</td></tr>{% endfor %}</tbody>
+  </table></div>
+  <nav class="d-flex gap-3" aria-label="Payments pagination">
+  {% if page.has_previous %}<a href="{% querystring page=page.previous_page_number %}">Previous</a>{% endif %}
+  <span>{{ page.number }} of {{ page.paginator.num_pages }}</span>
+  {% if page.has_next %}<a href="{% querystring page=page.next_page_number %}">Next</a>{% endif %}
+  </nav>
+</div>
+{% endblock %}

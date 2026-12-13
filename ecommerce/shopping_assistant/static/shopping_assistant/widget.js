@@ -144,6 +144,10 @@
     const block = element('div', 'ca-detail');
     if (detail.account_summary) block.append(element('p', '', detail.account_summary));
     if (detail.kind === 'link') block.append(link(detail.label, detail.url));
+    if (detail.kind === 'payment') {
+      block.append(element('p', '', `UPI · ${detail.status}`), link(detail.label, detail.url));
+      if (detail.receipt) block.append(link('View payment receipt', detail.receipt));
+    }
     if (detail.kind === 'items') {
       if (detail.items.length) {
         const list = element('ul');

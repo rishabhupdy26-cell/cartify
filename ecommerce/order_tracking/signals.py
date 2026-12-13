@@ -26,6 +26,8 @@ def sync_order_status_to_tracking(sender, instance, **kwargs):
     """When Order.status changes, update the linked OrderTracking record."""
     from .models import OrderTracking
 
+    if instance.payment_demo:
+        return
     try:
         tracking = OrderTracking.objects.get(order=instance)
     except OrderTracking.DoesNotExist:

@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}My Payments · Cartify{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/upi-payment.css' %}">{% endblock %}
+{% block content %}
+<div class="container page upi-page">
+  <nav><a href="{% url 'my_orders' %}">My Orders</a></nav>
+  <h1>My Payments</h1>
+  <section class="card upi-panel">
+    <form class="upi-actions" method="get">
+      <label>Order or bank reference <input name="q" value="{{ q }}" maxlength="35" type="search"></label>
+      <label>Status <select name="status"><option value="">All statuses</option>
+      {% for value, name in statuses %}<option value="{{ value }}"{% if status == value %} selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>
+      <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+    </form>
+    <div class="upi-table-scroll">
+      <table class="table">
+        <thead><tr><th scope="col">Order</th><th scope="col">Method</th><th scope="col">Amount</th><th scope="col">Date</th><th scope="col">Status</th><th scope="col">Details</th></tr></thead>
+        <tbody>{% for order in page %}
+          <tr><td>{{ order.order_number }}{% if order.payment_demo %} · Demo{% endif %}</td>
+            <td>{% if order.payment_method == 'cod' %}Cash on Delivery{% elif order.payment_method == 'upi' %}UPI{% elif order.payment_method == 'card' %}Card{% else %}{{ order.payment_method|title }}{% endif %}</td>
+            <td>₹{{ order.total_amount|floatformat:2 }}</td>
+            <td>{{ order.created_at|date:"d M Y" }}</td><td>{{ order.payment_label }}</td>
+            <td>{% if order.payment_method == "upi" %}<a href="{% url 'upi_payment' order.pk %}">View payment</a>
+            {% if order.has_receipt %} · <a href="{% url 'upi_receipt' order.pk %}">Receipt</a>{% endif %}
+            {% else %}<a href="{% url 'order_detail' order.pk %}">View order</a>{% endif %}</td></tr>
+          {% empty %}<tr><td colspan="6">No payment records match.</td></tr>{% endfor %}</tbody>
+      </table>
+    </div>
+    <div class="upi-actions">
+      {% if page.has_previous %}<a href="{% querystring page=page.previous_page_number %}">Previous</a>{% endif %}
+      <span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+      {% if page.has_next %}<a href="{% querystring page=page.next_page_number %}">Next</a>{% endif %}
+    </div>
+  </section>
+</div>
+{% endblock %}

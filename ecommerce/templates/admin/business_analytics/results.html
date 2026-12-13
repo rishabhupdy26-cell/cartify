@@ -1,0 +1,79 @@
+{% if report_key != 'insights' and report_key != 'exports' %}
+  {% if report_key == 'overview' %}
+  <div class="analytics-kpis">
+    {% for metric in metrics %}
+      <a href="{{ metric.url }}" class="analytics-kpi">
+        <span class="analytics-kpi-icon" aria-hidden="true">{{ metric.icon }}</span>
+        <span>{{ metric.label }}</span>
+        <strong>{{ metric.display }}</strong>
+        {% if metric.change %}
+          <small class="analytics-{{ metric.tone }}">{{ metric.change }} <span>from {{ metric.baseline }}</span></small>
+        {% elif metric.previous != None %}
+          <small>Previous {{ metric.baseline }} · no percentage baseline</small>
+        {% else %}
+          <small>{% if metric.value == None %}Insufficient records{% else %}Comparison unavailable{% endif %}</small>
+        {% endif %}
+      </a>
+    {% endfor %}
+  </div>
+  {% endif %}
+  <p class="analytics-note">{{ section_note }}</p>
+  {% if section.note %}<p class="analytics-note">{{ section.note }}</p>{% endif %}
+  {% if charts %}
+  <div class="analytics-charts">
+    {% for chart in charts %}
+      <section class="analytics-panel analytics-chart-card">
+        <div class="analytics-chart-header">
+          <h2>{{ chart.title }}</h2>
+          <button type="button" class="analytics-button analytics-chart-save" data-chart-index="{{ forloop.counter0 }}" hidden>Download PNG</button>
+        </div>
+        <div class="analytics-chart" data-chart-index="{{ forloop.counter0 }}">
+          <p class="analytics-chart-fallback">Use the report table to read the underlying figures.</p>
+        </div>
+      </section>
+    {% endfor %}
+  </div>
+  {% endif %}
+  {% if table_name %}
+    <section class="analytics-panel">
+      <h2>{{ table_name }}</h2>
+      {% if table_links|length > 1 %}
+        <nav aria-label="Report tables" class="analytics-tabs">
+          {% for name, href, active in table_links %}<a href="{{ href }}"{% if active %} aria-current="page"{% endif %}>{{ name }}</a>{% endfor %}
+        </nav>
+      {% endif %}
+      <form method="get" action="{% url 'business_analytics:overview' %}" class="analytics-table-search">
+        {% for key, value in table_inputs %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
+        <label for="analytics-row-query">Search this table</label>
+        <div class="analytics-buttons">
+          <input type="search" name="row_query" id="analytics-row-query" value="{{ row_query }}" maxlength="80">
+          <button type="submit" class="analytics-button">Search</button>
+        </div>
+      </form>
+      <div class="analytics-table-scroll" tabindex="0" role="region" aria-label="{{ table_name }}">
+        <table class="analytics-table">
+          <thead><tr>{% for label, href, direction in table_headers %}
+            <th scope="col"{% if direction %} aria-sort="{{ direction }}"{% endif %}><a href="{{ href }}">{{ label }} ↕</a></th>
+          {% endfor %}</tr></thead>
+          <tbody>
+          {% for row in table_rows %}
+            <tr>{% for cell in row %}
+              <td>{% if cell.image %}<img src="{{ cell.image }}" width="30" height="30" alt="" loading="lazy">{% endif %}{% if cell.url %}<a href="{{ cell.url }}">{{ cell.text }}</a>{% else %}{{ cell.text }}{% endif %}</td>
+            {% endfor %}</tr>
+          {% empty %}
+            <tr><td colspan="{{ table_headers|length }}">No matching records in this report.</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% if row_page.paginator.count %}
+        <div class="analytics-pager">
+          {% if previous_page %}<a href="{{ previous_page }}">Previous</a>{% endif %}
+          <span>Page {{ row_page.number }} of {{ row_page.paginator.num_pages }} · {{ row_page.paginator.count }} rows</span>
+          {% if next_page %}<a href="{{ next_page }}">Next</a>{% endif %}
+        </div>
+      {% endif %}
+    </section>
+  {% endif %}
+{% endif %}
+{{ charts|json_script:"analytics-chart-data" }}

@@ -1,4 +1,6 @@
+from django import forms
 from django.contrib import admin
+from django.db import connection
 from django.utils.html import format_html
 from .models import Order, OrderItem
 
@@ -72,6 +74,41 @@ class OrderAdmin(admin.ModelAdmin):
         ('Totals', {'fields': ('total_amount', 'coupon_code', 'discount_amount')}),
         ('Dates', {'fields': ('created_at', 'updated_at')}),
     )
+
+    def get_readonly_fields(self, request, obj=None):
+        fields = super().get_readonly_fields(request, obj)
+        if obj and obj.payment_method == 'upi':
+            return (*fields, 'user', 'payment_method', 'payment_status', 'transaction_id',
+                    'total_amount', 'coupon_code', 'discount_amount')
+        return fields
+
+    def get_queryset(self, request):
+        rows = super().get_queryset(request)
+        if request.method == 'POST' and connection.in_atomic_block:
+            return rows.select_for_update()
+        return rows
+
+    def get_form(self, request, obj=None, **kwargs):
+        base_form = super().get_form(request, obj, **kwargs)
+        if not obj or obj.payment_method != 'upi':
+            return base_form
+
+        class UPIOrderForm(base_form):
+            def clean_status(self):
+                wanted = self.cleaned_data['status']
+                current = self.instance
+                if wanted != current.status and (current.payment_status != 'paid' or wanted in ('cancelled', 'pending')
+                                                or current.status == 'cancelled'):
+                    raise forms.ValidationError('Use UPI Payment Management for payment verification or cancellation.')
+                return wanted
+
+        return UPIOrderForm
+
+    def has_delete_permission(self, request, obj=None):
+        return (obj is None or obj.payment_method != 'upi') and super().has_delete_permission(request, obj)
+
+    def delete_queryset(self, request, queryset):
+        super().delete_queryset(request, queryset.exclude(payment_method='upi'))
 
     def order_number_display(self, obj):
         return format_html(

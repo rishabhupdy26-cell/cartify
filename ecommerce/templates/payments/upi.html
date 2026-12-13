@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}UPI Payment · {{ order.order_number }} · Cartify{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/upi-payment.css' %}">{% endblock %}
+{% block extra_js %}<script src="{% static 'js/upi-payment.js' %}" defer></script>{% endblock %}
+{% block content %}
+<div class="container page upi-page">
+  <nav class="upi-actions" aria-label="Payment navigation"><a href="{% url 'payment_history' %}">My Payments</a><a href="{% url 'order_detail' order.pk %}">Order details</a></nav>
+  <header>
+    <div class="upi-actions"><h1>UPI payment</h1><span class="upi-badge">{{ payment.get_status_display }}</span></div>
+    <p>{{ order.order_number }}{% if order.payment_demo %} · <strong>Demo Mode</strong>{% endif %}</p>
+    {% if payment.customer_message %}<p class="upi-notice" role="status">{{ payment.customer_message }}</p>{% endif %}
+    {% if error %}<p class="upi-notice" role="alert">{{ error }}</p>{% endif %}
+  </header>
+  <div class="upi-grid">
+    <div class="upi-stack">
+      <section class="card upi-panel">
+        <h2>{% if active %}Scan &amp; Pay{% else %}Payment status{% endif %}</h2>
+        {% if order.payment_demo %}<p class="upi-notice"><strong>Demo Mode.</strong> This code cannot transfer money. Use a test reference beginning with DEMO.</p>{% endif %}
+        {% if active %}
+          <div class="upi-amount">₹{{ payment.amount|floatformat:2 }}</div>
+          <p><strong>{{ payment.upi_configuration.recipient|default:"Cartify Demo" }}</strong> · {{ order.order_number }}</p>
+          <p>Reservation ends <time datetime="{{ payment.expires_at|date:'c' }}" data-upi-expiry>{{ payment.expires_at|date:'d M, g:i A T' }}</time>.</p>
+          <div data-upi-instructions>
+            <img class="upi-qr" alt="{% if order.payment_demo %}Non-payment demonstration QR{% else %}UPI receiving QR for {{ payment.upi_configuration.recipient }}{% endif %}" src="{% url 'upi_qr' order.pk %}">
+            {% if not order.payment_demo %}
+              <p>Scan using PhonePe. Google Pay, Paytm, BHIM and other UPI apps may also accept the QR. Verify the recipient in your app and {% if not uri %}enter{% else %}check{% endif %} the exact amount, <strong>₹{{ payment.amount|floatformat:2 }}</strong>.</p>
+              <p>If money has already left your account, submit the bank reference below. Enter your UPI PIN only inside your UPI app.</p>
+            {% endif %}
+            <div class="upi-actions">
+              <a class="btn btn-outline btn-sm" href="{% url 'upi_qr' order.pk %}?download=1">Download QR</a>
+              {% if uri %}
+                <a class="btn btn-primary btn-sm" href="{{ uri }}" data-upi-app>Pay via UPI App</a>
+                <button class="btn btn-outline btn-sm" type="button" data-upi-copy="{{ payment.upi_configuration.verified_vpa }}">Copy UPI ID</button>
+              {% endif %}
+            </div>
+            <p data-upi-feedback aria-live="polite"></p>
+          </div>
+        {% elif payment.status == 'awaiting' %}
+          <p>Payment instructions are temporarily unavailable. If you already transferred funds, submit the reference below.</p>
+        {% endif %}
+        {% if has_receipt %}
+          <div class="upi-actions">
+            <a class="btn btn-primary btn-sm" href="{% url 'upi_receipt' order.pk %}" download>Download receipt</a>
+            <a class="btn btn-outline btn-sm" href="{% url 'upi_receipt' order.pk %}" target="_blank" rel="noopener">Open printable receipt</a>
+            {% if order.status != 'cancelled' and not order.payment_demo %}<a href="{% url 'track_order' order.pk %}">Track order</a>{% endif %}
+          </div>
+        {% endif %}
+        {% if can_cancel or can_restart or payment.status == 'completed' %}
+          <form method="post" class="upi-actions upi-secondary-actions">
+            {% csrf_token %}
+            {% if can_cancel %}<button type="submit" class="btn btn-outline btn-sm" name="action" value="cancel">Cancel order</button>{% endif %}
+            {% if can_restart and not order.payment_demo %}<button type="submit" class="btn btn-outline btn-sm" name="action" value="restart" data-upi-restart>{% if payment.status == 'expired' %}Retry from cart{% else %}Change payment method{% endif %}</button>{% endif %}
+            {% if payment.status == 'completed' %}<button type="submit" class="btn btn-outline btn-sm" name="action" value="refund">Request refund</button>{% endif %}
+          </form>
+        {% endif %}
+      </section>
+      {% if accepts_evidence %}
+        <section class="card upi-panel">
+          <h2>Submit Payment for Verification</h2>
+          <p>Use the reference shown in your banking app. A screenshot can help Cartify locate the transfer.</p>
+          <form method="post" enctype="multipart/form-data" class="upi-form">
+            {% csrf_token %}{{ form.as_div }}
+            <button class="btn btn-primary" type="submit" name="action" value="submit">Submit Payment for Verification</button>
+          </form>
+        </section>
+      {% endif %}
+    </div>
+    <div class="upi-stack">
+      <section class="card upi-panel">
+        <h2>Order summary</h2>
+        {% for line in lines %}
+          <div class="upi-line">
+            {% if line.product.image %}
+              <img loading="lazy" src="{{ line.product.image.url }}" alt="">
+            {% elif line.product.images.all.0.image %}
+              <img loading="lazy" src="{{ line.product.images.all.0.image.url }}" alt="">
+            {% endif %}
+            <div><strong>{{ line.product_name }}</strong><br>{{ line.quantity }} × ₹{{ line.price|floatformat:2 }}
+              {% if line.original_unit_price and line.original_unit_price > line.price %}<del>₹{{ line.original_unit_price|floatformat:2 }}</del>{% endif %}
+            </div>
+            <span>₹{{ line.subtotal|floatformat:2 }}</span>
+          </div>
+        {% endfor %}
+        <dl class="upi-totals">
+          {% if promo_discount %}<div><dt>Product discounts included</dt><dd>₹{{ promo_discount|floatformat:2 }}</dd></div>{% endif %}
+          <div><dt>Merchandise subtotal</dt><dd>₹{{ subtotal|floatformat:2 }}</dd></div>
+          <div><dt>Coupon discount {% if order.coupon_code %}({{ order.coupon_code }}){% endif %}</dt><dd>₹{{ order.discount_amount|floatformat:2 }}</dd></div>
+          <div><dt>Delivery</dt><dd>₹{{ payment.delivery_charge|floatformat:2 }}</dd></div>
+          <div><dt>Additional taxes</dt><dd>₹{{ payment.tax_amount|floatformat:2 }}</dd></div>
+          <div><dt>Payable amount</dt><dd><strong>₹{{ payment.amount|floatformat:2 }}</strong></dd></div>
+        </dl>
+        <h3>Delivery address</h3>
+        <address>{{ order.full_name }}<br>{{ order.address }}<br>{{ order.city }}, {{ order.state }} {{ order.pincode }}</address>
+      </section>
+      <section class="card upi-panel">
+        <h2>Payment activity</h2>
+        {% for row in submissions %}<p><strong>{{ row.reference }}</strong> · {{ row.created_at|date:'d M, g:i A' }}{% if row.late %} · Late submission{% endif %}</p>{% endfor %}
+        {% for label, when in events %}<p>{{ label }} · {{ when|date:'d M, g:i A' }}</p>{% endfor %}
+      </section>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -14,7 +14,7 @@ class PromotionsConfig(AppConfig):
         original_index = admin.site.index
 
         def patched_index(request, extra_context=None):
-            from django.db.models import Sum, Count
+            from django.db.models import Sum, Count, F
             from django.db.models.functions import TruncMonth
             from django.utils import timezone
 
@@ -25,27 +25,32 @@ class PromotionsConfig(AppConfig):
             from catalog.models import PriceHistory, Product
             from users.models import OTPVerification, User
             from orders.models import Order, OrderItem
+            from orders.analytics.metrics import ELIGIBLE
 
             extra_context = extra_context or {}
 
             # ---- Core catalog / order / user KPIs (real data) ----
             total_products = Product.objects.count()
-            total_orders = Order.objects.count()
+            production_orders = Order.objects.filter(payment_demo=False)
+            total_orders = production_orders.count()
             total_users = User.objects.count()
-            total_revenue = Order.objects.exclude(status='cancelled').aggregate(
+            eligible = Order.objects.filter(ELIGIBLE)
+            total_revenue = eligible.aggregate(
                 total=Sum('total_amount')
             )['total'] or 0
-            pending_orders = Order.objects.filter(status='pending').count()
-            orders_to_pack = Order.objects.filter(status='confirmed').count()
-            shipped_orders = Order.objects.filter(status='shipped').count()
-            out_for_delivery_orders = Order.objects.filter(status='out_for_delivery').count()
+            pending_orders = production_orders.filter(status='pending').count()
+            orders_to_pack = production_orders.filter(status='confirmed').exclude(
+                payment_method='upi', payment_status='refund_pending',
+            ).count()
+            shipped_orders = production_orders.filter(status='shipped').count()
+            out_for_delivery_orders = production_orders.filter(status='out_for_delivery').count()
             low_stock_threshold = 20
             low_stock_products = Product.objects.filter(
                 is_active=True, stock__lte=low_stock_threshold
             ).count()
 
             # ---- Monthly sales / revenue / orders trend (last 6 months, real data) ----
-            now = timezone.now()
+            now = timezone.localtime()
             year, month = now.year, now.month
             pairs = []
             for _ in range(6):
@@ -59,14 +64,19 @@ class PromotionsConfig(AppConfig):
             months_labels = [f"{month_names[m - 1]} {y}" for (y, m) in pairs]
 
             monthly_orders = (
-                Order.objects.annotate(month=TruncMonth('created_at'))
+                production_orders.annotate(month=TruncMonth('created_at'))
                 .values('month')
-                .annotate(order_count=Count('id'), revenue=Sum('total_amount'))
+                .annotate(order_count=Count('id'), revenue=Sum('total_amount', filter=ELIGIBLE))
                 .order_by('month')
             )
             monthly_map = {
                 (row['month'].year, row['month'].month): row
                 for row in monthly_orders if row['month']
+            }
+            unit_map = {
+                (row['month'].year, row['month'].month): row['units']
+                for row in OrderItem.objects.filter(order__in=eligible)
+                .annotate(month=TruncMonth('order__created_at')).values('month').annotate(units=Sum('quantity'))
             }
             sales_series = []
             revenue_series = []
@@ -75,11 +85,11 @@ class PromotionsConfig(AppConfig):
                 row = monthly_map.get(key)
                 orders_series.append(row['order_count'] if row else 0)
                 revenue_series.append(float(row['revenue']) if row and row['revenue'] else 0)
-                sales_series.append(row['order_count'] if row else 0)
+                sales_series.append(unit_map.get(key, 0))
 
             # ---- Order status distribution (real data, for donut chart) ----
             status_counts = dict(
-                Order.objects.values_list('status').annotate(c=Count('id')).order_by()
+                production_orders.values_list('status').annotate(c=Count('id')).order_by()
             )
             order_status_labels = ['Pending', 'Confirmed', 'Packed', 'Shipped', 'Out for Delivery', 'Delivered', 'Cancelled']
             order_status_keys = ['pending', 'confirmed', 'packed', 'shipped', 'out_for_delivery', 'delivered', 'cancelled']
@@ -87,7 +97,7 @@ class PromotionsConfig(AppConfig):
 
             # ---- Top selling products (real data, by quantity sold) ----
             top_products_qs = (
-                OrderItem.objects.values('product_name')
+                OrderItem.objects.filter(order__in=eligible).values('product_name')
                 .annotate(qty=Sum('quantity'))
                 .order_by('-qty')[:5]
             )
@@ -95,21 +105,20 @@ class PromotionsConfig(AppConfig):
             top_products_data = [row['qty'] for row in top_products_qs]
 
             # ---- Sales by category (real data) ----
-            from catalog.models import Category as Cat
             cat_sales_qs = (
-                OrderItem.objects.filter(product__category__isnull=False)
+                OrderItem.objects.filter(order__in=eligible, product__category__isnull=False)
                 .values('product__category__name')
-                .annotate(rev=Sum('price'))
+                .annotate(rev=Sum(F('price') * F('quantity')))
                 .order_by('-rev')[:6]
             )
             cat_labels = [r['product__category__name'] for r in cat_sales_qs]
             cat_data = [float(r['rev'] or 0) for r in cat_sales_qs]
 
             # ---- Extra KPIs ----
-            delivered_orders = Order.objects.filter(status='delivered').count()
+            delivered_orders = production_orders.filter(status='delivered').count()
 
             # ---- Recent orders (real data, for dashboard table) ----
-            recent_orders = list(Order.objects.select_related('user').order_by('-created_at')[:8])
+            recent_orders = list(production_orders.select_related('user').order_by('-created_at')[:8])
 
             # ---- Low stock alert list (real data) ----
             low_stock_list = list(

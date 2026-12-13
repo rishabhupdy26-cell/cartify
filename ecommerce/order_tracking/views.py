@@ -2,7 +2,7 @@ import json
 from datetime import timedelta
 from math import radians, sin, cos, sqrt, atan2
 from django.shortcuts import render, get_object_or_404
-from django.http import JsonResponse
+from django.http import Http404, JsonResponse
 from django.contrib.auth.decorators import login_required
 from django.utils import timezone
 from orders.models import Order
@@ -15,9 +15,11 @@ def _get_owned_order(request, order_id):
     Staff/admin users are allowed to view any order (useful for support/testing).
     Returns the Order instance or raises Http404 (via get_object_or_404).
     """
-    if request.user.is_staff:
-        return get_object_or_404(Order, id=order_id)
-    return get_object_or_404(Order, id=order_id, user=request.user)
+    orders = Order.objects.all() if request.user.is_staff else Order.objects.filter(user=request.user)
+    order = get_object_or_404(orders, id=order_id)
+    if order.payment_method == 'upi' and not order.can_track:
+        raise Http404
+    return order
 
 
 def _sync_order_status_to_tracking(order, tracking):

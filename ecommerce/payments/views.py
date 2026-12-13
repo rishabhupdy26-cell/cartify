@@ -1,7 +1,5 @@
 from django.conf import settings
 from django.shortcuts import render, redirect
-from django.contrib import messages
-from django.utils.translation import gettext as _
 from orders.views import customer_order
 from django.db import OperationalError, transaction
 from . import razorpay
@@ -9,32 +7,11 @@ from .models import Payment
 
 def payment_view(request, order_id):
     order = customer_order(request, order_id)
+    if order.payment_method == 'upi':
+        return redirect('upi_payment', order_id=order.pk)
     if razorpay.configured():
         return razorpay_payment(request, order)
-    if not razorpay.demo_enabled() or Payment.objects.filter(order=order, gateway_order_id__isnull=False).exists():
-        return render(request, 'payments/payment.html', {'order': order, 'payment_unavailable': True})
-
-    if request.method == 'POST':
-        try:
-            with transaction.atomic():
-                order = customer_order(request, order_id, lock=True)
-                if order.status == 'cancelled' or order.payment_status == 'failed':
-                    messages.error(request, _('This order can no longer be paid.'))
-                elif order.payment_status == 'paid' or order.payment_method == 'cod':
-                    return redirect('order_success', order_id=order.id)
-                elif len(request.POST.get('card_number', '').replace(' ', '')) < 16:
-                    # This is a retryable form rejection in the existing payment simulator.
-                    messages.error(request, _('Invalid card details. Please try again.'))
-                else:
-                    _confirm_order(order, f'TXN{order.id:08d}')
-                    messages.success(request, _('Payment successful!'))
-                    return redirect('order_success', order_id=order.id)
-        except OperationalError as exc:
-            if 'locked' not in str(exc).lower():
-                raise
-            messages.warning(request, _('Payment is busy. Please try again.'))
-            return redirect('payment', order_id=order_id)
-    return render(request, 'payments/payment.html', {'order': order})
+    return render(request, 'payments/payment.html', {'order': order, 'payment_unavailable': True})
 
 
 def razorpay_payment(request, order):

@@ -12,6 +12,7 @@ from PIL import Image
 
 from catalog.models import Product, ProductReview
 from orders.models import Order, OrderItem
+from payments.models import Payment
 
 from .formatting import render_reply
 from .models import ChatMessage, ChatbotSettings, ChatbotUsage
@@ -115,6 +116,22 @@ class GeminiConversationTests(TestCase):
         for private in (self.order.order_number, self.shopper.email, 'Private Street', 'Shipped'):
             self.assertNotIn(private, request)
         self.assertEqual(Client().get(endpoint('chat', self.chat)).status_code, 404)
+
+    def test_payment_panel_displays_only_the_signed_in_buyers_database_state(self):
+        self.order.payment_method = 'upi'
+        self.order.save(update_fields=['payment_method'])
+        Payment.objects.create(order=self.order, user=self.shopper, payment_method='upi', amount='19900',
+                               status='pending_verification', verified_reference='PRIVATE2560')
+        for shopper, label in ((self.other, None), (self.shopper, 'Pending verification')):
+            self.client.force_login(shopper)
+            self.chat = self.client.post(endpoint('chats'), {}).json()['chat']['id']
+            self.arrange('get_customer_payment_status', 'See the account panel for available payment information.')
+            reply = self.send(f'Has my UPI payment been verified for {self.order.order_number}?')
+            self.assertEqual(reply['panel'].get('status'), label)
+            self.assertNotIn('receipt', reply['panel'])
+            provider_request = str(self.provider.generate_content_stream.call_args.kwargs['contents'])
+            for private in ('PRIVATE2560', self.order.order_number, 'Pending verification'):
+                self.assertNotIn(private, provider_request)
 
     def test_model_cart_action_only_writes_after_confirmation(self):
         self.arrange('add_to_cart', 'Confirm below to add it.', product_id=self.phone.pk, quantity=2)

@@ -47,6 +47,7 @@ class Order(models.Model):
     )
     discount_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0)
     checkout_id = models.UUIDField(null=True, unique=True, editable=False)
+    payment_demo = models.BooleanField(default=False, editable=False, db_index=True)
     notes = models.TextField(blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -60,6 +61,14 @@ class Order(models.Model):
     @property
     def order_number(self):
         return f'ORD{self.id:06d}'
+
+    @property
+    def payment_label(self):
+        return self.payment_status.replace('_', ' ').title()
+
+    @property
+    def can_track(self):
+        return not self.payment_demo and self.status not in ('pending', 'cancelled')
 
     def get_tracking_steps(self):
         """Return tracking steps with state (completed/active/pending) based
@@ -92,6 +101,8 @@ class OrderItem(models.Model):
     product = models.ForeignKey(Product, on_delete=models.SET_NULL, null=True)
     product_name = models.CharField(max_length=300)  # Snapshot
     price = models.DecimalField(max_digits=10, decimal_places=2)
+    original_unit_price = models.DecimalField(max_digits=10, decimal_places=2, null=True)
+    reserved_flash_sale = models.ForeignKey('promotions.FlashSale', null=True, on_delete=models.SET_NULL)
     quantity = models.PositiveIntegerField()
     
     @property
@@ -100,3 +111,6 @@ class OrderItem(models.Model):
     
     def __str__(self):
         return f'{self.quantity}x {self.product_name}'
+
+
+from . import analytics_models  # noqa: F401

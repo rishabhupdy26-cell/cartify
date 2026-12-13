@@ -1,0 +1,94 @@
+{% extends "admin/base_site.html" %}
+{% load static %}
+{% block title %}{{ title }} | Cartify Admin{% endblock %}
+{% block extrahead %}{{ block.super }}
+<link rel="stylesheet" href="{% static 'css/business-analytics.css' %}">
+<script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"></script>
+<script defer src="{% static 'js/business-analytics.js' %}"></script>
+{% endblock %}
+{% block nav-breadcrumbs %}{% endblock %}
+{% block nav-sidebar %}{% endblock %}
+{% block content_title %}{% endblock %}
+{% block content %}
+<div class="analytics-shell" data-endpoint="{{ data_url }}" data-refresh="{{ refresh_seconds }}">
+  <aside aria-label="Business analytics reports" class="analytics-sidebar">
+    <a class="analytics-return" href="{% url 'admin:index' %}"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Cartify admin</a>
+    <nav>
+      {% for name, href, active in report_links %}
+        <a href="{{ href }}"{% if active %} aria-current="page"{% endif %}>{{ name }}</a>
+      {% endfor %}
+    </nav>
+  </aside>
+  <div class="analytics-main">
+    <header class="analytics-header">
+      <div>
+        <h1>{{ title }}</h1>
+        {% if period %}<p>{{ period.0 }} to {{ period.1 }} · Compared with {{ prior_period.0 }} to {{ prior_period.1 }}</p>{% endif %}
+      </div>
+      <button id="analytics-refresh" type="button" class="analytics-button"{% if not period %} disabled{% endif %}>
+        <i class="fa-solid fa-rotate" aria-hidden="true"></i> Refresh
+      </button>
+    </header>
+    <form method="get" action="{% url 'business_analytics:overview' %}" class="analytics-panel analytics-filter">
+      <input type="hidden" name="report" value="{{ report_key }}">
+      {% if form.errors %}<div class="analytics-alert" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+      <div class="analytics-fields">
+        {% for field in form %}
+          <div>{{ field.label_tag }}{{ field }}{{ field.errors }}</div>
+        {% endfor %}
+      </div>
+      <div class="analytics-buttons">
+        <button type="submit" class="analytics-button analytics-primary">Apply filters</button>
+        <a href="{% url 'business_analytics:overview' %}?report={{ report_key }}">Reset filters</a>
+      </div>
+    </form>
+    {% if generated_at %}
+      <p class="analytics-status" role="status">Last updated <time id="analytics-last-updated" datetime="{{ generated_at|date:'c' }}">{{ generated_at|date:"d M Y, H:i:s T" }}</time>
+        <span id="analytics-refresh-status"></span>
+      </p>
+    {% endif %}
+
+    {% if report_key == 'insights' and period %}
+    <section class="analytics-panel analytics-insights">
+      <h2>Ask AI about your business</h2>
+      <p>{{ section_note }}</p>
+      <form id="analytics-insight-form" method="post" action="{{ insights_url }}">
+        {% csrf_token %}
+        <label for="analytics-question">Business question</label>
+        <textarea id="analytics-question" name="question" required minlength="5" maxlength="320" rows="3" placeholder="Which products should I restock?"></textarea>
+        <button class="analytics-button analytics-primary" type="submit">Ask Gemini</button>
+      </form>
+      <p id="analytics-ai-output" class="analytics-answer" role="status"></p>
+    </section>
+    {% endif %}
+
+    {% if report_key == 'exports' and period %}
+    <section class="analytics-panel">
+      <h2>Download a report</h2>
+      <p>{{ section_note }}</p>
+      <div class="analytics-buttons analytics-presets" aria-label="Report presets">
+        <a href="?report=exports&amp;period=yesterday&amp;grain=day&amp;kind=sales">Daily sales</a>
+        <a href="?report=exports&amp;period=month&amp;grain=day&amp;kind=overview">Monthly business</a>
+        <a href="?report=exports&amp;period=year&amp;grain=month&amp;kind=revenue">Annual revenue</a>
+      </div>
+      <form method="get" action="{% url 'business_analytics:download' output='pdf' %}" class="analytics-export-form">
+        {% for key, value in filter_inputs %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
+        <label for="analytics-report-kind">Report</label>
+        <select id="analytics-report-kind" name="kind">
+          {% for key, name in format_choices %}<option value="{{ key }}"{% if current_report == key %} selected{% endif %}>{{ name }}</option>{% endfor %}
+        </select>
+        <div class="analytics-buttons">
+          <button class="analytics-button analytics-primary" type="submit" formaction="{% url 'business_analytics:download' output='pdf' %}"><i class="fa-solid fa-file-pdf" aria-hidden="true"></i> PDF</button>
+          <button class="analytics-button" type="submit" formaction="{% url 'business_analytics:download' output='xlsx' %}"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Excel</button>
+          <button class="analytics-button" type="submit" formaction="{% url 'business_analytics:download' output='csv' %}"><i class="fa-solid fa-file-csv" aria-hidden="true"></i> CSV</button>
+        </div>
+      </form>
+    </section>
+    {% endif %}
+
+    <div id="analytics-results" class="analytics-results">
+      {% if period %}{% include "admin/business_analytics/results.html" %}{% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -2,6 +2,7 @@
 {% load i18n %}
 {% block title %}{% trans "My Profile" %} - Cartify{% endblock %}
 {% block content %}
+<div class="container pt-3"><a class="btn btn-outline btn-sm" href="{% url 'payment_history' %}">My Payments</a></div>
 <div class="container" style="max-width:680px;padding:3rem 1rem;">
   <div style="display:flex;align-items:center;gap:16px;margin-bottom:2rem;" data-aos="fade-up">
     <div class="profile-avatar">

@@ -7,11 +7,13 @@ snapshotting, the public page states and the admin bulk-create form.
 """
 from datetime import timedelta
 from decimal import Decimal
+import hashlib
+import hmac
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
-from django.test import Client, TestCase
+from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
@@ -617,14 +619,16 @@ class CouponCheckoutTests(TestCase):
         self.client.post(self.checkout_url, data)
         self.assertEqual(coupon.usage_count, 1)
 
-    def test_card_reservation_failed_payment_success_and_cancellation(self):
+    @override_settings(IS_PRODUCTION=False, RAZORPAY_TEST_KEY_ID='rzp_test_checkout', RAZORPAY_TEST_KEY_SECRET='test-secret')
+    @patch('payments.razorpay._request')
+    def test_card_reservation_failed_payment_success_and_cancellation(self, gateway):
         coupon = self.coupon(usage_limit=1)
         self.apply(coupon)
         self.client.post(self.checkout_url, self.checkout_data(payment_method='card'))
         order = Order.objects.get()
         payment_url = reverse('payment', args=[order.pk])
         self.assertEqual(coupon.usage_count, 0)
-        self.assertContains(self.client.post(payment_url, {'card_number': '12'}), 'Invalid card details')
+        self.assertContains(self.client.post(payment_url, {'action': 'verify'}), 'Start a Razorpay payment first')
         self.assertEqual(coupon.usage_count, 0)
 
         outsider = Client()
@@ -632,18 +636,25 @@ class CouponCheckoutTests(TestCase):
         outsider.post(reverse('cart_add', args=[self.product.pk]), {'quantity': 1})
         self.assertEqual(outsider.get(payment_url).status_code, 404)
         self.assertEqual(outsider.post(self.apply_url, {'code': coupon.code}).status_code, 400)
+        gateway.return_value = {'id': 'order_example'}
+        self.assertRedirects(self.client.post(payment_url, {'action': 'start'}), payment_url)
+        gateway.return_value = {'id': 'pay_example', 'order_id': 'order_example', 'amount': 90000,
+                                'currency': 'INR', 'status': 'captured'}
+        fields = {'action': 'verify', 'razorpay_order_id': 'order_example', 'razorpay_payment_id': 'pay_example',
+                  'razorpay_signature': hmac.new(b'test-secret', b'order_example|pay_example', hashlib.sha256).hexdigest()}
         for _ in range(2):
             self.assertRedirects(
-                self.client.post(payment_url, {'card_number': '4111111111111111'}),
+                self.client.post(payment_url, fields),
                 reverse('order_success', args=[order.pk]),
             )
         self.assertEqual(coupon.usage_count, 1)
         order.status = 'cancelled'
         order.save(update_fields=['status'])
         self.assertEqual(coupon.usage_count, 0)
-        self.assertContains(self.client.post(payment_url, {'card_number': '4111111111111111'}), 'can no longer be paid')
+        self.assertContains(self.client.post(payment_url, fields), 'Payment is unavailable')
         self.assertEqual(outsider.post(self.apply_url, {'code': coupon.code}).status_code, 200)
 
+    @override_settings(IS_PRODUCTION=False, RAZORPAY_TEST_KEY_ID='rzp_test_checkout', RAZORPAY_TEST_KEY_SECRET='test-secret')
     def test_terminal_card_failure_releases_daily_coupon(self):
         coupon = DailyCoupon.objects.create(user=self.user, discount_percent=10)
         self.apply(coupon)
@@ -654,8 +665,8 @@ class CouponCheckoutTests(TestCase):
         order.save(update_fields=['payment_status'])
         self.add_to_cart()
         self.assertEqual(self.apply(coupon).status_code, 200)
-        response = self.client.post(reverse('payment', args=[order.pk]), {'card_number': '4111111111111111'})
-        self.assertContains(response, 'can no longer be paid')
+        response = self.client.post(reverse('payment', args=[order.pk]), {'action': 'start'})
+        self.assertContains(response, 'Payment is unavailable')
         self.assertEqual(coupon.redemption_status, '')
 
     def test_csrf_and_guest_authentication(self):

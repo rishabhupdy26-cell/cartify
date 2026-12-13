@@ -23,6 +23,9 @@ def wishlist_toggle(request, product_id: int):
     product = get_object_or_404(Product, id=product_id, is_active=True)
     is_wished = toggle_wishlist(request, product.id)
     if is_wished:
+        from orders.analytics.events import Kind, record
+
+        record(request, Kind.WISHLIST, product=product)
         messages.success(request, _('Added "{name}" to wishlist.').format(name=product.name))
         # Gamification: award wishlist points
         if request.user.is_authenticated:
@@ -50,6 +53,9 @@ def wishlist_move_to_cart(request, product_id: int):
 
     cart = Cart(request)
     cart.add(product, quantity=1)
+    from orders.analytics.events import Kind, record
+
+    record(request, Kind.CART, product=product)
     messages.success(request, _('"{name}" moved to cart.').format(name=product.name))
     return redirect('cart')
 

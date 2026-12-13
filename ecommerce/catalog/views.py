@@ -227,6 +227,11 @@ def product_list_view(request, price_comparison=False):
     if price_comparison:
         products = products.prefetch_related('images')
 
+    if search and request.method == 'GET' and not wants_suggestions:
+        from orders.analytics.events import Kind, record
+
+        record(request, Kind.SEARCH, term=search, has_results=products.exists())
+
     return render(
         request,
         'catalog/product_list.html',
@@ -246,6 +251,9 @@ def product_list_view(request, price_comparison=False):
 
 def product_detail_view(request, slug):
     product = get_object_or_404(Product, slug=slug, is_active=True)
+    from orders.analytics.events import record_product_view
+
+    record_product_view(request, product)
     related = Product.objects.filter(category=product.category, is_active=True).exclude(id=product.id)[:4]
 
     # FEATURE 2: Product comparison session state

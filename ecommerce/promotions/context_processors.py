@@ -28,17 +28,40 @@ def admin_notifications_processor(request):
     top navbar bell. Scoped to /admin/ requests only so the storefront pages
     don't pay for the extra queries.
     """
-    if not request.path.startswith('/admin/'):
+    if not request.path.startswith('/admin/') or not request.user.is_staff:
         return {}
 
     from orders.models import Order
     from catalog.models import Product
 
-    pending_orders_count = Order.objects.filter(status='pending').count()
+    pending_orders = Order.objects.filter(status='pending', payment_demo=False).exclude(payment_method='upi')
+    pending_orders_count = pending_orders.count()
     low_stock_count = Product.objects.filter(is_active=True, stock__lte=LOW_STOCK_THRESHOLD).count()
 
     notifications = []
-    for order in Order.objects.filter(status='pending').order_by('-created_at')[:4]:
+    upi_count = 0
+    if request.user.has_perm('payments.verify_upi'):
+        from django.urls import reverse
+        from payments.models import Payment
+        from payments.upi import REVIEW
+
+        queue = Payment.objects.filter(payment_method='upi', order__payment_demo=False,
+                                       status__in=REVIEW | {'refund_pending'}).select_related('order').order_by('-updated_at')
+        upi_count = queue.count()
+        for payment in queue[:4]:
+            alerts = set(payment.audit.values_list('action', flat=True))
+            detail = 'Ready for payment review'
+            if payment.status == 'refund_pending':
+                detail = 'Refund needs reconciliation'
+            elif 'duplicate_reference' in alerts:
+                detail = 'Possible duplicate payment'
+            elif 'late_submission' in alerts:
+                detail = 'Late payment submission'
+            notifications.append({
+                'icon': 'fa-wallet', 'color': '#be185d', 'text': f'{payment.order.order_number} · {detail}',
+                'time': payment.updated_at, 'url': reverse('upi_admin_review', args=[payment.pk]),
+            })
+    for order in pending_orders.order_by('-created_at')[:4]:
         notifications.append({
             'icon': 'fa-receipt',
             'color': '#f59e0b',
@@ -58,6 +81,6 @@ def admin_notifications_processor(request):
     return {
         'admin_pending_orders_count': pending_orders_count,
         'admin_low_stock_count': low_stock_count,
-        'admin_notifications_total': pending_orders_count + low_stock_count,
+        'admin_notifications_total': pending_orders_count + low_stock_count + upi_count,
         'admin_notifications': notifications[:6],
     }

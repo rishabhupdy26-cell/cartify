@@ -38,6 +38,7 @@
 </style>
 {% endblock %}
 {% block content %}
+<div class="container pt-3"><a class="btn btn-outline btn-sm" href="{% url 'payment_history' %}">My Payments</a></div>
 <div class="container page">
   <h1 style="font-size:1.75rem;font-weight:800;margin-bottom:1.5rem;">{% trans "My Orders" %}</h1>
   {% if orders %}
@@ -57,9 +58,9 @@
       <td><div style="display:flex;align-items:center;gap:8px;">{% with fi=order.items.all.0 %}{% if fi and fi.product %}{% with pimg=fi.product.images.all.0 %}{% if pimg and pimg.image %}<img class="mo-img" src="{{ pimg.image.url }}" alt="">{% elif fi.product.image %}<img class="mo-img" src="{{ fi.product.image.url }}" alt="">{% else %}<div class="mo-ph"><i class="fa-solid fa-box-open"></i></div>{% endif %}{% endwith %}{% else %}<div class="mo-ph"><i class="fa-solid fa-box-open"></i></div>{% endif %}{% endwith %}<span>{{ order.items.count }} {% trans "item(s)" %}</span></div></td>
       <td style="font-weight:700;white-space:nowrap;">₹{{ order.total_amount }}</td>
       <td><span class="mo-badge mo-st-{{ order.status }}"><span class="mo-dot" style="background:currentColor;"></span>{{ order.get_status_display }}</span></td>
-      <td><span class="mo-badge mo-pay-{{ order.payment_status }}"><span class="mo-dot" style="background:currentColor;"></span>{{ order.payment_status|title }}</span></td>
-      <td><div style="display:flex;gap:6px;align-items:center;"><a href="/orders/detail/{{ order.id }}/" class="btn btn-outline btn-sm" style="font-size:.78rem;"><i class="fa-solid fa-eye me-1"></i>{% trans "View" %}</a>{% if order.status != 'pending' and order.status != 'cancelled' %}<a href="/orders/track/{{ order.id }}/" class="mo-track-btn"><i class="fa-solid fa-location-dot"></i> {% trans "Track" %}</a>{% endif %}</div></td>
-      <td>{% if order.status != 'pending' and order.status != 'cancelled' %}<div class="mo-stepper">{% for step in order.get_tracking_steps %}<div class="mo-step {{ step.state }}"><div class="mo-step-icon">{% if step.state == 'completed' %}<i class="fa-solid fa-check"></i>{% else %}<i class="fa-solid {{ step.icon }}"></i>{% endif %}</div><div class="mo-step-label">{{ step.label }}</div></div>{% endfor %}</div>{% endif %}</td>
+      <td><span class="mo-badge mo-pay-{{ order.payment_status }}"><span class="mo-dot" style="background:currentColor;"></span>{{ order.payment_label }}</span>{% if order.payment_demo %} · Demo{% endif %}{% if order.payment_method == 'upi' %}<br><a href="{% url 'upi_payment' order.pk %}">UPI payment</a>{% endif %}</td>
+      <td><div style="display:flex;gap:6px;align-items:center;"><a href="/orders/detail/{{ order.id }}/" class="btn btn-outline btn-sm" style="font-size:.78rem;"><i class="fa-solid fa-eye me-1"></i>{% trans "View" %}</a>{% if order.can_track %}<a href="/orders/track/{{ order.id }}/" class="mo-track-btn"><i class="fa-solid fa-location-dot"></i> {% trans "Track" %}</a>{% endif %}</div></td>
+      <td>{% if order.can_track %}<div class="mo-stepper">{% for step in order.get_tracking_steps %}<div class="mo-step {{ step.state }}"><div class="mo-step-icon">{% if step.state == 'completed' %}<i class="fa-solid fa-check"></i>{% else %}<i class="fa-solid {{ step.icon }}"></i>{% endif %}</div><div class="mo-step-label">{{ step.label }}</div></div>{% endfor %}</div>{% endif %}</td>
     </tr>
     {% endfor %}
     </tbody>

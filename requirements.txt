@@ -9,3 +9,7 @@ google-genai>=3.7,<4
 pydantic>=2.12,<3
 markdown-it-py>=3,<5
 rapidfuzz>=3.14,<4
+openpyxl>=3.1.5,<4
+reportlab>=4.2,<5
+qrcode>=8,<9
+zxing-cpp>=2.3,<3

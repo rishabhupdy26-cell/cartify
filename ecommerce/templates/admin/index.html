@@ -39,6 +39,15 @@
 <div><div class="adm-brand"><i class="fa-solid fa-bag-shopping adm-brand-icon" aria-hidden="true"></i><span>Cartify</span></div><div style="color:var(--text-secondary);font-weight:700;margin-top:2px;">Dashboard Overview</div></div>
 <div class="bb-lb"><i class="fa-solid fa-circle" style="color:#10b981;font-size:.55rem;"></i> Live data &middot; {% now "d M Y, H:i" %}</div>
 </div>
+{% if perms.orders.view_business_analytics %}
+<a href="{% url 'business_analytics:overview' %}" class="bb-ql mb-4">
+  <span><i class="fa-solid fa-chart-line me-2" aria-hidden="true"></i> Advanced reports and analytics</span>
+  <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+</a>
+{% endif %}
+{% if perms.payments.verify_upi %}
+  <a href="{% url 'upi_admin' %}" class="bb-ql mb-4"><span><i class="fa-solid fa-qrcode me-2" aria-hidden="true"></i> UPI Payment Management</span></a>
+{% endif %}
 {% include "admin/adm_dashboard.html" %}
 </div>
 {% endblock %}

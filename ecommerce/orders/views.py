@@ -10,7 +10,9 @@ from django.db.models import F
 from django.utils.translation import gettext as _
 from cart.cart import Cart
 from catalog.models import Product
-from payments.razorpay import configured as razorpay_configured, demo_enabled
+from payments.razorpay import configured as razorpay_configured
+from payments import upi
+from payments.models import UPIConfiguration
 from .models import Order, OrderItem
 from promotions.coupons import (
     COUPON_SESSION_KEY, ZERO, CouponError, active_coupons, pricing_summary, selected_coupon,
@@ -25,6 +27,8 @@ def _checkout_signer(request):
 
 
 def _order_destination(order):
+    if order.payment_method == 'upi':
+        return redirect('upi_payment', order_id=order.pk)
     if order.payment_method != 'cod' and order.status == 'pending':
         return redirect('payment', order_id=order.pk)
     return redirect('order_success', order_id=order.pk)
@@ -59,6 +63,8 @@ def checkout_view(request):
         checkout_id = UUID(request.session.get('checkout_id') or str(uuid4()))
 
     cart = Cart(request)
+    if cart.cart:
+        upi.release_expired_stock(list(cart.cart))
     if not any(cart):
         messages.warning(request, _('Your cart is empty.'))
         return redirect('cart')
@@ -105,7 +111,9 @@ def checkout_view(request):
         coupon_error = str(exc)
         request.session.pop(COUPON_SESSION_KEY, None)
     summary = pricing_summary(subtotal, coupon)
-    online_payment_available = razorpay_configured() or demo_enabled()
+    online_payment_available = razorpay_configured()
+    upi_account = upi.configuration() if request.user.is_authenticated else None
+    upi_demo = upi.demo_available(request.user)
 
     def render_checkout():
         coupons = []
@@ -119,10 +127,16 @@ def checkout_view(request):
                     user=request.user, expires_at__gt=timezone.now(),
                 ) if candidate.is_valid
             )
+        if request.method == 'GET':
+            from .analytics.events import Kind, record
+
+            record(request, Kind.CHECKOUT)
         return render(request, 'orders/checkout.html', {
             'cart': cart, 'initial': initial, 'available_coupons': coupons,
             'coupon_error': coupon_error, 'checkout_token': _checkout_signer(request).sign(str(checkout_id)),
             'online_payment_available': online_payment_available,
+            'upi_available': bool(upi_account and summary['total_after_discount'] > ZERO),
+            'upi_demo_available': upi_demo,
             **summary,
         })
 
@@ -142,9 +156,15 @@ def checkout_view(request):
         return redirect('cart')
 
     form = CheckoutForm({**request.POST.dict(), 'payment_method': request.POST.get('payment_method', 'cod')})
-    if not form.is_valid() or form.cleaned_data['payment_method'] not in {'cod', 'card'}:
+    if not form.is_valid() or form.cleaned_data['payment_method'] not in {'cod', 'card', 'upi', 'upi_demo'}:
         messages.error(request, _('Please check your shipping details and payment method.'))
         return render_checkout()
+    method = form.cleaned_data['payment_method']
+    if (method == 'upi' and not upi_account) or (method == 'upi_demo' and not upi_demo):
+        messages.error(request, _('This UPI option is unavailable. Sign in and choose an available payment method.'))
+        return render_checkout()
+    is_upi = method in {'upi', 'upi_demo'}
+    is_demo = method == 'upi_demo'
     try:
         with transaction.atomic():
             previous = Order.objects.filter(checkout_id=checkout_id).first()
@@ -169,6 +189,9 @@ def checkout_view(request):
             subtotal_final = sum((price.unit_price * qty for _, qty, price in line_items), ZERO)
             coupon = selected_coupon(request, subtotal_final, lock=True)
             final = pricing_summary(subtotal_final, coupon)
+            if is_upi and final['total_after_discount'] <= ZERO:
+                messages.info(request, _('This order has no payable balance. Select Cash on Delivery to place it.'))
+                return render_checkout()
             if form.cleaned_data['payment_method'] == 'card' and not online_payment_available and final['total_after_discount'] > ZERO:
                 messages.error(request, _('Online payment is unavailable. Please select cash on delivery.'))
                 return render_checkout()
@@ -183,11 +206,22 @@ def checkout_view(request):
             order.total_amount = final['total_after_discount']
             order.coupon_code = final['coupon_code']
             order.discount_amount = final['discount_amount']
+            if is_upi:
+                if not is_demo:
+                    upi_account = UPIConfiguration.objects.defer('qr_image').select_for_update().filter(
+                        pk=upi_account.pk, enabled=True,
+                    ).first()
+                    if not upi_account:
+                        messages.info(request, _('UPI settings changed. Reload checkout and select an available method.'))
+                        return redirect('checkout')
+                order.payment_method = 'upi'
+                order.payment_status = 'awaiting'
+                order.payment_demo = is_demo
             if order.payment_method == 'cod' or order.total_amount == ZERO:
                 order.status = 'confirmed'
             if order.total_amount == ZERO:
                 order.payment_status = 'paid'
-            if isinstance(coupon, DailyCoupon):
+            if isinstance(coupon, DailyCoupon) and not is_demo:
                 order.daily_coupon = coupon
             order.save()
 
@@ -195,15 +229,21 @@ def checkout_view(request):
                 OrderItem.objects.create(
                     order=order, product=product, product_name=product.name,
                     price=price.unit_price, quantity=qty,
+                    original_unit_price=price.original_price,
+                    reserved_flash_sale=price.flash_sale if is_upi and not is_demo else None,
                 )
+                if is_demo:
+                    continue
                 Product.objects.filter(pk=product.pk).update(stock=F('stock') - qty)
                 if price.flash_sale is not None:
                     FlashSale.objects.filter(pk=price.flash_sale.pk).update(sold_count=F('sold_count') + qty)
 
-            if isinstance(coupon, Coupon):
+            if isinstance(coupon, Coupon) and not is_demo:
                 CouponUsage.objects.create(
                     coupon=coupon, user=request.user, order=order, discount_amount=order.discount_amount,
                 )
+            if is_upi:
+                upi.begin(order, upi_account if not is_demo else None, final)
     except CouponError as exc:
         previous = Order.objects.filter(checkout_id=checkout_id).first()
         if previous:
@@ -223,6 +263,10 @@ def checkout_view(request):
         messages.warning(request, _('Checkout is busy. Please try placing your order again.'))
         return redirect('checkout')
 
+    from .analytics.events import Kind, record
+
+    if not is_demo:
+        record(request, Kind.ORDER, order=order)
     request.session.pop(COUPON_SESSION_KEY, None)
     request.session.pop('checkout_id', None)
     if order.user_id is None:
@@ -245,6 +289,8 @@ def checkout_view(request):
 
 def order_success_view(request, order_id):
     order = customer_order(request, order_id)
+    if order.payment_method == 'upi' and order.payment_status != 'paid':
+        return redirect('upi_payment', order_id=order.pk)
     estimated_delivery = order.created_at + timezone.timedelta(days=5)
     return render(request, 'orders/order_success.html', {
         'order': order,

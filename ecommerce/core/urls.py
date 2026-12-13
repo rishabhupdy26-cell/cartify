@@ -17,6 +17,8 @@ def health_check(request):
 
 urlpatterns = [
     path('healthz/', health_check, name='health_check'),
+    path('admin/analytics/', include('orders.analytics.urls')),
+    path('admin/upi/', include('payments.admin_urls')),
     path('admin/', admin.site.urls),
     path('i18n/', include('django.conf.urls.i18n')),
     path('', include('catalog.urls')),

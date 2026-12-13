@@ -59,18 +59,32 @@
           </h2>
           <div style="display:flex;flex-direction:column;gap:.75rem;margin-bottom:1.5rem;">
             <label class="payment-option">
-              <input type="radio" name="payment_method" value="cod" {% if initial.payment_method != 'card' %}checked{% endif %}>
+                <input type="radio" name="payment_method" value="cod" {% if initial.payment_method != 'card' and initial.payment_method != 'upi' and initial.payment_method != 'upi_demo' %}checked{% endif %}>
               <div>
                 <span style="font-weight:600;">💵 {% trans "Cash on Delivery" %}</span>
                 <div style="font-size:.8rem;color:var(--text-light);">{% trans "Pay when you receive your order" %}</div>
               </div>
             </label>
+            {% if upi_available %}
+            <label class="d-flex align-items-center gap-3 mb-2 border rounded p-3">
+              <input type="radio" name="payment_method" value="upi" {% if initial.payment_method == 'upi' %}checked{% endif %}>
+              <span><strong>UPI Scan &amp; Pay</strong><br><small>Pay with a compatible UPI app. Cartify verifies the transfer before confirming your order.</small></span>
+            </label>
+            {% elif not request.user.is_authenticated %}
+              <p class="small"><a href="{% url 'login' %}?next={{ request.path|urlencode }}">Sign in</a> to use UPI when available.</p>
+            {% endif %}
+            {% if upi_demo_available %}
+            <label class="d-flex align-items-center gap-3 mb-2 border rounded p-3">
+              <input type="radio" name="payment_method" value="upi_demo" {% if initial.payment_method == 'upi_demo' %}checked{% endif %}>
+              <span><strong>UPI Demo Mode</strong><br><small>Simulate the workflow without transferring money.</small></span>
+            </label>
+            {% endif %}
             {% if online_payment_available %}
             <label class="payment-option">
               <input type="radio" name="payment_method" value="card" {% if initial.payment_method == 'card' %}checked{% endif %}>
               <div>
-                <span style="font-weight:600;">💳 {% trans "Online Payment" %}</span>
-                <div style="font-size:.8rem;color:var(--text-light);">{% trans "Secure online payment" %}</div>
+                <span style="font-weight:600;">{% trans "Online Payment · Test Mode" %}</span>
+                <div style="font-size:.8rem;color:var(--text-light);">{% trans "For testing only" %}</div>
               </div>
             </label>
             {% endif %}

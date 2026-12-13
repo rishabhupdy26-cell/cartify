@@ -1,16 +1,18 @@
 import json
 from datetime import timedelta
 from typing import Literal
+from pydantic import Field
 
 from django.core.serializers.json import DjangoJSONEncoder
-from django.db.models import Count, Sum
+from django.db.models import Count, Exists, OuterRef, Sum
 from django.urls import reverse
 from django.utils import timezone
 
 from cart.cart import Cart
 from gamification.models import GamificationProfile, Mission, MissionProgress, Reward
 from orders.models import OrderItem
-from payments import razorpay
+from payments import razorpay, upi
+from payments.models import Payment
 from promotions.coupons import CouponError, pricing_summary, selected_coupon
 from promotions.pricing import get_effective_price
 from wishlist.utils import get_wishlist_products
@@ -62,7 +64,7 @@ def active_promotions(turn, args):
 def shopping_activity(turn, args):
     turn.topic = 'shopping_activity'
     # Aggregate store sales. Return only public products, never order identifiers or purchasers.
-    recent = OrderItem.objects.filter(product__is_active=True, order__created_at__gte=timezone.now() - timedelta(days=30),
+    recent = OrderItem.objects.filter(product__is_active=True, order__payment_demo=False, order__created_at__gte=timezone.now() - timedelta(days=30),
                                       order__status='delivered').exclude(order__payment_status='failed')
     if args.kind == 'together':
         product = turn.get_product(args.product_id, args.query)
@@ -186,9 +188,9 @@ GUIDANCE = {
     'spin': ('Open Spin & Win to check your eligibility and spin for an available reward.', 'spin_win', 'Open Spin & Win'),
     'discount': ('Compare the active offers, flash sales, and eligible coupons. The checkout total reflects the promotion rules and any valid applied coupon.', 'offers', 'View offers'),
     'checkout': ('Add products to your cart, proceed to checkout, confirm the delivery details and choose an available payment method before placing the order.', 'cart', 'Open cart'),
-    'cancel': ('Open My orders to review the order. Cartify currently has no self-service order cancellation.', 'my_orders', 'My orders'),
+    'cancel': ('Open My Payments to cancel an eligible unconfirmed UPI order. If money left your account, keep the bank reference and submit it for reconciliation.', 'payment_history', 'My Payments'),
     'returns': ('Cartify does not publish product-specific return or exchange eligibility or a return window. Open the order to review its details.', 'my_orders', 'My orders'),
-    'refund': ('Cartify currently has no self-service refund request or refund tracking. Open the order to review its payment status.', 'my_orders', 'My orders'),
+    'refund': ('Open an eligible UPI payment in My Payments to request a refund or check its status. Cartify records completed refunds after manual bank verification.', 'payment_history', 'My Payments'),
     'damaged': ('Keep the packaging and take photos of the damage. Open the order to find its reference and retain it when raising the issue with the store.', 'my_orders', 'My orders'),
     'signup': ('Select Sign up and complete the registration form to create a Cartify account.', 'register', 'Sign up'),
     'password': ('A password reset form is not currently available. If email login is configured, use an email code to regain access.', 'otp_login', 'Open email login'),
@@ -217,11 +219,13 @@ def storefront_guidance(turn, args):
     if args.topic == 'marketplaces':
         return compare_external_prices(turn, ProductArgs())
     if args.topic in ('payment', 'upi'):
-        if razorpay.configured():
+        if upi.configuration():
+            payment = ('Cartify offers Cash on Delivery and UPI Scan & Pay for signed-in customers. Use PhonePe or a compatible UPI app, then submit your bank reference in My Payments. Cartify verifies the transfer manually. Never share your UPI PIN or OTP.')
+        elif razorpay.configured():
             payment = 'Cash on Delivery is available. Cartify also has Razorpay Checkout in test mode; it does not accept real payments.'
         else:
             payment = 'Cash on Delivery is available. Online payments, including UPI, are currently unavailable.'
-        answer, route, label = payment, 'cart', 'Open cart'
+        answer, route, label = payment, 'payment_history', 'My Payments'
     else:
         answer, route, label = GUIDANCE[args.topic]
     if args.topic == 'alerts' and (product := turn.get_product()):
@@ -248,7 +252,37 @@ def compare_external_prices(turn, args):
     return data
 
 
+class PaymentArgs(Args):
+    order_number: str = Field(default='', pattern='^(?:(?:ORD)?[0-9]{1,12})?$')
+
+
+def customer_payment(turn, args):
+    turn.topic, turn.private = 'payments', True
+    user = turn.request.user
+    if not user.is_authenticated:
+        turn.local_answer = 'Sign in to view your payment status securely.'
+        turn.panel = {'kind': 'link', 'label': 'Sign in', 'url': reverse('login')}
+        return
+    number = args.order_number.removeprefix('ORD')
+    rows = Payment.objects.filter(order__user=user, payment_method='upi', order__payment_demo=False).defer(
+        'receipt_pdf', 'payment_gateway_response',
+    ).annotate(has_receipt=Exists(Payment.objects.filter(pk=OuterRef('pk'), receipt_pdf__isnull=False)))
+    if number:
+        rows = rows.filter(order_id=int(number))
+    payment = rows.first()
+    if not payment:
+        turn.local_answer = 'No matching UPI payment was found in your account.'
+        turn.panel = {'kind': 'link', 'label': 'My Payments', 'url': reverse('payment_history')}
+        return
+    turn.local_answer = f'Your UPI payment status is {payment.get_status_display().lower()}. Open the payment to view available next steps and receipts.'
+    turn.panel = {'kind': 'payment', 'status': 'Paid' if payment.status == 'completed' else payment.get_status_display(),
+                  'label': 'View my payment', 'url': reverse('upi_payment', args=[payment.order_id])}
+    if payment.has_receipt:
+        turn.panel['receipt'] = reverse('upi_receipt', args=[payment.order_id])
+
+
 CAPABILITY_TOOLS = {
+    'get_customer_payment_status': (PaymentArgs, customer_payment, 'Securely show the signed-in customer their UPI state, receipt availability or refund status, optionally by order number. Never request a PIN, OTP or card information.'),
     'compare_external_prices': (ProductArgs, compare_external_prices, 'Compare a Cartify product across retailers, lowest listed or delivered price, savings, and recent price trend using verified same-variant live offers. Use query for a product name, product_id when known. Always refer to the generated comparison panel for figures. Use this for marketplace price questions.'),
     'get_live_promotions': (PromotionArgs, active_promotions, 'Show live, in-stock effective promotions and their ending times. Use kind=flash_sale for flash sales.'),
     'get_shopping_activity': (ActivityArgs, shopping_activity, 'Use aggregated completed purchases to find trending products or products bought together with the current product.'),
