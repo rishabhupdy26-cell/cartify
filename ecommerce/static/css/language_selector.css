@@ -163,61 +163,15 @@
   margin-left: auto;
 }
 
-/* ===== MOBILE LANGUAGE SELECTOR ===== */
-.bb-mobile-lang-section {
-  padding: 12px 0 4px;
+@media (max-width: 900px) {
+  .bb-lang-toggle { justify-content:center; width:37px; height:37px; padding:0; border-color:transparent; }
+  .bb-lang-current,.bb-lang-arrow { display:none; }
 }
-
-.bb-mobile-lang-label {
-  font-size: .78rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: .06em;
-  color: var(--text-light);
-  margin-bottom: 10px;
-  padding: 0 4px;
+@media (max-width: 480px) {
+  .bb-lang-selector { position:static; }
+  .bb-lang-toggle { width:34px; height:36px; }
+  .bb-lang-dropdown { z-index:2; }
 }
-
-.bb-mobile-lang-grid {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.bb-mobile-lang-btn {
-  padding: 6px 12px;
-  border: 1.5px solid var(--border);
-  border-radius: 8px;
-  background: transparent;
-  color: var(--text);
-  font-size: .78rem;
-  font-weight: 700;
-  letter-spacing: .04em;
-  cursor: pointer;
-  transition: all .2s ease;
-}
-
-.bb-mobile-lang-btn:hover {
-  border-color: var(--accent);
-  color: var(--accent);
-  background: rgba(255, 45, 85, .04);
-}
-
-.bb-mobile-lang-btn.active {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: #fff;
-}
-
-/* ===== RESPONSIVE ===== */
-@media (max-width: 768px) {
-  .bb-lang-selector {
-    display: none;
-  }
-}
-
-@media (min-width: 769px) {
-  .bb-mobile-lang-section {
-    display: none;
-  }
+@media (max-width: 360px) {
+  .bb-lang-toggle { width:31px; }
 }

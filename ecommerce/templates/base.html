@@ -13,10 +13,10 @@
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
   <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
 
-  <link rel="stylesheet" href="{% static 'css/theme.css' %}">
+  <link rel="stylesheet" href="{% static 'css/theme.css' %}?v=3">
   <link rel="stylesheet" href="{% static 'css/promotions.css' %}">
-  <link rel="stylesheet" href="{% static 'css/voice_search.css' %}">
-  <link rel="stylesheet" href="{% static 'css/language_selector.css' %}">
+  <link rel="stylesheet" href="{% static 'css/voice_search.css' %}?v=2">
+  <link rel="stylesheet" href="{% static 'css/language_selector.css' %}?v=2">
   {% if assistant_enabled %}<link rel="stylesheet" href="{% static 'shopping_assistant/widget.css' %}">{% endif %}
 
   {% block extra_css %}{% endblock %}
@@ -24,10 +24,10 @@
 
   <script defer src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   <script defer src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
-  <script defer src="{% static 'js/theme.js' %}"></script>
+  <script defer src="{% static 'js/theme.js' %}?v=3"></script>
   <script defer src="{% static 'js/product_scan.js' %}"></script>
   <script defer src="{% static 'js/promotions.js' %}"></script>
-  <script defer src="{% static 'js/voice_search.js' %}"></script>
+  <script defer src="{% static 'js/voice_search.js' %}?v=2"></script>
   <script defer src="{% static 'js/nav_search.js' %}"></script>
   <script defer src="{% static 'js/cart_toast.js' %}"></script>
   {% if assistant_enabled %}<script defer src="{% static 'shopping_assistant/widget.js' %}"></script>{% endif %}
@@ -41,99 +41,7 @@
     <div class="loader-text">{% trans "Loading" %}&hellip;</div>
   </div>
 
-  <!-- Navbar -->
-  <header class="bb-nav" id="mainNav">
-    <div class="container">
-      <div class="bb-nav-wrap">
-        <a href="/" class="bb-brand text-decoration-none">
-          <i class="fa-solid fa-bag-shopping" style="font-size:1.1rem;"></i>
-          Cartify
-        </a>
-
-        <div class="bb-nav-center">
-          <a href="/"><i class="fa-regular fa-compass me-1"></i>{% trans "Home" %}</a>
-          <a href="/products/"><i class="fa-solid fa-store me-1"></i>{% trans "Products" %}</a>
-          <a href="/promo/flash-sales/"><i class="fa-solid fa-bolt me-1" style="color:#ff2d55;"></i>{% trans "Flash Sales" %}</a>
-          <a href="/promo/offers/"><i class="fa-solid fa-tags me-1"></i>{% trans "Offers" %}</a>
-          <a href="/promo/compare/"><i class="fa-solid fa-code-compare me-1"></i>{% trans "Compare" %}</a>
-          {% if user.is_authenticated %}
-            <a href="{% url 'spin_win' %}" class="bb-nav-spin-link"><i class="fa-solid fa-dharmachakra me-1"></i>{% trans "Spin & Win" %}</a>
-            <a href="{% url 'gamification_dashboard' %}"><i class="fa-solid fa-gamepad me-1"></i>{% trans "Rewards" %}{% if gam_points %} <span style="font-size:.7rem;background:var(--accent);color:#fff;padding:1px 6px;border-radius:999px;margin-left:4px;">{{ gam_points }}</span>{% endif %}</a>
-            <a href="/orders/my-orders/"><i class="fa-solid fa-box me-1"></i>{% trans "Orders" %}</a>
-            <a href="{% url 'my_coupons' %}"><i class="fa-solid fa-ticket me-1"></i>{% trans "My Coupons" %}</a>
-          {% endif %}
-        </div>
-
-
-        <div class="bb-nav-right">
-          <!-- Language Selector -->
-          <div class="bb-lang-selector" id="bbLangSelector">
-            <button class="bb-lang-toggle" id="bbLangToggle" type="button" aria-label="{% trans 'Change language' %}">
-              <i class="fa-solid fa-globe"></i>
-              <span class="bb-lang-current">{{ LANGUAGE_CODE|upper }}</span>
-              <i class="fa-solid fa-chevron-down bb-lang-arrow"></i>
-            </button>
-            <div class="bb-lang-dropdown" id="bbLangDropdown">
-              <div class="bb-lang-dropdown-header">
-                <i class="fa-solid fa-language me-1"></i>{% trans "Choose Language" %}
-              </div>
-              {% get_available_languages as languages %}
-              {% get_current_language as current_lang %}
-              {% for lang_code, lang_name in languages %}
-              <form method="post" action="{% url 'set_language' %}" class="bb-lang-form">
-                {% csrf_token %}
-                <input type="hidden" name="language" value="{{ lang_code }}">
-                <input type="hidden" name="next" value="{{ request.path }}">
-                <button type="submit" class="bb-lang-option {% if lang_code == current_lang %}active{% endif %}">
-                  <span class="bb-lang-name">{{ lang_name }}</span>
-                  <span class="bb-lang-code">{{ lang_code|upper }}</span>
-                  {% if lang_code == current_lang %}<i class="fa-solid fa-check bb-lang-check"></i>{% endif %}
-                </button>
-              </form>
-              {% endfor %}
-            </div>
-          </div>
-
-          <!-- Search -->
-          <div class="nav-search">
-            <i class="fa-solid fa-search" aria-hidden="true"></i>
-            <input type="text" id="navSearchInput" aria-label="{% trans 'Search products' %}"
-                   placeholder="{% trans 'Search products...' %}" data-search-prefix="{% trans 'Search for' %}"
-                   data-search-prompts="{% url 'search_prompts' %}"
-                   onkeydown="if(event.key==='Enter'){window.location='/products/?q='+encodeURIComponent(this.value);}">
-          </div>
-
-          <a href="/wishlist/" title="{% trans 'Wishlist' %}" style="position:relative;">
-            <i class="fa-regular fa-heart"></i>
-            <span class="bb-badge">{{ wishlist_count }}</span>
-          </a>
-
-          <a href="/cart/" title="{% trans 'Cart' %}" style="position:relative;">
-            <i class="fa-solid fa-bag-shopping"></i>
-            <span class="bb-badge" id="bbCartBadge">{{ cart_count }}</span>
-          </a>
-
-          {% if user.is_authenticated %}
-            <a href="/users/profile/" title="{% trans 'Profile' %}">
-              <i class="fa-regular fa-user"></i>
-            </a>
-          {% else %}
-            <a href="/users/login/" title="{% trans 'Login' %}">
-              <i class="fa-regular fa-user"></i>
-            </a>
-          {% endif %}
-
-          <button id="bb-theme-toggle" class="bb-theme-toggle" type="button" aria-label="{% trans 'Toggle theme' %}">
-            <i class="fa-solid fa-moon"></i>
-          </button>
-
-          <button id="bb-scan-products-btn" class="bb-theme-toggle" type="button" aria-label="{% trans 'Scan' %}" title="{% trans 'Scan products' %}">
-            <i class="fa-solid fa-camera"></i>
-          </button>
-        </div>
-      </div>
-    </div>
-  </header>
+  {% include "_store_header.html" %}
 
   <!-- Toast Container -->
   <div id="bb-toasts"></div>
@@ -171,48 +79,6 @@
           </div>
         </div>
       </div>
-    </div>
-  </div>
-
-  <!-- Mobile Nav Overlay -->
-  <div id="bb-mobile-overlay" style="display:none;position:fixed;top:64px;left:0;right:0;bottom:0;background:var(--bg1);z-index:1099;padding:20px;overflow-y:auto;">
-    <!-- Mobile Language Selector -->
-    <div class="bb-mobile-lang-section">
-      <div class="bb-mobile-lang-label"><i class="fa-solid fa-globe me-1"></i>{% trans "Language" %}</div>
-      <div class="bb-mobile-lang-grid">
-        {% get_available_languages as mob_languages %}
-        {% get_current_language as mob_current_lang %}
-        {% for lang_code, lang_name in mob_languages %}
-        <form method="post" action="{% url 'set_language' %}" class="bb-lang-form">
-          {% csrf_token %}
-          <input type="hidden" name="language" value="{{ lang_code }}">
-          <input type="hidden" name="next" value="{{ request.path }}">
-          <button type="submit" class="bb-mobile-lang-btn {% if lang_code == mob_current_lang %}active{% endif %}">
-            {{ lang_code|upper }}
-          </button>
-        </form>
-        {% endfor %}
-      </div>
-    </div>
-    <hr style="border-color:var(--border);margin:8px 0;">
-    <div style="display:flex;flex-direction:column;gap:8px;">
-      <a href="/" style="display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:var(--radius-sm);color:var(--text);font-weight:500;transition:all .2s;" onmouseover="this.style.background='rgba(0,0,0,.04)'" onmouseout="this.style.background=''"><i class="fa-regular fa-compass" style="width:20px;"></i> {% trans "Home" %}</a>
-      <a href="/products/" style="display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:var(--radius-sm);color:var(--text);font-weight:500;transition:all .2s;" onmouseover="this.style.background='rgba(0,0,0,.04)'" onmouseout="this.style.background=''"><i class="fa-solid fa-store" style="width:20px;"></i> {% trans "Products" %}</a>
-      <a href="/cart/" style="display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:var(--radius-sm);color:var(--text);font-weight:500;transition:all .2s;" onmouseover="this.style.background='rgba(0,0,0,.04)'" onmouseout="this.style.background=''"><i class="fa-solid fa-bag-shopping" style="width:20px;"></i> {% trans "Cart" %}</a>
-      <a href="/wishlist/" style="display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:var(--radius-sm);color:var(--text);font-weight:500;transition:all .2s;" onmouseover="this.style.background='rgba(0,0,0,.04)'" onmouseout="this.style.background=''"><i class="fa-regular fa-heart" style="width:20px;"></i> {% trans "Wishlist" %}</a>
-      {% if user.is_authenticated %}
-        <a href="{% url 'spin_win' %}" style="display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:var(--radius-sm);color:var(--accent);font-weight:600;transition:all .2s;background:rgba(255,45,85,.06);" onmouseover="this.style.background='rgba(255,45,85,.12)'" onmouseout="this.style.background='rgba(255,45,85,.06)'"><i class="fa-solid fa-dharmachakra" style="width:20px;"></i> {% trans "Spin & Win" %}</a>
-        <a href="{% url 'gamification_dashboard' %}" style="display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:var(--radius-sm);color:var(--accent);font-weight:600;transition:all .2s;background:rgba(255,45,85,.06);" onmouseover="this.style.background='rgba(255,45,85,.12)'" onmouseout="this.style.background='rgba(255,45,85,.06)'"><i class="fa-solid fa-gamepad" style="width:20px;"></i> {% trans "Rewards" %}</a>
-        <a href="/orders/my-orders/" style="display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:var(--radius-sm);color:var(--text);font-weight:500;transition:all .2s;" onmouseover="this.style.background='rgba(0,0,0,.04)'" onmouseout="this.style.background=''"><i class="fa-solid fa-box" style="width:20px;"></i> {% trans "Orders" %}</a>
-        <a href="/users/profile/" style="display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:var(--radius-sm);color:var(--text);font-weight:500;transition:all .2s;" onmouseover="this.style.background='rgba(0,0,0,.04)'" onmouseout="this.style.background=''"><i class="fa-regular fa-user" style="width:20px;"></i> {% trans "Profile" %}</a>
-
-
-        <hr style="border-color:var(--border);margin:8px 0;">
-        <a href="/users/logout/" style="display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:var(--radius-sm);color:var(--error);font-weight:500;"><i class="fa-solid fa-right-from-bracket" style="width:20px;"></i> {% trans "Logout" %}</a>
-      {% else %}
-        <a href="/users/login/" style="display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:var(--radius-sm);color:var(--text);font-weight:500;transition:all .2s;" onmouseover="this.style.background='rgba(0,0,0,.04)'" onmouseout="this.style.background=''"><i class="fa-regular fa-user" style="width:20px;"></i> {% trans "Login" %}</a>
-        <a href="/users/register/" style="display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:var(--radius-sm);color:var(--text);font-weight:500;transition:all .2s;" onmouseover="this.style.background='rgba(0,0,0,.04)'" onmouseout="this.style.background=''"><i class="fa-solid fa-user-plus" style="width:20px;"></i> {% trans "Register" %}</a>
-      {% endif %}
     </div>
   </div>
 
@@ -301,7 +167,7 @@
     </div>
   </footer>
 
-  <!-- AOS Init + Mobile Menu -->
+  <!-- Scroll animations -->
   <script>
     document.addEventListener('DOMContentLoaded', function() {
       if (typeof AOS !== 'undefined') {
@@ -310,41 +176,6 @@
           once: true,
           offset: 60,
           easing: 'ease-out-cubic'
-        });
-      }
-
-      // Mobile menu toggle
-      const toggle = document.getElementById('bb-mobile-toggle');
-      const overlay = document.getElementById('bb-mobile-overlay');
-      if (toggle && overlay) {
-        toggle.addEventListener('click', function() {
-          if (overlay.style.display === 'none' || !overlay.style.display) {
-            overlay.style.display = 'block';
-            overlay.style.animation = 'bb-fade .3s ease both';
-          } else {
-            overlay.style.display = 'none';
-          }
-        });
-      }
-    });
-  </script>
-
-  <!-- Language Selector Toggle -->
-  <script>
-    document.addEventListener('DOMContentLoaded', function() {
-      const toggle = document.getElementById('bbLangToggle');
-      const dropdown = document.getElementById('bbLangDropdown');
-      if (toggle && dropdown) {
-        toggle.addEventListener('click', function(e) {
-          e.stopPropagation();
-          dropdown.classList.toggle('show');
-          toggle.classList.toggle('active');
-        });
-        document.addEventListener('click', function(e) {
-          if (!dropdown.contains(e.target) && e.target !== toggle) {
-            dropdown.classList.remove('show');
-            toggle.classList.remove('active');
-          }
         });
       }
     });

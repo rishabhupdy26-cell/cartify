@@ -1,0 +1,90 @@
+{% load i18n %}
+<header class="bb-nav" id="mainNav">
+  <div class="container bb-nav-wrap">
+    <a href="{% url 'home' %}" class="bb-brand">
+      <i class="fa-solid fa-bag-shopping" aria-hidden="true"></i> Cartify
+    </a>
+
+    <form class="nav-search" role="search" action="{% url 'product_list' %}" method="get">
+      <button class="bb-search-submit" type="submit" aria-label="{% trans 'Submit product search' %}">
+        <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+      </button>
+      <input type="text" name="q" id="navSearchInput" aria-label="{% trans 'Search products' %}"
+             placeholder="{% trans 'Search products...' %}" data-search-prefix="{% trans 'Search for' %}"
+             data-search-prompts="{% url 'search_prompts' %}">
+    </form>
+
+    <div class="bb-nav-right">
+      <div class="bb-lang-selector" id="bbLangSelector">
+        {% get_available_languages as languages %}
+        {% get_current_language as current_lang %}
+        <button class="bb-lang-toggle" id="bbLangToggle" type="button" aria-label="{% trans 'Change language' %}"
+                aria-expanded="false" aria-controls="bbLangDropdown">
+          <i class="fa-solid fa-globe" aria-hidden="true"></i>
+          <span class="bb-lang-current">{{ current_lang|upper }}</span>
+          <i class="fa-solid fa-chevron-down bb-lang-arrow" aria-hidden="true"></i>
+        </button>
+        <div class="bb-lang-dropdown" id="bbLangDropdown">
+          <div class="bb-lang-dropdown-header">{% trans "Choose language" %}</div>
+          {% for lang_code, lang_name in languages %}
+            <form method="post" action="{% url 'set_language' %}" class="bb-lang-form">
+              {% csrf_token %}
+              <input type="hidden" name="language" value="{{ lang_code }}">
+              <input type="hidden" name="next" value="{{ request.path }}">
+              <button type="submit" class="bb-lang-option{% if lang_code == current_lang %} active{% endif %}">
+                <span class="bb-lang-name">{{ lang_name }}</span>
+                <span class="bb-lang-code">{{ lang_code|upper }}</span>
+                {% if lang_code == current_lang %}<i class="fa-solid fa-check bb-lang-check" aria-hidden="true"></i>{% endif %}
+              </button>
+            </form>
+          {% endfor %}
+        </div>
+      </div>
+      <a href="{% url 'wishlist' %}" aria-label="{% trans 'Wishlist' %}" title="{% trans 'Wishlist' %}">
+        <i class="fa-regular fa-heart" aria-hidden="true"></i>
+        <span class="bb-badge" aria-hidden="true">{% if wishlist_count %}{{ wishlist_count }}{% endif %}</span>
+      </a>
+      <a href="{% url 'cart' %}" aria-label="{% trans 'Cart' %}" title="{% trans 'Cart' %}">
+        <i class="fa-solid fa-bag-shopping" aria-hidden="true"></i>
+        <span class="bb-badge" id="bbCartBadge" aria-hidden="true">{% if cart_count %}{{ cart_count }}{% endif %}</span>
+      </a>
+      {% if user.is_authenticated %}
+        <a href="{% url 'profile' %}" aria-label="{% trans 'Profile' %}" title="{% trans 'Profile' %}"><i class="fa-regular fa-user" aria-hidden="true"></i></a>
+      {% else %}
+        <a href="{% url 'login' %}" aria-label="{% trans 'Login' %}" title="{% trans 'Login' %}"><i class="fa-regular fa-user" aria-hidden="true"></i></a>
+      {% endif %}
+      <button id="bb-theme-toggle" class="bb-theme-toggle" type="button" aria-label="{% trans 'Toggle theme' %}" title="{% trans 'Toggle theme' %}">
+        <i class="fa-solid fa-moon" aria-hidden="true"></i>
+      </button>
+      <button id="bb-scan-products-btn" class="bb-theme-toggle" type="button" aria-label="{% trans 'Scan products' %}" title="{% trans 'Scan products' %}">
+        <i class="fa-solid fa-camera" aria-hidden="true"></i>
+      </button>
+    </div>
+  </div>
+
+  <nav class="bb-shop-nav" aria-label="{% trans 'Shop navigation' %}">
+    <div class="container bb-shop-wrap">
+      <button type="button" class="bb-shop-toggle" id="bbShopToggle" aria-expanded="false" aria-controls="bbShopLinks">
+        <i class="fa-solid fa-bars" aria-hidden="true"></i> {% trans "Shop menu" %}
+      </button>
+      <div class="bb-shop-links" id="bbShopLinks">
+        <div class="bb-shop-primary" role="group" aria-label="{% trans 'Shopping' %}">
+          <a href="{% url 'home' %}"{% if request.resolver_match.url_name == 'home' %} aria-current="page"{% endif %}><i class="fa-regular fa-compass" aria-hidden="true"></i> {% trans "Home" %}</a>
+          <a href="{% url 'product_list' %}"{% if request.resolver_match.url_name == 'product_list' %} aria-current="page"{% endif %}><i class="fa-solid fa-store" aria-hidden="true"></i> {% trans "Products" %}</a>
+          <a href="{% url 'flash_sales' %}"{% if request.resolver_match.url_name == 'flash_sales' %} aria-current="page"{% endif %}><i class="fa-solid fa-bolt" aria-hidden="true"></i> {% trans "Flash Sales" %}</a>
+          <a href="{% url 'offers' %}"{% if request.resolver_match.url_name == 'offers' %} aria-current="page"{% endif %}><i class="fa-solid fa-tags" aria-hidden="true"></i> {% trans "Offers" %}</a>
+          <a href="{% url 'compare' %}"{% if request.resolver_match.url_name == 'compare' %} aria-current="page"{% endif %}><i class="fa-solid fa-code-compare" aria-hidden="true"></i> {% trans "Compare" %}</a>
+        </div>
+        <div class="bb-shop-member" role="group" aria-label="{% trans 'My Cartify' %}">
+          <a href="{% url 'spin_win' %}"{% if request.resolver_match.url_name == 'spin_win' %} aria-current="page"{% endif %}><i class="fa-solid fa-dharmachakra" aria-hidden="true"></i> {% trans "Spin & Win" %}</a>
+          <a href="{% url 'my_coupons' %}"{% if request.resolver_match.url_name == 'my_coupons' %} aria-current="page"{% endif %}><i class="fa-solid fa-ticket" aria-hidden="true"></i> {% trans "My Coupons" %}</a>
+          <a href="{% url 'my_orders' %}"{% if request.resolver_match.url_name == 'my_orders' %} aria-current="page"{% endif %}><i class="fa-solid fa-box" aria-hidden="true"></i> {% trans "Orders" %}</a>
+          <a href="{% url 'gamification_dashboard' %}"{% if request.resolver_match.url_name == 'gamification_dashboard' %} aria-current="page"{% endif %}><i class="fa-solid fa-gift" aria-hidden="true"></i> {% trans "Rewards" %}{% if gam_points %}<span class="bb-reward-points">{{ gam_points }}</span>{% endif %}</a>
+        </div>
+      </div>
+      <a href="{% url 'market_catalog' %}" class="bb-market-link"{% if request.resolver_match.url_name == 'market_catalog' %} aria-current="page"{% endif %}>
+        <i class="fa-solid fa-chart-line" aria-hidden="true"></i> {% trans "AI Price Comparison" %}
+      </a>
+    </div>
+  </nav>
+</header>

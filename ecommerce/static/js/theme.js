@@ -31,6 +31,39 @@
     window.addEventListener('scroll', onScroll, { passive: true });
   }
 
+  const shopToggle = $('#bbShopToggle');
+  const shopLinks = $('#bbShopLinks');
+  const languageToggle = $('#bbLangToggle');
+  const languageDropdown = $('#bbLangDropdown');
+  if (nav && shopToggle && shopLinks && languageToggle && languageDropdown) {
+    function setShopMenu(open) {
+      shopLinks.classList.toggle('is-open', open);
+      shopToggle.setAttribute('aria-expanded', String(open));
+    }
+    function setLanguages(open) {
+      languageDropdown.classList.toggle('show', open);
+      languageToggle.classList.toggle('active', open);
+      languageToggle.setAttribute('aria-expanded', String(open));
+    }
+    shopToggle.addEventListener('click', () => setShopMenu(!shopLinks.classList.contains('is-open')));
+    languageToggle.addEventListener('click', () => setLanguages(!languageDropdown.classList.contains('show')));
+    window.matchMedia('(max-width: 900px)').addEventListener('change', () => setShopMenu(false));
+    document.addEventListener('click', (event) => {
+      if (!shopLinks.contains(event.target) && !shopToggle.contains(event.target)) setShopMenu(false);
+      if (!languageDropdown.contains(event.target) && !languageToggle.contains(event.target)) setLanguages(false);
+    });
+    nav.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape') return;
+      if (languageDropdown.classList.contains('show')) {
+        setLanguages(false);
+        languageToggle.focus();
+      } else if (shopLinks.classList.contains('is-open')) {
+        setShopMenu(false);
+        shopToggle.focus();
+      }
+    });
+  }
+
   // === DARK MODE TOGGLE ===
   const toggle = $('#bb-theme-toggle');
   const root = document.documentElement;

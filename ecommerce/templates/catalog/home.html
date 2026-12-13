@@ -1,15 +1,8 @@
 {% extends "base.html" %}
 {% load static i18n humanize %}
 {% block title %}Cartify - {% trans "Discover Your Style" %}{% endblock %}
-{% block extra_css %}<link rel="stylesheet" href="{% static 'css/homepage.css' %}">{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/homepage.css' %}?v=2">{% endblock %}
 {% block content %}
-<div class="ec-price-entry">
-  <a href="{% url 'market_catalog' %}" class="btn btn-primary btn-sm">
-    <i class="fa-solid fa-chart-line" aria-hidden="true"></i>
-    {% trans "AI Price Comparison" %}
-    <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
-  </a>
-</div>
 {% include "catalog/_hero.html" %}
 {% include "catalog/_home_body.html" %}
 {% endblock %}

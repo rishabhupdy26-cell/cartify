@@ -3,13 +3,11 @@
    ============================================================ */
 
 /* ── HERO CAROUSEL ── */
-:root{--ec-price-entry-height:48px}
-.ec-price-entry{min-height:var(--ec-price-entry-height);display:flex;align-items:center;justify-content:center;padding:4px 16px;background:var(--bg1);border-bottom:1px solid var(--border)}
-.ec-hero{position:relative;overflow:hidden;background:linear-gradient(135deg,#fdf2f8 0%,#fce7f3 30%,#f0f9ff 100%);height:calc(100vh - 64px - var(--ec-price-entry-height));min-height:540px}
+.ec-hero{position:relative;overflow:hidden;background:linear-gradient(135deg,#fdf2f8 0%,#fce7f3 30%,#f0f9ff 100%);height:clamp(520px,68svh,610px)}
 [data-theme="dark"] .ec-hero{background:linear-gradient(135deg,#1a0a12 0%,#1a1a2e 100%)}
 .ec-hero-track{display:flex;transition:transform .6s cubic-bezier(.4,0,.2,1);will-change:transform;height:100%}
 .ec-hero-slide{min-width:100%;display:flex;align-items:center;justify-content:center;padding:0 0 40px;height:100%;box-sizing:border-box}
-.ec-hero-inner{max-width:1280px;margin:0 auto;padding:0 24px;display:grid;grid-template-columns:40% 60%;gap:2rem;align-items:center;width:100%}
+.ec-hero-inner{max-width:1392px;margin:0 auto;padding:0 clamp(64px,6vw,80px);display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:2rem;align-items:center;width:100%}
 .ec-hero-label{display:inline-flex;align-items:center;gap:6px;padding:6px 16px;border-radius:999px;font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;margin-bottom:1rem;background:rgba(255,45,85,.1);color:var(--accent)}
 .ec-hero-title{font-size:clamp(1.8rem,4vw,3rem);font-weight:800;line-height:1.15;letter-spacing:-.02em;margin-bottom:1rem;color:var(--text)}
 .ec-hero-title span{color:var(--accent)}
@@ -55,11 +53,6 @@
 .ec-hero-dot{width:10px;height:10px;border-radius:50%;background:rgba(0,0,0,.15);border:none;cursor:pointer;transition:all .3s;padding:0}
 [data-theme="dark"] .ec-hero-dot{background:rgba(255,255,255,.2)}
 .ec-hero-dot.active{background:var(--accent);width:28px;border-radius:999px}
-.ec-service-strip{position:absolute;right:16px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:12px;z-index:10}
-.ec-service-chip{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.9);border:1px solid var(--border);border-radius:var(--radius-xs);padding:10px 14px;box-shadow:0 2px 12px rgba(0,0,0,.06);min-width:160px}
-[data-theme="dark"] .ec-service-chip{background:rgba(30,30,30,.9)}
-.ec-service-chip i{font-size:1.2rem;color:var(--accent);width:24px;text-align:center}
-.ec-service-chip span{font-size:.78rem;font-weight:600;color:var(--text);line-height:1.3}
 
 /* ── CATEGORY SHORTCUTS ── */
 .ec-categories{padding:1.5rem 0;background:var(--bg1);border-bottom:1px solid var(--border)}
@@ -128,28 +121,24 @@
 /* ── RESPONSIVE ── */
 @media(max-width:1200px){
   .ec-product-grid{grid-template-columns:repeat(4,1fr)}
-  .ec-hero-inner{grid-template-columns:45% 55%}
-}
-@media(max-width:1199px){
-  .ec-hero{height:calc(100vh - 106px - var(--ec-price-entry-height))}
+  .ec-hero-inner{grid-template-columns:minmax(0,9fr) minmax(0,11fr)}
 }
 @media(max-width:1024px){
-  .ec-hero-inner{grid-template-columns:50% 50%;text-align:left}
+  .ec-hero-inner{grid-template-columns:repeat(2,minmax(0,1fr));text-align:left}
   .ec-hero-desc{margin-left:0}
   .ec-hero-actions{justify-content:flex-start}
   .ec-hero-visual{display:flex}
   .ec-hero-visual img{min-height:320px;height:100%}
-  .ec-service-strip{display:none}
   .ec-promos{grid-template-columns:1fr}
   .ec-product-grid{grid-template-columns:repeat(3,1fr)}
   .ec-trust{grid-template-columns:repeat(2,1fr)}
 }
 @media(max-width:768px){
   .ec-hero{height:auto;min-height:300px}.ec-hero-track{height:auto}.ec-hero-slide{padding:2rem 0 40px;height:auto}
-  .ec-hero-arrow{width:36px;height:36px;font-size:.85rem}
+  .ec-hero-arrow{top:auto;bottom:8px;transform:none;width:36px;height:36px;font-size:.85rem}
   .ec-hero-prev{left:8px}.ec-hero-next{right:8px}
   /* All slides: stack on small tablet */
-  .ec-hero-inner{grid-template-columns:1fr;text-align:center}
+  .ec-hero-inner{grid-template-columns:minmax(0,1fr);padding:0 20px;text-align:center}
   .ec-hero-desc{margin-left:auto;margin-right:auto}
   .ec-hero-actions{justify-content:center}
   .ec-hero-visual{justify-content:center;margin-top:.5rem}

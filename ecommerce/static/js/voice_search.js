@@ -33,10 +33,10 @@
     setTimeout(function () { if (t.parentNode) t.remove(); }, 4800);
   }
 
-  function buildMicBtn(forMobile) {
+  function buildMicBtn() {
     var btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = forMobile ? 'vs-mobile-mic' : 'vs-mic-btn';
+    btn.className = 'vs-mic-btn';
     btn.setAttribute('aria-label', 'Search products by voice');
     btn.setAttribute('aria-pressed', 'false');
     btn.title = 'Search by voice';
@@ -52,25 +52,16 @@
     // a) Navbar search bar
     var navSearch = document.querySelector('.nav-search');
     if (navSearch && !navSearch.querySelector('.vs-mic-btn')) {
-      navSearch.appendChild(buildMicBtn(false));
+      navSearch.appendChild(buildMicBtn());
     }
 
     // b) Product-list search bar
     var plSearch = document.querySelector('.search-bar');
     if (plSearch && !plSearch.querySelector('.vs-mic-btn')) {
       plSearch.style.position = 'relative';
-      plSearch.appendChild(buildMicBtn(false));
+      plSearch.appendChild(buildMicBtn());
     }
 
-    // c) Mobile standalone mic (beside other nav-right icons)
-    var navRight = document.querySelector('.bb-nav-right');
-    if (navRight && !navRight.querySelector('.vs-mobile-mic')) {
-      var mobileBtn = buildMicBtn(true);
-      // Insert before first child (search div) so it appears naturally
-      var firstIcon = navRight.querySelector('a');
-      if (firstIcon) navRight.insertBefore(mobileBtn, firstIcon);
-      else navRight.appendChild(mobileBtn);
-    }
   }
 
   /* ------------------------------------------------------------------ */
@@ -334,7 +325,7 @@
   /* 9. Sync all mic button visual states                               */
   /* ------------------------------------------------------------------ */
   function setAllMicState(active) {
-    var btns = document.querySelectorAll('.vs-mic-btn, .vs-mobile-mic');
+    var btns = document.querySelectorAll('.vs-mic-btn');
     for (var i = 0; i < btns.length; i++) {
       btns[i].setAttribute('aria-pressed', active ? 'true' : 'false');
     }
@@ -348,7 +339,7 @@
 
     // Wire every mic button (current + future)
     document.addEventListener('click', function (e) {
-      var btn = e.target.closest('.vs-mic-btn, .vs-mobile-mic');
+      var btn = e.target.closest('.vs-mic-btn');
       if (!btn) return;
       e.preventDefault();
       if (listening) stopListening();
