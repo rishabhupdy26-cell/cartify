@@ -1,4 +1,4 @@
-{% load i18n %}
+{% load i18n aftercare %}
 <header class="bb-nav" id="mainNav">
   <div class="container bb-nav-wrap">
     <a href="{% url 'home' %}" class="bb-brand">
@@ -49,6 +49,8 @@
         <span class="bb-badge" id="bbCartBadge" aria-hidden="true">{% if cart_count %}{{ cart_count }}{% endif %}</span>
       </a>
       {% if user.is_authenticated %}
+        {% return_alerts user as alerts %}
+        {% if alerts %}<a href="{% url 'returns' %}#updates" aria-label="{{ alerts }} new order updates" title="Returns and support updates"><i class="fa-regular fa-bell" aria-hidden="true"></i><span class="bb-badge">{{ alerts }}</span></a>{% endif %}
         <a href="{% url 'profile' %}" aria-label="{% trans 'Profile' %}" title="{% trans 'Profile' %}"><i class="fa-regular fa-user" aria-hidden="true"></i></a>
       {% else %}
         <a href="{% url 'login' %}" aria-label="{% trans 'Login' %}" title="{% trans 'Login' %}"><i class="fa-regular fa-user" aria-hidden="true"></i></a>

@@ -1,4 +1,9 @@
+from base64 import urlsafe_b64encode
 from datetime import timedelta
+from math import ceil
+
+from cryptography.fernet import Fernet, InvalidToken
+from django.utils.crypto import salted_hmac
 from decimal import Decimal
 from io import BytesIO
 
@@ -15,9 +20,10 @@ from catalog.models import Product
 from gamification.models import GamificationProfile, PointTransaction
 from order_tracking.models import OrderTracking
 from payments.models import Payment
-from payments.upi import reference_for
+from payments.upi import VPA, reference_for
 
 from .aftercare import (
+    FLOW,
     REASONS,
     RELEASED,
     REPLACE,
@@ -56,38 +62,75 @@ def paid(order):
     )
 
 
-def eligibility(item):
-    order = item.order
-    rule = policy(item.product)
-    result = dict(label=rule.label, available=0, refund=False, replace=False)
-    if rule.mode == "none" or not paid(order):
-        return result
+def delivery_time(order):
+    if order.status != "delivered":
+        return None
     record = getattr(order, "deliveryrecord", None)
-    delivered = (
-        record.delivered
-        if record
-        else AnalyticsEvent.objects.filter(order=order, kind="complete")
-        .values_list("occurred_at", flat=True)
-        .first()
-    )
-    if not delivered or delivered < order.created_at or delivered > timezone.now():
-        return dict(result, missing=True)
+    if record:
+        delivered = record.delivered
+    elif hasattr(order, "completed_at"):
+        delivered = order.completed_at
+    else:
+        delivered = (
+            AnalyticsEvent.objects.filter(order=order, kind="complete")
+            .values_list("occurred_at", flat=True)
+            .first()
+        )
+    if delivered and order.created_at <= delivered <= timezone.now():
+        return delivered
+
+
+def eligibility(item, default=None):
+    order = item.order
+    rule = policy(item.product, default=default)
+    delivered = delivery_time(order)
+    result = dict(label=rule.label, available=0, refund=False, replace=False, delivered=delivered)
+    if not item.product:
+        return dict(result, explanation="This item is archived. Contact support for help.")
+    if order.status != "delivered":
+        return dict(
+            result,
+            explanation="Cancelled order"
+            if order.status == "cancelled"
+            else "Eligibility starts after delivery.",
+        )
+    if rule.mode == "none":
+        return dict(result, explanation="This product is non-returnable.")
+    if order.payment_method == "replacement":
+        return dict(result, explanation="Free replacement. Contact support about this item.")
+    if order.payment_demo or order.total_amount <= 0:
+        return dict(result, explanation="No refundable payment for this order.")
+    if not delivered:
+        return dict(
+            result, missing=True, explanation="Delivery date needs verification. Contact support."
+        )
     deadline = delivered + timedelta(days=rule.days)
+    record = getattr(order, "deliveryrecord", None)
     if record and record.exception_until:
         deadline = max(deadline, record.exception_until)
     result["deadline"] = deadline
-    if timezone.now() > deadline:
-        return result
-    used = set()
-    for units in item.returns.exclude(status__in=RELEASED).values_list("units", flat=True):
-        used.update(units)
+    seconds = (deadline - timezone.now()).total_seconds()
+    if seconds <= 0:
+        return dict(result, explanation="The return window has closed.")
+    if not paid(order):
+        return dict(
+            result, explanation="The original payment needs verification or has already been refunded."
+        )
+    used = {unit for case in item.returns.all() if case.status not in RELEASED for unit in case.units}
     free = [i for i in range(item.quantity) if i not in used]
+    if not free:
+        return dict(result, explanation="All units are already covered by a request.")
+    refund = rule.mode == "both" and item.price > 0
+    replace = item.product.stock > 0
+    if not refund and not replace:
+        return dict(result, explanation="Replacement out of stock. Contact support.")
     return dict(
         result,
         available=len(free),
         units=free,
-        refund=bool(free and rule.mode == "both"),
-        replace=bool(free and item.product.stock),
+        refund=refund,
+        replace=replace,
+        remaining=ceil(seconds / 86400),
         change=rule.change_of_mind,
     )
 
@@ -182,9 +225,13 @@ def log(case, actor, message="", photos=(), delta=0, **internal):
 
 
 @transaction.atomic
-def submit(user, item_id, kind, quantity, reason, comments, pickup, address_id, photos):
+def submit(user, item_id, kind, quantity, reason, comments, pickup, address_id, photos, submission=None):
     row = OrderItem.objects.get(pk=item_id, order__user=user)
     order = Order.objects.select_for_update().get(pk=row.order_id, user=user)
+    if submission:
+        existing = ReturnRequest.objects.filter(customer=user, item=row, submission=submission).first()
+        if existing:
+            return existing
     item = OrderItem.objects.select_for_update().get(pk=row.pk, order=order)
     item.order = order
     info = eligibility(item)
@@ -214,6 +261,7 @@ def submit(user, item_id, kind, quantity, reason, comments, pickup, address_id, 
     amount = quote(item, units)
     require(kind == "replace" or amount > 0, "No refundable balance.")
     case = ReturnRequest.objects.create(
+        submission=submission,
         item=item,
         customer=user,
         kind=kind,
@@ -226,7 +274,7 @@ def submit(user, item_id, kind, quantity, reason, comments, pickup, address_id, 
         address=", ".join([address.address, address.city, address.state, address.pincode]),
     )
     if kind == "return":
-        RefundTransaction.objects.create(request=case)
+        RefundTransaction.objects.create(request=case, requested_at=timezone.now())
     log(case, user, comments, photos, policy=info["label"], deadline=str(info["deadline"]))
     return case
 
@@ -292,6 +340,7 @@ def settle(case, actor, data):
     )
     refund.reference, refund.amount = reference, case.estimate
     refund.verified, refund.verifier, refund.status = timezone.now(), actor, "completed"
+    refund.destination = None
     refund.save()
     if refunded + case.estimate == order.total_amount:
         from gamification.models import MissionProgress
@@ -388,6 +437,24 @@ def advance(key, actor, data, photos=(), staff=False):
         or target == "convert"
     ):
         raise PermissionDenied
+    if target == "reschedule" and staff:
+        require(case.status == "scheduled", "This pickup is no longer scheduled.")
+        require(
+            data.get("pickup") and data.get("agent") and data["pickup"] >= timezone.localdate(),
+            "Select an agent and a new pickup date.",
+        )
+        require(
+            data["pickup"] != case.pickup or data["agent"] != case.agent, "Change the date or agent."
+        )
+        case.pickup, case.agent = data["pickup"], data["agent"]
+        log(
+            case,
+            actor,
+            f"Pickup updated to {case.pickup} with {case.agent.name}. {message}",
+            agent=case.agent_id,
+            date=str(case.pickup),
+        )
+        return
     if target == "reply" and staff:
         require(message, "Enter a response.")
         log(case, actor, message, reply=True)
@@ -403,7 +470,7 @@ def advance(key, actor, data, photos=(), staff=False):
             "Conversion unavailable.",
         )
         case.kind = "return"
-        RefundTransaction.objects.create(request=case)
+        RefundTransaction.objects.create(request=case, requested_at=timezone.now())
         log(case, actor, "Customer accepted a refund review instead of replacement.")
         return
     require(target in case.next_steps(), "This step is no longer available.")
@@ -461,6 +528,8 @@ def advance(key, actor, data, photos=(), staff=False):
             "Product unavailable.",
         )
     if target == "refund_processing":
+        if order.payment_method == "cod":
+            require(refund_destination(case), "The buyer must supply a valid UPI ID before processing.")
         require(
             paid(order) and case.estimate > 0 and case.estimate <= quote(case.item, case.units),
             "Confirm the original payment and refund balance before transferring.",
@@ -477,6 +546,153 @@ def advance(key, actor, data, photos=(), staff=False):
             audit["released_daily_coupon"] = case._released_coupon
     elif case.kind == "return" and (target.startswith("refund_") or target in RELEASED):
         case.refund.status = "rejected" if target == "failed" else target.removeprefix("refund_")
+        if target == "refund_rejected":
+            case.refund.destination = None
         case.refund.save()
     case.status = target
     log(case, actor, message, photos, delta, **audit)
+
+
+def _cipher(case):
+    # Derive a separate key for each case. Swapping ciphertext across cases fails authentication.
+    key = salted_hmac("orders.cod-refund.v1", str(case.key), algorithm="sha256").digest()
+    return Fernet(urlsafe_b64encode(key))
+
+
+def refund_destination(case):
+    if not case.refund.destination:
+        return ""
+    try:
+        return _cipher(case).decrypt(bytes(case.refund.destination)).decode("ascii")
+    except InvalidToken:
+        return ""
+
+
+def needs_destination(case):
+    return (
+        case.kind == "return"
+        and case.item.order.payment_method == "cod"
+        and case.status in ("refund_approved", "refund_pending", "refund_failed")
+    )
+
+
+@transaction.atomic
+def set_destination(key, user, value, confirmation):
+    case = ReturnRequest.objects.select_for_update().get(key=key, customer=user)
+    require(
+        case.item.order.user_id == user.pk and needs_destination(case), "Refund destination is locked."
+    )
+    require(
+        value and VPA.fullmatch(value) and value == confirmation, "Enter the same valid UPI ID twice."
+    )
+    refund = RefundTransaction.objects.select_for_update().get(request=case, verified=None)
+    refund.destination = _cipher(case).encrypt(value.encode("ascii"))
+    refund.save(update_fields=["destination"])
+    log(case, user, "Refund UPI ID saved securely.", destination_updated=True)
+
+
+def order_history(user):
+    """Load policy, actual delivery and reserved units once for the order list and dashboard."""
+    from django.db.models import Exists, OuterRef, Prefetch, Subquery
+    from catalog.models import ProductReview
+
+    lines = (
+        OrderItem.objects.select_related("product__returnpolicy", "product__category__returnpolicy")
+        .annotate(
+            reviewed=Exists(
+                ProductReview.objects.filter(product_id=OuterRef("product_id"), customer=user)
+            )
+        )
+        .prefetch_related("product__images", "returns")
+        .order_by("pk")
+    )
+    completion = AnalyticsEvent.objects.filter(order_id=OuterRef("pk"), kind="complete")
+    return (
+        Order.objects.filter(user=user)
+        .select_related("deliveryrecord")
+        .annotate(completed_at=Subquery(completion.values("occurred_at")[:1]))
+        .prefetch_related(Prefetch("items", queryset=lines))
+        .order_by("-created_at", "-pk")
+    )
+
+
+def prepare_orders(orders):
+    from .aftercare import ReturnPolicy
+
+    default = ReturnPolicy.objects.filter(category=None, product=None).first() or ReturnPolicy()
+    for order in orders:
+        order.delivered = delivery_time(order)
+        for item in order.items.all():
+            item.options = eligibility(item, default=default)
+    return orders
+
+
+def eligible_items(user):
+    orders = (
+        order_history(user)
+        .filter(status="delivered", payment_demo=False, total_amount__gt=0)
+        .filter(
+            Q(deliveryrecord__exception_until__gt=timezone.now())
+            | Q(deliveryrecord__delivered__gte=timezone.now() - timedelta(days=15))
+            | Q(completed_at__gte=timezone.now() - timedelta(days=15))
+        )
+    )
+    return [
+        line
+        for order in prepare_orders(orders)
+        for line in order.items.all()
+        if line.options["refund"] or line.options["replace"]
+    ]
+
+
+def unread_events(user):
+    return (
+        ReturnEvent.objects.filter(
+            Q(request__customer=user, request__item__order__user=user) | Q(order__user=user), seen=False
+        )
+        .exclude(actor=user)
+        .order_by("-pk")
+    )
+
+
+def progress(case, events):
+    """Milestones are completed only when the corresponding event exists."""
+    stages = [
+        ("requested", "Request submitted"),
+        ("approved", "Request approved"),
+        ("scheduled", "Pickup scheduled"),
+        ("collected", "Product picked up"),
+        ("received", "Product received"),
+        ("inspection", "Quality inspection"),
+    ]
+    if case.kind == "return":
+        stages += [("refund_processing", "Refund processing"), ("refund_completed", "Refund verified")]
+    else:
+        stages += [
+            ("replacement_processing", "Replacement processing"),
+            ("replacement_shipped", "Replacement shipped"),
+            ("replacement_delivered", "Replacement delivered"),
+        ]
+    stages.append(("completed", "Request completed"))
+    records = {}
+    for event in events:
+        if not any(event.internal.get(k) for k in ("support", "reply", "destination_updated")):
+            records[event.status] = event.created
+    current = case.status
+    position = max((i for i, (key, _) in enumerate(stages) if key in records), default=-1)
+    if current not in dict(stages):
+        stages.insert(position + 1, (current, case.get_status_display()))
+        position += 1
+    result = []
+    for index, (key, title) in enumerate(stages):
+        if index > position and current not in FLOW:
+            break
+        if index < position and key not in records:
+            continue
+        state = (
+            "current"
+            if key == current and current != "completed"
+            else ("done" if key in records else "future")
+        )
+        result.append({"title": title, "state": state, "at": records.get(key)})
+    return result

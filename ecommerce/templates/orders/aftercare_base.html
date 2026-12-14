@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% load static %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/aftercare.css' %}?v=1">{% endblock %}
+{% block content %}
+<div class="ac">
+  {% if demo and not returns_demo %}<div class="ac-tip">Classroom demo · No transfers</div>{% endif %}
+  {% block care %}{% endblock %}
+</div>
+{% endblock %}
+{% block extra_js %}<script defer src="{% static 'js/aftercare.js' %}?v=1"></script>{% endblock %}

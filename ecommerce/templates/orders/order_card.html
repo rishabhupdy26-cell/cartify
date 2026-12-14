@@ -1,0 +1,56 @@
+{% load i18n %}
+<article class="ac-card ac-order">
+  <header class="ac-band">
+    <div><small>Order ID</small><a href="{% url 'order_detail' order.pk %}">{{ order.order_number }}</a></div>
+    <div><small>Placed on</small><strong>{{ order.created_at|date:"d M Y" }}</strong></div>
+    <div><small>Order total</small><strong>₹{{ order.total_amount }}</strong></div>
+    <div><small>{% if order.payment_method == 'cod' %}Cash on delivery{% elif order.payment_method == 'replacement' %}Free replacement{% else %}{{ order.payment_method|upper }}{% endif %}</small><strong>{{ order.payment_label }}{% if order.payment_demo %} · Demo{% endif %}</strong></div>
+    <div class="ac-push">
+      <span class="ac-pill {% if order.status == 'delivered' %}good{% elif order.status == 'cancelled' %}neutral{% else %}pending{% endif %}">
+        <i class="fa-solid {% if order.delivered %}fa-circle-check{% else %}fa-box{% endif %}"></i>{{ order.get_status_display }}{% if order.delivered %} · {{ order.delivered|date:"d M Y" }}{% endif %}
+      </span>
+    </div>
+  </header>
+  {% if order.can_track and order.status != 'delivered' %}
+    <ol class="ac-shipment">{% for step in order.get_tracking_steps %}<li class="{{ step.state }}"><i class="fa-solid {{ step.icon }}"></i>{{ step.label }}</li>{% endfor %}</ol>
+  {% endif %}
+  {% for item in order.items.all %}
+    <div class="ac-line">
+      {% include "orders/item_image.html" %}
+      <div class="ac-main">
+        <h3>{% if item.product.is_active %}<a href="{% url 'product_detail' item.product.slug %}">{{ item.product_name }}</a>{% else %}{{ item.product_name }}{% endif %}</h3>
+        <div class="ac-meta">Qty {{ item.quantity }} &nbsp;×&nbsp; ₹{{ item.price }} &nbsp; · &nbsp; <strong>₹{{ item.subtotal }}</strong></div>
+        {% if item.options.available %}
+          <div class="ac-elig"><i class="fa-regular fa-clock"></i> {{ item.options.remaining }} day{{ item.options.remaining|pluralize }} left · Until {{ item.options.deadline|date:"d M Y, h:i A" }}</div>
+          <small>{{ item.options.available }} eligible &middot; {{ item.options.label }}{% if not item.options.replace %} · Replacement out of stock{% endif %}</small>
+        {% else %}
+          <small>{{ item.options.explanation }}{% if item.options.deadline %} · {{ item.options.deadline|date:"d M Y, h:i A" }}{% endif %}</small>
+          {% if order.status != 'delivered' and order.status != 'cancelled' or expanded %}<small>{{ item.options.label }}</small>{% endif %}
+        {% endif %}
+        {% for related in item.returns.all %}<a class="ac-sub" href="{% url 'return_detail' related.key %}">{{ related.number }} · {{ related.get_status_display }} &rarr;</a> {% endfor %}
+      </div>
+      <div class="ac-actions">
+        {% include "orders/return_links.html" %}
+        {% if item.product.is_active %}
+        <div class="ac-row">
+          {% if item.product.stock %}
+          <form action="{% url 'buy_now' item.product.pk %}" method="post">{% csrf_token %}
+            <button class="ac-btn" type="submit"><i class="fa-solid fa-bag-shopping"></i>Buy Again</button>
+          </form>
+          {% endif %}
+          {% if order.status == 'delivered' and not item.reviewed and order.payment_status != 'failed' %}
+            <a class="ac-sub" href="{% url 'product_detail' item.product.slug %}#customer-reviews">Write a Review</a>
+          {% endif %}
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  {% empty %}<p class="ac-body">This order has no items.</p>{% endfor %}
+  <footer class="ac-foot">
+    {% if not expanded %}<a href="{% url 'order_detail' order.pk %}"><i class="fa-regular fa-file-lines"></i> View Order Details</a>{% endif %}
+    {% if order.payment_method == 'upi' %}<a href="{% url 'upi_payment' order.pk %}">UPI payment</a>{% endif %}
+    {% if order.can_track %}<a href="{% url 'track_order' order.pk %}"><i class="fa-solid fa-truck-fast"></i> Track Order</a>{% endif %}
+    {% if order.status == 'delivered' and not order.payment_demo %}<a href="{% url 'order_invoice' order.pk %}"><i class="fa-solid fa-download"></i> Download Invoice</a>{% endif %}
+    <a class="ac-push" href="{% url 'order_support' order.pk %}"><i class="fa-regular fa-comment-dots"></i> Contact Support</a>
+  </footer>
+</article>

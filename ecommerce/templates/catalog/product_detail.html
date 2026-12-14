@@ -2,7 +2,7 @@
 {% load static i18n %}
 {% block title %}{{ product.name }} - Cartify{% endblock %}
 {% block extra_css %}
-<link rel="stylesheet" href="{% static 'css/promotions.css' %}">
+<link rel="stylesheet" href="{% static 'css/aftercare.css' %}?v=1">
 {% endblock %}
 {% block content %}
 <div class="container page">
@@ -15,7 +15,7 @@
     <span class="current">{{ product.name }}</span>
   </div>
 
-  <div class="card" style="padding:2rem;display:grid;grid-template-columns:1fr 1fr;gap:3rem;" data-aos="fade-up">
+  <div class="card ac-product" data-aos="fade-up">
     <!-- Left: Images -->
     <div>
       {% with images=product.images.all %}
@@ -59,7 +59,7 @@
       </div>
       <h1 style="font-size:1.6rem;font-weight:700;margin:0 0 .5rem;line-height:1.2;letter-spacing:-.3px;">{{ product.name }}</h1>
       {% load aftercare %}{% return_policy product as policy %}
-      <p style="font-size:.88rem"><i class="fa-solid fa-rotate-left"></i> {{ policy.label }}</p>
+
       
       {% if review_summary.count %}
       <div class="bb-rating mb-3"><i class="fa-solid fa-star" aria-hidden="true"></i>
@@ -78,6 +78,21 @@
         {% endwith %}
       </div>
 
+      <div class="ac-benefits">
+        <details>
+          <summary>
+            <span><i class="fa-solid {% if policy.mode == 'none' %}fa-ban{% else %}fa-rotate-left{% endif %}"></i></span>
+            <strong>{% if policy.mode == 'none' %}Non-returnable{% else %}{{ policy.days }} days<br>{% if policy.mode == 'replace' %}Replacement only{% else %}Return &amp; replacement{% endif %}{% endif %} <i class="fa-solid fa-angle-down"></i></strong>
+          </summary>
+          <div><strong>{{ policy.label }}</strong>
+          {% if policy.mode != 'none' %}<p>Open My Orders after delivery to check your deadline. Include photos for damaged, defective or incorrect items. Replacements depend on stock and inspection.</p>
+          {% if policy.change_of_mind and policy.mode == 'both' %}<p>Change-of-mind returns are allowed.</p>{% endif %}{% else %}<p>Contact support through your order for help with a delivery issue.</p>{% endif %}
+          <a href="{% url 'my_orders' %}">My Orders &rarr;</a></div>
+        </details>
+        <div><span><i class="fa-solid fa-wallet"></i></span>Cash on<br>delivery</div>
+        <div><span><i class="fa-solid fa-truck-fast"></i></span>Free<br>shipping</div>
+        <div><span><i class="fa-solid fa-location-dot"></i></span>Order<br>tracking</div>
+      </div>
       <!-- FEATURE 2: Compare Button -->
       <div style="margin-bottom:1.25rem;">
         <button
@@ -108,10 +123,7 @@
               <div style="font-size:.78rem;color:var(--text-light);">{% if product.in_stock %}{{ product.stock }} {% trans "units available" %}{% else %}{% trans "Currently unavailable" %}{% endif %}</div>
             </div>
           </div>
-          <div style="margin-left:auto;display:flex;align-items:center;gap:6px;">
-            <i class="fa-solid fa-truck" style="color:var(--success);"></i>
-            <span style="font-size:.82rem;color:var(--text-light);">{% trans "Free shipping" %}</span>
-          </div>
+
         </div>
       </div>
 
@@ -263,7 +275,7 @@
 </div>
 {% endblock %}
 {% block extra_js %}
-<script src="{% static 'js/promotions.js' %}"></script>
+
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {

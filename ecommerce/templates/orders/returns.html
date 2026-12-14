@@ -1,126 +1,142 @@
-{% extends 'base.html' %}
+{% extends "orders/aftercare_base.html" %}
 {% block title %}Returns &amp; refunds | Cartify{% endblock %}
-{% block content %}
-<style>
-.rc{max-width:1000px;margin:auto;padding:32px 16px 90px;color:var(--text);overflow-wrap:anywhere}
-.rc h1{font-size:clamp(1.45rem,4vw,2rem);font-weight:800;letter-spacing:-.04em;margin:12px 0 24px}
-.rc h2{font-size:1.1rem;font-weight:750;margin:6px 0 14px}
-.rc article,.rc form{background:var(--bg1);border:1px solid var(--border);border-radius:18px;padding:clamp(15px,3vw,26px);margin-bottom:16px;min-width:0}
-.rc .split{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:20px;align-items:start}
-.rc a{color:var(--primary,#ed235a);font-weight:650;text-decoration:underline;text-underline-offset:3px}
-.rc .rowbox{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
-.rc .fill{flex:1;min-width:140px}
-.rc img{width:72px;height:72px;object-fit:contain;border-radius:12px}
-.rc input:not([type=checkbox]),.rc select,.rc textarea{display:block;background:var(--bg0);color:inherit;border:1px solid var(--border);border-radius:10px;padding:10px;width:100%;min-width:0;margin-top:5px}
-.rc label{font-weight:600;font-size:.9rem}
-.rc button,.rc .pill{background:#ce174b;color:white;padding:10px 18px;border-radius:24px;border:0;font-weight:700}
-.rc .pill{background:#ffe7ef;color:#a40b3b;font-size:.8rem;padding:6px 12px;display:inline-block}
-.rc .event{border-left:2px solid #ffbfd1;padding:0 0 20px 20px;position:relative}
-.rc .event:before{content:"";position:absolute;left:-6px;top:6px;width:10px;height:10px;border-radius:50%;background:#ee2659}
-.rc small{display:block;opacity:.79;margin:5px 0}
-.rc .errorlist{color:#ef426e}.rc .metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px;margin-bottom:18px}
-.rc .metrics div{padding:12px;border:1px solid var(--border);border-radius:12px}
-@media(max-width:720px){.rc .split{display:block}.rc .rowbox>*{max-width:100%}}
-</style>
-<div class="rc">
-{% if demo %}<strong class="pill">DEMO ONLY &middot; Simulated activity. Never transfer money.</strong><br>{% endif %}
-{% if staff %}<a href="{% url 'admin:index' %}">Dashboard</a> / <a href="{% url 'return_admin' %}">Return queue</a>
-{% if perms.orders.view_business_analytics %} / <a href="{% url 'business_analytics:overview' %}?report=returns">Reports &amp; downloads</a>{% endif %}
-{% else %}<a href="{% url 'my_orders' %}">My orders</a> / <a href="{% url 'returns' %}">Returns &amp; refunds</a>{% endif %}
-{% if page is not None %}
-<h1>{% if staff %}Returns, replacements &amp; refunds{% else %}My returns &amp; refunds{% endif %}</h1>
-{% if stats %}<div class="metrics">{% for label,n in stats.items %}<div><small>{{ label }}</small><strong>{{ n }}</strong></div>{% endfor %}</div>{% endif %}
-<form class="rowbox"><input class="fill" name="q" value="{{ q }}" aria-label="Search" placeholder="Product, order or return ID"><select class="fill" name="status" aria-label="Status"><option value="">All statuses</option>{% for k,v in states.items %}<option value="{{ k }}" {% if k == status %}selected{% endif %}>{{ v }}</option>{% endfor %}</select><button>Search</button></form>
-{% for r in page %}
-<article class="rowbox">
-{% if r.item.product.image %}<img alt="" src="{{ r.item.product.image.url }}">{% endif %}
-<div class="fill"><small>{{ r.number }} &middot; {{ r.item.order.order_number }} &middot; {{ r.created|date:"d M Y" }}</small>
-<strong>{{ r.item.product_name }} &times; {{ r.quantity }}</strong>
-<small>{{ r.get_kind_display }} &middot; {{ r.get_reason_display }}</small>
-{% if r.refund.verified %}Refunded &#8377;{{ r.refund.amount }}{% elif r.kind == 'return' %}Estimate &#8377;{{ r.estimate }}{% endif %}</div>
-<span class="pill">{{ r.get_status_display }}</span>
-<a href="{% if staff %}{% url 'return_review' r.key %}{% else %}{% url 'return_detail' r.key %}{% endif %}">View details &rarr;</a></article>
-{% empty %}
-<article>
-{% if q or status %}
-  <h2>No matching requests</h2>
-  <a href="{% if staff %}{% url 'return_admin' %}{% else %}{% url 'returns' %}{% endif %}">Clear filters</a>
-{% elif staff %}
-  <h2>No return requests yet</h2>
-  <p>New return and replacement requests will appear here.</p>
-{% else %}
-  <h2>No returns or refunds yet</h2>
-  <p>Open a delivered order to check which items you can return or replace.</p>
-  <a href="{% url 'my_orders' %}">View my orders &rarr;</a>
+{% block care %}
+{% if not staff %}<div data-watch="{% url 'return_version' %}" data-revision="{{ revision }}" hidden></div>{% endif %}
+<nav class="ac-crumb">
+{% if staff %}<a href="{% url 'admin:index' %}">Dashboard</a> / Return queue
+{% else %}<a href="{% url 'profile' %}">My account</a> <i class="fa-solid fa-chevron-right"></i> Returns &amp; refunds{% endif %}
+</nav>
+<div class="ac-heading">
+  <h1>{% if staff %}Returns, replacements &amp; refunds{% else %}My returns &amp; refunds{% endif %}</h1>
+  {% if staff %}
+    {% if perms.orders.view_business_analytics %}<a class="ac-btn" href="{% url 'business_analytics:overview' %}?report=returns"><i class="fa-solid fa-chart-line"></i>Reports &amp; downloads</a>{% endif %}
+  {% elif total or eligible %}<a class="ac-btn" href="{% url 'my_orders' %}"><i class="fa-solid fa-box"></i>View my orders</a>{% endif %}
+</div>
+<div class="ac-metrics">
+  {% for label,count,icon,tint in summary %}
+    <div class="ac-stat"><span class="ac-ico {{ tint }}"><i class="fa-solid fa-{{ icon }}"></i></span>
+      <div><strong>{{ count }}</strong><small>{{ label }}</small></div>
+    </div>
+  {% endfor %}
+</div>
+{% if staff %}
+  <details class="ac-card ac-body">
+    <summary>Operations overview · {{ total }} request{{ total|pluralize }}</summary>
+    <div class="ac-stats">{% for label,n in stats.items %}<div><small>{{ label }}</small><strong>{{ n }}</strong></div>{% endfor %}</div>
+  </details>
+  {% if support_orders %}<details class="ac-card ac-body"><summary>Order support · {{ support_orders|length }} conversation{{ support_orders|length|pluralize }}</summary>
+    {% for order in support_orders %}<a class="ac-update" href="{% url 'order_support_staff' order.pk %}">{{ order.order_number }} · {{ order.get_status_display }} <i class="fa-solid fa-angle-right"></i></a>{% endfor %}
+  </details>{% endif %}
+{% elif updates %}
+<section id="updates" class="ac-card ac-body">
+  <div class="ac-between"><h2>Recent updates</h2>
+  <form action="{% url 'read_return_updates' %}" method="post">{% csrf_token %}<input type="hidden" name="through" value="{{ updates.0.pk }}"><button class="ac-link">Mark all as read</button></form></div>
+  {% for event in updates %}<a class="ac-update" href="{% if event.request_id %}{% url 'return_detail' event.request.key %}{% else %}{% url 'order_support' event.order_id %}{% endif %}">
+    <span>{% if event.request_id %}{{ event.request.number }} · {% if event.internal.reply %}Support replied{% else %}{{ event.get_status_display }}{% endif %}{% else %}{{ event.order.order_number }} · Support replied{% endif %}</span>
+    <small>{{ event.created|date:"d M, H:i" }}</small></a>
+  {% endfor %}
+</section>
 {% endif %}
-</article>
-{% endfor %}
-{% if page.has_other_pages %}
-{% if page.has_previous %}<a href="?q={{ q|urlencode }}&status={{ status|urlencode }}&page={{ page.previous_page_number }}">Previous</a>{% endif %}
-{{ page.number }} / {{ page.paginator.num_pages }}
-{% if page.has_next %}<a href="?q={{ q|urlencode }}&status={{ status|urlencode }}&page={{ page.next_page_number }}">Next</a>{% endif %}
+{% if eligible %}
+<details class="ac-card ac-eligible" {% if not total %}open{% endif %}>
+  <summary class="ac-band"><strong>Eligible for Return or Replacement</strong><span class="ac-pill good">{{ eligible|length }} item{{ eligible|length|pluralize }}</span><i class="fa-solid fa-chevron-down ac-push"></i></summary>
+  {% for item in eligible %}
+  <div class="ac-line">
+    {% include "orders/item_image.html" %}
+    <div class="ac-main">
+      <small><a href="{% url 'order_detail' item.order_id %}">{{ item.order.order_number }}</a> · Delivered {{ item.options.delivered|date:"d M Y" }}</small>
+      <h3>{{ item.product_name }}</h3>
+      <span class="ac-elig"><i class="fa-regular fa-clock"></i> {{ item.options.remaining }} day{{ item.options.remaining|pluralize }} left · Until {{ item.options.deadline|date:"d M, h:i A" }}</span>
+    </div>
+    {% include "orders/return_links.html" %}
+  </div>
+  {% endfor %}
+</details>
 {% endif %}
-{% else %}
-<h1>{% if item %}{% if kind == 'replace' %}Request a replacement{% else %}Return a product{% endif %}{% else %}{{ case.number }}{% endif %}</h1>
-<div class="split"><div>
-{% if item %}
-<article>
-{% if item.product.image %}<img src="{{ item.product.image.url }}" alt="">{% endif %}
-<small>{{ item.order.order_number }}</small><h2>{{ item.product_name }}</h2>
-<p>{{ info.label }}<br>Apply by {{ info.deadline|date:"d M Y, H:i" }}</p>
-{% if kind == 'return' %}<small>Estimated refund after discounts</small><h2>&#8377;<span id="amount">{{ prices.1 }}</span></h2>
-{{ prices|json_script:"prices" }}
-{% else %}<strong>No additional charge</strong><p>Same product, shipped to the original address after approval and inspection.</p>{% endif %}
-<small>Pickup is arranged manually. Your preferred date is subject to confirmation.</small></article>
-{% else %}
-<article><span class="pill">{{ case.get_status_display }}</span>
-<small>{{ case.item.order.order_number }} &middot; {{ case.get_kind_display }}</small>
-<h2>{{ case.item.product_name }} &times; {{ case.quantity }}</h2>
-<p>{{ case.get_reason_display }}</p>
-{% if case.kind == 'return' %}<strong>Refund &middot; {{ case.refund.status|title }}</strong>
-{% if case.refund.verified %}<p>&#8377;{{ case.refund.amount }} verified {{ case.refund.verified }}</p>
-{% if not staff %}<a href="{% url 'return_pdf' case.key 'receipt' %}">Download refund receipt</a>{% endif %}
-{% else %}<p>Estimated &#8377;{{ case.estimate }} &middot; {{ case.item.order.payment_method|upper }}</p>{% endif %}{% endif %}
-{% if case.replacement_id %}<p>Free replacement &middot; {{ case.replacement.order_number }} &middot; {{ case.replacement.get_status_display }}</p>
-{% if not staff %}<a href="{% url 'track_order' case.replacement_id %}">Track replacement</a> &middot; <a href="{% url 'return_pdf' case.key 'replacement' %}">Confirmation PDF</a>{% else %}<a href="{% url 'admin:orders_order_change' case.replacement_id %}">Update shipment</a>{% endif %}{% endif %}
-<hr><strong>Manual pickup</strong><p>{{ case.address }}<br>{{ case.agent.name|default:"Preferred date" }} &middot; {{ case.pickup }}</p>
-{% if not staff %}<a href="{% url 'return_pdf' case.key 'request' %}">Request PDF</a> &middot; {% if support %}<a href="mailto:{{ support }}?subject={{ case.number }}">Contact support</a>{% else %}<a href="{% url 'return_detail' case.key %}?contact=1">Contact support</a>{% endif %}{% else %}<a href="{% url 'admin:orders_order_change' case.item.order_id %}">Review original order</a>{% endif %}
-</article>
-<article><h2>Activity</h2>
-{% for event in events %}<div class="event"><strong>{{ event.get_status_display }}</strong><small>{{ event.created|date:"d M Y, H:i" }}</small>{{ event.message|linebreaksbr }}
-{% if event.status == 'collected' and not staff %}<a href="{% url 'return_pdf' case.key 'pickup' %}">Pickup PDF</a>{% endif %}
-{% if staff %}<small>{{ event.actor|default:"Order tracking" }} &middot; Stock change {{ event.stock_delta }}</small>{% for k,v in event.internal.items %}<small>{{ k|capfirst }} &middot; {{ v }}</small>{% endfor %}{% endif %}
-{% if staff or event.actor_id == request.user.pk %}{% for photo in event.photos.all %}<a href="{% url 'return_photo' case.key photo.pk %}"><img src="{% url 'return_photo' case.key photo.pk %}" alt="Evidence"></a>{% endfor %}{% endif %}
-</div>{% endfor %}</article>
+<div class="ac-grid {% if staff or total or eligible %}wide{% endif %}">
+<div>
+  <section class="ac-card">
+    <nav class="ac-tabs" aria-label="Request type">
+      {% for key,label in tabs.items %}<a href="?tab={{ key }}"{% if key == tab %} aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
+    </nav>
+    {% if staff or total or q or status %}
+    <form class="ac-filter ac-form" method="get">
+      <input type="hidden" name="tab" value="{{ tab }}">
+      <input name="q" value="{{ q }}" maxlength="80" aria-label="Search requests" placeholder="Product, order or return ID" autocomplete="off">
+      <select name="status" aria-label="Status"><option value="">All statuses</option>{% for key,label in states.items %}<option value="{{ key }}" {% if key == status %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+      <button class="ac-btn"><i class="fa-solid fa-magnifying-glass"></i>Search</button>
+    </form>
+    {% endif %}
+    {% if not page %}
+      {% if q or status or tab != 'all' %}
+        <div class="ac-empty"><i class="fa-solid fa-magnifying-glass"></i><h2>No matching requests</h2>
+        <a class="ac-btn" href="{% if staff %}{% url 'return_admin' %}{% else %}{% url 'returns' %}{% endif %}">Clear filters</a></div>
+      {% elif staff %}
+        <div class="ac-empty"><h2>No return requests yet</h2><p>New requests will appear in this queue.</p></div>
+      {% elif eligible %}
+        <div class="ac-note">No returns or refunds yet. Select an eligible product above to start a request.</div>
+      {% else %}
+        <div class="ac-empty">
+          <svg viewBox="0 0 180 128" width="164" role="img" aria-label="Parcel with a return arrow" fill="none" stroke-linejoin="round" stroke-linecap="round">
+            <circle cx="90" cy="64" r="59" fill="currentColor" opacity=".08"/>
+            <ellipse cx="91" cy="112" rx="63" ry="6" fill="#d42656" opacity=".12"/>
+            <g stroke="#ad284a" stroke-width="2.2"><path fill="#ffcfdb" d="M45 42 89 22l45 20-45 22z"/>
+            <path fill="#fff4f6" d="M45 42v48l44 22V64z"/><path fill="#ff96b1" d="M89 64v48l45-22V42z"/>
+            <path fill="white" d="m61 35 44 21v18l12-6V50L73 29z"/><path d="m55 83 15 7m-15-13 9 4"/></g>
+            <circle cx="126" cy="88" r="26" fill="#df164d" stroke="var(--bg1)" stroke-width="4"/>
+            <path d="M115 84h14a8 8 0 0 1 0 16h-6m-1-23-7 7 7 7" stroke="white" stroke-width="3"/>
+            <path stroke="currentColor" stroke-width="2.5" d="M26 49v10m-5-5h10M145 19v12m-6-6h12M34 93h6m-3-3v6"/>
+          </svg>
+          <h2>No returns or refunds yet</h2>
+          <p>None of your items are eligible right now. Check your orders for delivery dates and return windows.</p>
+          <a class="ac-btn primary" href="{% url 'my_orders' %}">View my orders <i class="fa-solid fa-arrow-right"></i></a>
+        </div>
+      {% endif %}
+    {% endif %}
+  </section>
+  {% for r in page %}
+    <article class="ac-card">
+      <header class="ac-band"><strong>{{ r.number }}</strong> <span>{{ r.item.order.order_number }} · {{ r.created|date:"d M Y" }}</span><span class="ac-pill ac-push {{ r.tone }}">{{ r.get_status_display }}</span></header>
+      <div class="ac-line">
+        {% include "orders/item_image.html" with item=r.item %}
+        <div class="ac-main">
+          <small>{{ r.get_kind_display }} · Qty {{ r.quantity }}</small>
+          <h3>{{ r.item.product_name }}</h3>
+          <div class="ac-meta">{{ r.get_reason_display }}</div>
+          {% if r.status == 'pickup_failed' %}<small>Awaiting a new pickup date</small>{% elif r.agent_id and r.status != 'cancelled' %}<small>Pickup · {{ r.pickup|date:"d M Y" }} · {{ r.agent.name }}</small>
+          {% elif r.can_cancel %}<small>Preferred pickup · {{ r.pickup|date:"d M Y" }}</small>{% endif %}
+          {% if r.replacement_id %}<small>{{ r.replacement.order_number }} · {{ r.replacement.get_status_display }}</small>{% endif %}
+        </div>
+        <div class="ac-actions">
+        {% if r.refund.verified %}<strong class="ac-elig">₹{{ r.refund.amount }} refunded</strong>{% elif r.kind == 'return' %}<strong>Estimate ₹{{ r.estimate }}</strong><small>Refund · {{ r.refund.status|title }}</small>{% else %}<strong>Free replacement</strong>{% endif %}
+        <a class="ac-btn primary" href="{% if staff %}{% url 'return_review' r.key %}{% else %}{% url 'return_detail' r.key %}{% endif %}">{% if staff %}Review request{% else %}View Details{% endif %}<i class="fa-solid fa-chevron-right"></i></a>
+        </div>
+      </div>
+      {% if not staff %}
+      <footer class="ac-foot">
+        <a href="{% url 'return_detail' r.key %}#timeline">Track Return</a>
+        {% if r.replacement_id %}<a href="{% url 'track_order' r.replacement_id %}">Track Replacement</a>{% elif r.kind == 'replace' %}<a href="{% url 'return_detail' r.key %}#resolution">Track Replacement</a>{% else %}<a href="{% url 'return_detail' r.key %}#resolution">Track Refund</a>{% endif %}
+        {% if r.refund.verified %}<a href="{% url 'return_pdf' r.key 'receipt' %}">Download Refund Receipt</a>{% endif %}
+        {% if r.can_cancel %}<a href="{% url 'return_detail' r.key %}?cancel=1#action">Cancel Request</a>{% endif %}
+        <a class="ac-push" href="{% url 'return_detail' r.key %}?contact=1#action">Contact Support</a>
+      </footer>
+      {% endif %}
+    </article>
+  {% endfor %}
+  {% if page.has_other_pages %}
+  <nav class="ac-row ac-center">
+    {% if page.has_previous %}<a href="?tab={{ tab }}&amp;q={{ q|urlencode }}&amp;status={{ status|urlencode }}&amp;page={{ page.previous_page_number }}">Previous</a>{% endif %}
+    Page {{ page.number }} of {{ page.paginator.num_pages }}
+    {% if page.has_next %}<a href="?tab={{ tab }}&amp;q={{ q|urlencode }}&amp;status={{ status|urlencode }}&amp;page={{ page.next_page_number }}">Next</a>{% endif %}
+  </nav>
+  {% endif %}
+</div>
+{% if not staff and not total and not eligible %}
+  <aside class="ac-card ac-body ac-guide"><h2>How returns work</h2>
+    <div><span class="ac-ico rose"><i class="fa-solid fa-box-open"></i></span><div><strong>Choose an item</strong><p>Open a delivered order and check the deadline beside the product.</p></div></div>
+    <div><span class="ac-ico blue"><i class="fa-solid fa-right-left"></i></span><div><strong>Pick a resolution</strong><p>Select a refund or a free replacement when the policy allows it.</p></div></div>
+    <div><span class="ac-ico mint"><i class="fa-solid fa-truck-fast"></i></span><div><strong>Follow your pickup</strong><p>After approval, track pickup, inspection and the final outcome here.</p></div></div>
+  </aside>
 {% endif %}
 </div>
-{% if form %}<form method="post" enctype="multipart/form-data">{% csrf_token %}
-<h2>{% if item %}Request details{% else %}Update request{% endif %}</h2>
-{% if staff and case.status == 'refund_processing' %}<p>Record only a verified manual refund. This form sends no money.</p>{% endif %}
-{{ form.as_p }}
-{% if photos %}<label>Supporting photos (up to 4, 5 MB each)<input type="file" id="photos" name="photos" multiple accept="image/jpeg,image/png,image/webp"></label><div id="preview"></div>{% endif %}
-<small>Never share a PIN, OTP, password or card details.</small>
-<button>{% if item %}Confirm request{% else %}Confirm update{% endif %}</button></form>{% endif %}
-</div>
-{% endif %}
-</div>
-<script>
-(() => {
- const photos=document.querySelector('#photos'), preview=document.querySelector('#preview');
- photos?.addEventListener('change',()=>{
-   preview.replaceChildren();
-   for(const file of [...photos.files].slice(0,4)){
-     if(file.size>5242880)continue;
-     const img=new Image();img.onload=()=>URL.revokeObjectURL(img.src);
-     img.src=URL.createObjectURL(file);preview.append(img);
-   }
- });
- const values=document.querySelector('#prices'), qty=document.querySelector('#id_quantity');
- if(values && qty){
-   const prices=JSON.parse(values.textContent);
-   const update=()=>document.querySelector('#amount').textContent=prices[qty.value]||'--';
-   qty.addEventListener('input',update);update();
- }
-})();
-</script>
 {% endblock %}

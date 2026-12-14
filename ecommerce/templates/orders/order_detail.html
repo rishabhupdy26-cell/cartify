@@ -1,53 +1,18 @@
-{% extends 'base.html' %}
-{% load i18n %}
-{% block title %}{% trans "Order" %} {{ order.order_number }}{% endblock %}
-{% block content %}
-{% if order.payment_method == 'upi' %}
-  <div class="container pt-3"><a class="btn btn-primary btn-sm" href="{% url 'upi_payment' order.pk %}">View UPI payment</a></div>
-{% endif %}
-<div class="container page" style="max-width:700px;">
-  <div class="flex-between mb-3">
-    <h1 style="font-size:1.75rem;font-weight:800;">{{ order.order_number }}</h1>
-    <div style="display:flex;gap:8px;">
-      {% if order.payment_method != 'upi' or order.can_track %}<a href="{% url 'track_order' order.pk %}" class="btn btn-primary"><i class="fa-solid fa-truck-fast me-1"></i> {% trans "Track Order" %}</a>{% endif %}
-      <a href="/orders/my-orders/" class="btn btn-outline">{% trans "Back to Orders" %}</a>
-    </div>
-  </div>
-  <div class="grid-2 mb-3">
-    <div class="card" style="padding:1.5rem;">
-      <h3 style="font-weight:700;margin-bottom:1rem;">{% trans "Order Info" %}</h3>
-      <div class="flex-between mb-1"><span class="text-muted">{% trans "Status" %}</span><span class="tag tag-warning">{{ order.get_status_display }}</span></div>
-      <div class="flex-between mb-1"><span class="text-muted">{% trans "Payment" %}</span><span>{{ order.payment_method|upper }}</span></div>
-      <div class="flex-between mb-1"><span class="text-muted">{% trans "Pay Status" %}</span><span>{{ order.payment_label }}</span></div>
-      <div class="flex-between"><span class="text-muted">{% trans "Date" %}</span><span>{{ order.created_at|date:"d M Y, H:i" }}</span></div>
-    </div>
-    <div class="card" style="padding:1.5rem;">
-      <h3 style="font-weight:700;margin-bottom:1rem;">{% trans "Shipping To" %}</h3>
-      <strong>{{ order.full_name }}</strong><br>
-      <span class="text-muted">{{ order.phone }}</span><br>
-      {{ order.address }}, {{ order.city }}, {{ order.state }} - {{ order.pincode }}
-    </div>
-  </div>
-  <div class="card" style="padding:1.25rem 1.5rem;">
-    <div style="font-weight:700;margin-bottom:1rem;font-size:.95rem;"><i class="fa-solid fa-bag-shopping me-2" style="color:var(--accent);"></i>{% trans "Items" %} ({{ order.items.count }})</div>
-    {% for item in order.items.all %}
-    <div style="display:flex;gap:14px;align-items:center;padding:12px 0;border-bottom:1px solid var(--border);">
-      {% if item.product %}{% with pimg=item.product.images.all.0 %}{% if pimg and pimg.image %}<img src="{{ pimg.image.url }}" alt="{{ item.product_name }}" style="width:52px;height:52px;border-radius:var(--radius-xs);object-fit:cover;background:var(--bg0);flex-shrink:0;">{% elif item.product.image %}<img src="{{ item.product.image.url }}" alt="{{ item.product_name }}" style="width:52px;height:52px;border-radius:var(--radius-xs);object-fit:cover;background:var(--bg0);flex-shrink:0;">{% else %}<div style="width:52px;height:52px;border-radius:var(--radius-xs);background:var(--bg0);display:flex;align-items:center;justify-content:center;font-size:1.2rem;color:var(--text-light);flex-shrink:0;"><i class="fa-solid fa-box-open"></i></div>{% endif %}{% endwith %}{% else %}<div style="width:52px;height:52px;border-radius:var(--radius-xs);background:var(--bg0);display:flex;align-items:center;justify-content:center;font-size:1.2rem;color:var(--text-light);flex-shrink:0;"><i class="fa-solid fa-box-open"></i></div>{% endif %}
-      <div style="flex:1;min-width:0;">
-        <div style="font-size:.85rem;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ item.product_name }}</div>
-        <div style="font-size:.75rem;color:var(--text-light);">{% trans "Qty:" %} {{ item.quantity }} &times; ₹{{ item.price }}</div>
-        {% include 'orders/return_links.html' %}
-      </div>
-      <div style="font-size:.88rem;font-weight:700;color:var(--text);">₹{{ item.subtotal }}</div>
-    </div>
-    {% endfor %}
-    <div style="display:flex;justify-content:flex-end;align-items:center;gap:8px;padding-top:12px;margin-top:4px;">
-      {% if order.discount_amount > 0 %}
-      <span style="font-size:.82rem;color:var(--text-light);margin-right:auto;">{% trans "Discount:" %} <span style="color:var(--success);font-weight:600;">-₹{{ order.discount_amount }}</span></span>
-      {% endif %}
-      <span style="font-size:.85rem;color:var(--text-light);">{% trans "Total:" %}</span>
-      <span style="font-size:1.15rem;font-weight:800;color:var(--accent);">₹{{ order.total_amount }}</span>
-    </div>
-  </div>
+{% extends "orders/aftercare_base.html" %}
+{% block title %}Order {{ order.order_number }} | Cartify{% endblock %}
+{% block care %}
+<nav class="ac-crumb"><a href="{% url 'my_orders' %}">My Orders</a> / Order details</nav>
+<div class="ac-heading"><h1>{{ order.order_number }}</h1><a class="ac-btn" href="{% url 'returns' %}">My Returns &amp; Refunds</a></div>
+{% include "orders/order_card.html" with expanded=True %}
+<div class="ac-grid">
+  <article class="ac-card ac-body"><h2>Delivery address</h2>
+    <strong>{{ order.full_name }}</strong><p>{{ order.address }}, {{ order.city }}, {{ order.state }} {{ order.pincode }}<br>{{ order.phone }}</p>
+    {% if order.delivered %}<small>Delivered {{ order.delivered|date:"d M Y, h:i A" }}</small>{% endif %}
+  </article>
+  <article class="ac-card ac-body"><h2>Order summary</h2>
+    <dl class="ac-dl"><dt>Placed</dt><dd>{{ order.created_at|date:"d M Y, h:i A" }}</dd>
+    {% if order.discount_amount %}<dt>Discount</dt><dd>−₹{{ order.discount_amount }}</dd>{% endif %}
+    <dt>Total</dt><dd><strong>₹{{ order.total_amount }}</strong></dd></dl>
+  </article>
 </div>
 {% endblock %}

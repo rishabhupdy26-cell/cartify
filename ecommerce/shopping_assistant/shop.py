@@ -485,26 +485,35 @@ def customer_returns(turn, args):
     rows = ReturnRequest.objects.filter(customer=user,item__order__user=user)
     if ref:
         rows = rows.filter(item__order_id=int(ref[1]))
+    case_ref = re.search(r'\bRET-([a-fA-F0-9]{12})\b',turn.text,re.I)
+    if case_ref:
+        rows = rows.filter(ReturnRequest.number_query(case_ref[1]))
     lines = []
     for case in rows.order_by('-updated')[:4]:
         line = f'{case.number} / {case.item.product_name}: {case.get_status_display()}.'
         if case.status == 'scheduled':
             line += f' Manual pickup: {case.pickup}.'
         if case.status in ('rejected','failed','refund_rejected'):
-            line += ' '+case.events.last().message
+            decision = next((e for e in case.events.all() if e.status == case.status and e.message), None)
+            if decision: line += ' '+decision.message
         if case.kind == 'return':
             line += (f' Verified refund INR {case.refund.amount}. Receipt in Details.' if case.refund.verified
                      else f' Estimate INR {case.estimate}. Refund: {case.refund.status}.')
         if case.replacement_id:
             line += ' Replacement: '+case.replacement.get_status_display()
+            tracking = getattr(case.replacement,'tracking',None)
+            if tracking and tracking.estimated_delivery_time and case.replacement.status!='delivered':
+                line += f' Estimated delivery: {timezone.localtime(tracking.estimated_delivery_time):%d %b %Y}.'
         lines.append(line)
     orders = Order.objects.filter(user=user,status='delivered')
     order = orders.filter(pk=int(ref[1])).first() if ref else orders.first()
-    if order:
+    if order and not case_ref:
         for item in order.items.all()[:5]:
             info = eligibility(item)
             lines.append(f"{order.order_number} / {item.product_name}: {info['label']}. "
                          f"Eligible quantity: {info['available']}. " +
+                         (f"{info['remaining']} day(s) left. " if info.get('remaining') else info.get('explanation','')+' ') +
+                         ('Request a replacement in My Orders with a photo of the issue. ' if info.get('replace') else '') +
                          (f"Deadline: {timezone.localtime(info['deadline']):%d %b %Y %H:%M}." if info.get('deadline') else ''))
     turn.local_answer = '\n'.join(lines) or 'No matching returns or delivered items.'
     turn.panel = {'kind':'link','label':'My returns' if rows.exists() else 'My orders',

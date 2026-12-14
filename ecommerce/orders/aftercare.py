@@ -47,12 +47,13 @@ class ReturnPolicy(models.Model):
         return f"{self.get_mode_display()} within {self.days} days of delivery"
 
 
-def policy(product):
+def policy(product, default=None):
     if not product:
         return ReturnPolicy(mode="none")
     return (
         getattr(product, "returnpolicy", None)
-        or ReturnPolicy.objects.filter(category_id=product.category_id, product=None).first()
+        or getattr(product.category, "returnpolicy", None)
+        or default
         or ReturnPolicy.objects.filter(category=None, product=None).first()
         or ReturnPolicy()
     )
@@ -134,6 +135,7 @@ STATES = {
 
 
 class ReturnRequest(models.Model):
+    submission = models.UUIDField(null=True, unique=True, editable=False)
     key = models.UUIDField(unique=True, default=uuid.uuid4, editable=False)
     item = models.ForeignKey(OrderItem, related_name="returns", on_delete=models.PROTECT)
     customer = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
@@ -166,9 +168,31 @@ class ReturnRequest(models.Model):
             ("inspect_return", "Inspect returned merchandise"),
         ]
 
+    @staticmethod
+    def number_query(prefix):
+        """Match a separator-free public ID prefix on native UUID and text backends."""
+        prefix = prefix.upper().removeprefix("RET-").replace("-", "")
+        if not 1 <= len(prefix) <= 32 or any(c not in "0123456789ABCDEF" for c in prefix):
+            return Q(pk__in=[])
+        return Q(key__range=(uuid.UUID(prefix.ljust(32, "0")), uuid.UUID(prefix.ljust(32, "f"))))
+
     @property
     def number(self):
         return "RET-" + self.key.hex[:12].upper()
+
+    @property
+    def can_cancel(self):
+        return "cancelled" in self.next_steps()
+
+    @property
+    def tone(self):
+        if self.status in ("completed", "refund_completed", "replacement_delivered", "passed"):
+            return "good"
+        if self.status in ("rejected", "failed", "refund_failed", "refund_rejected", "pickup_failed"):
+            return "bad"
+        if self.status == "cancelled":
+            return "neutral"
+        return "pending"
 
     def next_steps(self):
         steps = FLOW.get(self.status, "").split()
@@ -182,6 +206,8 @@ class ReturnRequest(models.Model):
 
 
 class RefundTransaction(models.Model):
+    destination = models.BinaryField(null=True, editable=False)
+    requested_at = models.DateTimeField(null=True, editable=False)
     request = models.OneToOneField(ReturnRequest, related_name="refund", on_delete=models.PROTECT)
     status = models.CharField(max_length=24, default="requested", db_index=True)
     reference = models.CharField(max_length=35, null=True, unique=True)
@@ -212,9 +238,13 @@ class RefundTransaction(models.Model):
 
 
 class ReturnEvent(models.Model):
-    request = models.ForeignKey(ReturnRequest, related_name="events", on_delete=models.PROTECT)
+    request = models.ForeignKey(
+        ReturnRequest, related_name="events", null=True, on_delete=models.PROTECT
+    )
+    order = models.ForeignKey(Order, related_name="support_events", null=True, on_delete=models.PROTECT)
+    seen = models.BooleanField(default=False)
     actor = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.PROTECT)
-    status = models.CharField(max_length=32, choices=STATES)
+    status = models.CharField(max_length=32, choices={**STATES, "support": "Order support"})
     message = models.TextField(blank=True)
     internal = models.JSONField(default=dict)
     stock_delta = models.IntegerField(default=0)
@@ -222,6 +252,15 @@ class ReturnEvent(models.Model):
 
     class Meta:
         ordering = ["pk"]
+        constraints = [
+            models.CheckConstraint(
+                condition=(
+                    Q(request__isnull=False, order__isnull=True)
+                    | Q(request__isnull=True, order__isnull=False, status="support")
+                ),
+                name="case_or_order_message",
+            )
+        ]
 
 
 class ReturnEvidence(models.Model):
