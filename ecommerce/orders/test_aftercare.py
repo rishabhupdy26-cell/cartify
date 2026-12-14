@@ -54,6 +54,23 @@ class Returns(TestCase):
         self.agent = DeliveryAgent.objects.create(name="Agent")
         self.client.force_login(self.user)
 
+    def test_empty_return_history_and_staff_queue(self):
+        response = self.client.get(reverse("returns"))
+        self.assertContains(response, "No returns or refunds yet")
+        self.assertContains(response, "View my orders")
+        self.client.force_login(self.staff)
+        self.assertContains(self.client.get(reverse("return_admin")), "No return requests yet")
+
+    def test_filters_with_no_matches_render_the_list(self):
+        case = self.create()
+        for user, route in [(self.user, "returns"), (self.staff, "return_admin")]:
+            self.client.force_login(user)
+            for params in [{"q": "absent product"}, {"status": "completed"}]:
+                response = self.client.get(reverse(route), params)
+                self.assertContains(response, "No matching requests")
+                self.assertContains(response, "Clear filters")
+                self.assertNotContains(response, case.number)
+
     def create(self, kind="return", qty=1):
         return submit(
             self.user, self.item.pk, kind, qty, "damage", "issue", self.date, self.order.pk, [b"private"]

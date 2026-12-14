@@ -27,7 +27,7 @@
 {% if staff %}<a href="{% url 'admin:index' %}">Dashboard</a> / <a href="{% url 'return_admin' %}">Return queue</a>
 {% if perms.orders.view_business_analytics %} / <a href="{% url 'business_analytics:overview' %}?report=returns">Reports &amp; downloads</a>{% endif %}
 {% else %}<a href="{% url 'my_orders' %}">My orders</a> / <a href="{% url 'returns' %}">Returns &amp; refunds</a>{% endif %}
-{% if page %}
+{% if page is not None %}
 <h1>{% if staff %}Returns, replacements &amp; refunds{% else %}My returns &amp; refunds{% endif %}</h1>
 {% if stats %}<div class="metrics">{% for label,n in stats.items %}<div><small>{{ label }}</small><strong>{{ n }}</strong></div>{% endfor %}</div>{% endif %}
 <form class="rowbox"><input class="fill" name="q" value="{{ q }}" aria-label="Search" placeholder="Product, order or return ID"><select class="fill" name="status" aria-label="Status"><option value="">All statuses</option>{% for k,v in states.items %}<option value="{{ k }}" {% if k == status %}selected{% endif %}>{{ v }}</option>{% endfor %}</select><button>Search</button></form>
@@ -40,10 +40,26 @@
 {% if r.refund.verified %}Refunded &#8377;{{ r.refund.amount }}{% elif r.kind == 'return' %}Estimate &#8377;{{ r.estimate }}{% endif %}</div>
 <span class="pill">{{ r.get_status_display }}</span>
 <a href="{% if staff %}{% url 'return_review' r.key %}{% else %}{% url 'return_detail' r.key %}{% endif %}">View details &rarr;</a></article>
-{% empty %}<article>No matching requests. Open a delivered order to check eligibility.</article>{% endfor %}
+{% empty %}
+<article>
+{% if q or status %}
+  <h2>No matching requests</h2>
+  <a href="{% if staff %}{% url 'return_admin' %}{% else %}{% url 'returns' %}{% endif %}">Clear filters</a>
+{% elif staff %}
+  <h2>No return requests yet</h2>
+  <p>New return and replacement requests will appear here.</p>
+{% else %}
+  <h2>No returns or refunds yet</h2>
+  <p>Open a delivered order to check which items you can return or replace.</p>
+  <a href="{% url 'my_orders' %}">View my orders &rarr;</a>
+{% endif %}
+</article>
+{% endfor %}
+{% if page.has_other_pages %}
 {% if page.has_previous %}<a href="?q={{ q|urlencode }}&status={{ status|urlencode }}&page={{ page.previous_page_number }}">Previous</a>{% endif %}
 {{ page.number }} / {{ page.paginator.num_pages }}
 {% if page.has_next %}<a href="?q={{ q|urlencode }}&status={{ status|urlencode }}&page={{ page.next_page_number }}">Next</a>{% endif %}
+{% endif %}
 {% else %}
 <h1>{% if item %}{% if kind == 'replace' %}Request a replacement{% else %}Return a product{% endif %}{% else %}{{ case.number }}{% endif %}</h1>
 <div class="split"><div>
