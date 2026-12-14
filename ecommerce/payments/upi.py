@@ -253,6 +253,11 @@ def customer_action(payment_id, actor, action):
             set_state(payment, 'expired', 'Order cancelled. Submit a reference here if money already left your account.')
         audit(payment, 'customer_cancelled', actor)
     elif action == 'refund' and payment.status == 'completed':
+        from orders.aftercare import ReturnRequest, RELEASED
+        if payment.order.status == 'delivered':
+            raise ValidationError('Open My Orders to request an item return or replacement.')
+        if ReturnRequest.objects.filter(item__order=payment.order).exclude(status__in=RELEASED).exists():
+            raise ValidationError('Use My Returns for this order. A separate payment refund would overlap.')
         set_state(payment, 'refund_pending', 'Refund requested. Cartify will review your request.')
         audit(payment, 'refund_requested', actor)
     elif not (action == 'cancel' and payment.status == 'expired'):
@@ -319,6 +324,9 @@ def review(payment_id, actor, action, *, submission_id=None, received=None, chec
         if not checked or received != payment.received_amount:
             raise ValidationError('Confirm the completed manual refund and enter the exact verified amount returned.')
         reference = reference_for(refund_reference, payment.order.payment_demo)
+        from orders.aftercare import RefundTransaction
+        if RefundTransaction.objects.filter(reference=reference).exists():
+            raise ValidationError('Refund reference already in use.')
         if reference == payment.verified_reference:
             raise ValidationError('Use the outgoing refund reference, separate from the incoming transfer.')
         try:

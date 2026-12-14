@@ -292,3 +292,7 @@ if IS_PRODUCTION:
     CSRF_COOKIE_SECURE = True
     SECURE_BROWSER_XSS_FILTER = True
     X_FRAME_OPTIONS = 'DENY'
+
+# Return policy opt-in. Coupons are otherwise consumed by the original order.
+RESTORE_VALID_DAILY_COUPON = os.environ.get('RESTORE_VALID_DAILY_COUPON','').lower() == 'true'
+RETURN_SUPPORT_EMAIL = os.environ.get('RETURN_SUPPORT_EMAIL','').strip()

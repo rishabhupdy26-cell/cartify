@@ -21,12 +21,13 @@ SECTIONS = {
     'overview': 'Overview', 'sales': 'Sales', 'revenue': 'Revenue', 'products': 'Products',
     'categories': 'Categories', 'customers': 'Customers', 'inventory': 'Inventory',
     'orders': 'Orders & delivery', 'payments': 'Payments', 'promotions': 'Promotions', 'behaviour': 'Shopping funnel',
-    'forecast': 'Sales forecast', 'insights': 'AI business insights', 'exports': 'Reports & exports',
+    'returns': 'Returns and refunds', 'forecast': 'Sales forecast', 'insights': 'AI business insights', 'exports': 'Reports & exports',
 }
 NOTES = {
+    'returns': 'Original order dates and selected scope. Rates use inspected and accepted units divided by delivered units. Demo orders excluded.',
     'overview': 'Orders are grouped by the date placed in Cartify’s time zone. Revenue uses orders that are currently delivered and meet the recorded payment rules. Snapshot KPIs such as stock have no historical baseline.',
     'sales': 'Sales means units sold on eligible delivered orders. Product, category and brand filters allocate checkout discounts and identifiable shipping proportionally across matching order lines.',
-    'revenue': 'Gross order value is the checkout total plus its recorded checkout discount, after merchandise markdowns. Net revenue after refunds and profit need a refund ledger and historical costs.',
+    'revenue': 'Gross order value is the checkout total plus its recorded checkout discount, after merchandise markdowns. Verified item refunds reduce recognised revenue in the original order period. Profit requires historical costs.',
     'products': 'Sales and demand use delivered orders. Views and wishlist additions begin when event collection starts. Current markdowns use catalog prices. Product revenue excludes shipping.',
     'categories': 'Merchandise revenue excludes shipping. Product counts, average catalog price and available units reflect the current product catalog.',
     'customers': 'Customer counts exclude staff accounts. Returning buyers had an earlier eligible purchase. Retention is the share of previous-period buyers who bought again. Geographic figures use states with at least five eligible orders.',
@@ -141,6 +142,7 @@ def make_reports(selection):
     from .forecast import forecast_report
     from payments.reporting import report as payment_report
 
+    sections['returns'] = return_report(selection, ids)
     sections['payments'] = payment_report(selection)
     sections['forecast'] = forecast_report(selection)
     if sections['forecast']['tables'] and sections['forecast']['tables'][-1]['rows']:
@@ -257,8 +259,8 @@ def revenue(current, previous):
         ('Coupon discount subset', current.coupon_discount, previous.coupon_discount),
         ('Identifiable shipping charges', current.shipping if not current.unknown_shipping else None,
          previous.shipping if not previous.unknown_shipping else None),
-        ('Refund amounts', None, None),
-        ('Net revenue after refunds', None, None),
+        ('Verified item refunds', current.refunds, previous.refunds),
+        ('Net revenue after refunds', current.revenue, previous.revenue),
         ('Recorded cost of goods', None, None),
         ('Gross profit', None, None),
         ('Gross margin (%)', None, None),
@@ -596,3 +598,41 @@ def behaviour(events):
                      table('Popular search terms and no-result searches', ['Search term', 'Searches', 'No results'], events['searches']),
                  ], charts=[chart('Shopping conversion funnel', 'funnel', [name for name, _ in observed],
                                  [dataset('Sessions', counts)])])
+
+
+def return_report(selection, ids):
+    from orders.aftercare import ReturnRequest
+    from .metrics import scoped_orders
+    lines = OrderItem.objects.filter(order__in=scoped_orders(selection).filter(status='delivered',total_amount__gt=0))
+    if selection.product_scoped:
+        lines = lines.filter(product_id__in=ids)
+    cases = ReturnRequest.objects.filter(item__in=lines)
+    tables = []
+    for field, title in [('product_name','Product'),('product__category__name','Category')]:
+        totals = lines.order_by().values(field).annotate(n=Sum('quantity'))
+        key = 'item__'+field
+        accepted = {row[key]:row['n'] for row in cases.exclude(disposition='').values(key).annotate(n=Sum('quantity'))}
+        rows = [(r[field] or 'Archived',r['n'],accepted.get(r[field],0),percentage(accepted.get(r[field],0),r['n']))
+                for r in totals if r[field] in accepted]
+        tables.append(table(title+' return rates',[title,'Delivered','Accepted','Rate (%)'],
+                            sorted(rows,key=lambda r:-r[2])))
+    for field,title in [('reason','Reason'),('disposition','Inspection outcome'),('status','Status'),
+                        ('customer_id','Customer ID')]:
+        rows = [(r[field] or 'Pending',r['n'],r['units'],r['amount'] or ZERO) for r in
+                cases.values(field).annotate(n=Count('pk'),units=Sum('quantity'),amount=Sum('refund__amount')).order_by('-n')]
+        tables.append(table(title,[title,'Requests','Units','Verified INR'],rows))
+    periods = defaultdict(lambda:[0,0,0,ZERO])
+    for case in cases.select_related('refund','item__order'):
+        values = periods[bucket(timezone.localtime(case.item.order.created_at),selection.grain)]
+        values[0] += 1
+        values[1] += case.kind=='replace'
+        values[2] += case.kind=='replace' and case.status in ('replacement_delivered','completed')
+        if hasattr(case,'refund') and case.refund.verified:
+            values[3] += case.refund.amount
+    tables.append(table('Order periods',['Period','Requests','Replacements','Delivered replacements','Refund INR'],
+                        [(label,*row) for label,row in periods.items()]))
+    tables.append(table('Processing time',['Request','Type','Hours to completion'],
+        [(c.number,c.kind,round((c.updated-c.created).total_seconds()/3600,2)) for c in cases.filter(status='completed')]))
+    reasons = tables[2]['rows']
+    return group('Returns and refunds', tables=tables, charts=[
+        chart('Reasons','bar',[r[0] for r in reasons],[dataset('Requests',[r[1] for r in reasons])])])

@@ -7,10 +7,22 @@ from django.core.management.base import BaseCommand, CommandError
 class Command(BaseCommand):
     help = "Create or update the configured Django superuser."
 
+    def add_arguments(self, parser):
+        parser.add_argument("--create-only", action="store_true",
+                            help="Bootstrap an empty installation without changing existing accounts.")
+
     def handle(self, *args, **options):
         username = os.environ.get("ADMIN_USERNAME", "admin").strip()
         email = os.environ.get("ADMIN_EMAIL", "admin@shop.com").strip()
         password = os.environ.get("ADMIN_PASSWORD", "").strip()
+        User = get_user_model()
+        if options["create_only"] and (
+            User.objects.filter(is_superuser=True).exists()
+            or User.objects.filter(username=username).exists()
+            or User.objects.filter(email__iexact=email).exists()
+        ):
+            self.stdout.write("Keeping existing accounts unchanged.")
+            return
 
         if not username:
             raise CommandError("ADMIN_USERNAME cannot be empty.")
@@ -19,7 +31,6 @@ class Command(BaseCommand):
         if not password:
             raise CommandError("ADMIN_PASSWORD must be set.")
 
-        User = get_user_model()
         user = User.objects.filter(username=username).first()
 
         if user is None:
@@ -34,13 +45,4 @@ class Command(BaseCommand):
             user.save()
             action = "updated"
 
-        duplicate_admins = User.objects.filter(is_superuser=True).exclude(pk=user.pk)
-        duplicate_count = duplicate_admins.count()
-        duplicate_admins.delete()
-
-        self.stdout.write(
-            self.style.SUCCESS(
-                f"Superuser '{username}' {action}; password synchronized; "
-                f"{duplicate_count} duplicate superuser account(s) removed."
-            )
-        )
+        self.stdout.write(self.style.SUCCESS(f"Superuser '{username}' {action}."))

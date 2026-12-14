@@ -1,0 +1,8 @@
+{% load aftercare %}
+{% return_options item as opt %}
+<div style="white-space:normal;font-size:.82rem;line-height:1.65;margin-top:6px">
+{% if not compact %}{{ opt.label }}{% if opt.deadline %} &middot; Until {{ opt.deadline|date:"d M Y H:i" }}{% endif %}{% if opt.missing %} &middot; Delivery date needs verification{% endif %}<br>{% endif %}
+{% if compact and opt.available %}{{ item.product_name|truncatechars:24 }}<br>{% endif %}
+{% if opt.refund %}<a class="btn btn-outline btn-sm" href="{% url 'return_start' item.pk 'return' %}">Return product</a>{% endif %}
+{% if opt.replace %}<a class="btn btn-outline btn-sm" href="{% url 'return_start' item.pk 'replace' %}">Replace product</a>{% elif opt.available %} Replacement out of stock{% endif %}
+</div>

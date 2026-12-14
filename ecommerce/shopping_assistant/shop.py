@@ -172,7 +172,8 @@ def catalog_search(query='', max_price=None, sort='relevance', category_ids=(), 
 
 
 def product_details(product, row):
-    return {**public_product(row), 'description': product.description[:800], 'features': product.feature_list[:12]}
+    from orders.aftercare import policy
+    return {**public_product(row), 'return_policy':policy(product).label, 'description': product.description[:800], 'features': product.feature_list[:12]}
 
 
 def eligible_coupons(user):
@@ -194,8 +195,8 @@ def eligible_coupons(user):
 FAQ = {
     'delivery': ('Cartify currently lists standard delivery at no extra charge at checkout. '
                  'Sign in and open My Orders to see an estimate if tracking has one.', 'my_orders'),
-    'returns': ('Cartify advertises easy returns. Return windows and eligibility are not published in the store. '
-                'Open the order to find its details before asking the seller about a return.', 'my_orders'),
+    'returns': ('Check each item in My Orders for its delivery-based deadline. Select Return or Replace, '
+                'choose the quantity, attach evidence and confirm. Track pickup and download verified refund receipts in My Returns.', 'my_orders'),
     'payments': ('Cartify checkout lists cash on delivery and available online payment methods. '
                  'Check the options shown at checkout for your order.', 'cart'),
     'account': ('Use the login page to sign in with your password or request an email code. '
@@ -471,7 +472,47 @@ def support_answer(turn, args):
     return {'answer': answer, 'url': reverse(route)}
 
 
+def customer_returns(turn, args):
+    from orders.aftercare import ReturnRequest
+    from orders.return_service import eligibility
+    turn.topic, turn.private = 'orders', True
+    user = turn.request.user
+    if not user.is_authenticated:
+        turn.local_answer = 'Sign in to check returns.'
+        turn.panel = {'kind':'link','label':'Sign in','url':reverse('login')}
+        return
+    ref = ORDER_REF.search(turn.text)
+    rows = ReturnRequest.objects.filter(customer=user,item__order__user=user)
+    if ref:
+        rows = rows.filter(item__order_id=int(ref[1]))
+    lines = []
+    for case in rows.order_by('-updated')[:4]:
+        line = f'{case.number} / {case.item.product_name}: {case.get_status_display()}.'
+        if case.status == 'scheduled':
+            line += f' Manual pickup: {case.pickup}.'
+        if case.status in ('rejected','failed','refund_rejected'):
+            line += ' '+case.events.last().message
+        if case.kind == 'return':
+            line += (f' Verified refund INR {case.refund.amount}. Receipt in Details.' if case.refund.verified
+                     else f' Estimate INR {case.estimate}. Refund: {case.refund.status}.')
+        if case.replacement_id:
+            line += ' Replacement: '+case.replacement.get_status_display()
+        lines.append(line)
+    orders = Order.objects.filter(user=user,status='delivered')
+    order = orders.filter(pk=int(ref[1])).first() if ref else orders.first()
+    if order:
+        for item in order.items.all()[:5]:
+            info = eligibility(item)
+            lines.append(f"{order.order_number} / {item.product_name}: {info['label']}. "
+                         f"Eligible quantity: {info['available']}. " +
+                         (f"Deadline: {timezone.localtime(info['deadline']):%d %b %Y %H:%M}." if info.get('deadline') else ''))
+    turn.local_answer = '\n'.join(lines) or 'No matching returns or delivered items.'
+    turn.panel = {'kind':'link','label':'My returns' if rows.exists() else 'My orders',
+                  'url':reverse('returns' if rows.exists() else 'my_orders')}
+
+
 TOOLS = {
+    'get_my_returns': (Args, customer_returns, 'Privately display personal return eligibility, pickup, replacement and refund status or receipts. Read only.'),
     'search_products': (SearchArgs, search_products, 'Search active in-stock Cartify products with short product terms and an optional exact rupee budget. Use discount sort for highest discounts.'),
     'get_product_details': (ProductArgs, get_product_details, 'Get actual product specifications and current prices using a product ID or name.'),
     'get_product_reviews': (ProductArgs, product_reviews, 'Retrieve actual published customer reviews and rating for a product. Reviewer identities are omitted.'),

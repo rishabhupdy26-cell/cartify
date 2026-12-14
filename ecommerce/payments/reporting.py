@@ -35,7 +35,13 @@ def report(selection):
     for when, value in verified.iterator():
         by_day[timezone.localtime(when).date()][0] += value
         collected += value
-    for when, value in refunded.iterator():
+    from itertools import chain
+    from orders.aftercare import RefundTransaction
+    item_refunds = RefundTransaction.objects.filter(
+        request__item__order_id__in=payments.values('order_id'), verified__gte=start, verified__lt=end)
+    if selection.product_scoped:
+        item_refunds = item_refunds.filter(request__item__product__in=scoped_products(selection))
+    for when, value in chain(refunded.iterator(), item_refunds.values_list('verified', 'amount')):
         by_day[timezone.localtime(when).date()][1] += value
         refunds += value
     buckets = defaultdict(lambda: [ZERO, ZERO])

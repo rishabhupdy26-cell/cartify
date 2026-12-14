@@ -11,3 +11,6 @@ ecommerce/media
 ecommerce/staticfiles
 ecommerce/create_admin.py
 *.tar.gz
+
+**/return-demo.sqlite3*
+**/return-demo-media/

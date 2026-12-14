@@ -140,6 +140,9 @@ class BusinessAnalyticsTests(TestCase):
             legacy.save(update_fields=['notes'])
         self.assertFalse(AnalyticsEvent.objects.exists())
         pending = self.order(status='shipped')
+        # A fixed 02:00 fixture is still in the future during early-morning runs.
+        pending.created_at = min(pending.created_at, timezone.now())
+        pending.save(update_fields=['created_at'])
         token = uuid4()
         AnalyticsEvent.objects.create(kind='order', dedupe='order', session_token=token, order=pending)
         with self.captureOnCommitCallbacks(execute=True):

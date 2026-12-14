@@ -51,7 +51,7 @@
             {% csrf_token %}
             {% if can_cancel %}<button type="submit" class="btn btn-outline btn-sm" name="action" value="cancel">Cancel order</button>{% endif %}
             {% if can_restart and not order.payment_demo %}<button type="submit" class="btn btn-outline btn-sm" name="action" value="restart" data-upi-restart>{% if payment.status == 'expired' %}Retry from cart{% else %}Change payment method{% endif %}</button>{% endif %}
-            {% if payment.status == 'completed' %}<button type="submit" class="btn btn-outline btn-sm" name="action" value="refund">Request refund</button>{% endif %}
+            {% if payment.status == 'completed' and payment.order.status == 'delivered' %}<a href="{% url 'order_detail' payment.order_id %}">Returns and replacements</a>{% elif payment.status == 'completed' %}<button type="submit" class="btn btn-outline btn-sm" name="action" value="refund">Request refund</button>{% endif %}
           </form>
         {% endif %}
       </section>

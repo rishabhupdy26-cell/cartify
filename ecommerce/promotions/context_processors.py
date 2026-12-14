@@ -39,6 +39,17 @@ def admin_notifications_processor(request):
     low_stock_count = Product.objects.filter(is_active=True, stock__lte=LOW_STOCK_THRESHOLD).count()
 
     notifications = []
+    returns_count = 0
+    if request.user.has_perm('orders.change_returnrequest'):
+        from orders.aftercare import ReturnRequest
+        from django.urls import reverse
+        queue = ReturnRequest.objects.filter(status__in=['requested','review','received','inspection',
+            'refund_pending','refund_processing','pickup_failed','refund_failed']).order_by('updated')
+        returns_count = queue.count()
+        for case in queue[:3]:
+            notifications.append({'icon':'fa-rotate-left', 'color':'#be185d',
+                'text':f'{case.number} - {case.get_status_display()}', 'time':case.updated,
+                'url':reverse('return_review', args=[case.key])})
     upi_count = 0
     if request.user.has_perm('payments.verify_upi'):
         from django.urls import reverse
@@ -81,6 +92,6 @@ def admin_notifications_processor(request):
     return {
         'admin_pending_orders_count': pending_orders_count,
         'admin_low_stock_count': low_stock_count,
-        'admin_notifications_total': pending_orders_count + low_stock_count + upi_count,
+        'admin_notifications_total': pending_orders_count + low_stock_count + upi_count + returns_count,
         'admin_notifications': notifications[:6],
     }

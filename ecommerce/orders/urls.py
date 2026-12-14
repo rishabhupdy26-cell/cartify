@@ -7,3 +7,15 @@ urlpatterns = [
     path('my-orders/', views.my_orders_view, name='my_orders'),
     path('detail/<int:order_id>/', views.order_detail_view, name='order_detail'),
 ]
+
+from . import return_views as returns
+
+urlpatterns += [
+    path('returns/', returns.index, name='returns'),
+    path('returns/start/<int:pk>/<str:kind>/', returns.start, name='return_start'),
+    path('returns/<uuid:key>/', returns.detail, name='return_detail'),
+    path('returns/<uuid:key>/photo/<int:pk>/', returns.evidence, name='return_photo'),
+    path('returns/<uuid:key>/pdf/<str:kind>/', returns.document, name='return_pdf'),
+    path('returns/manage/', returns.index, {'staff':True}, name='return_admin'),
+    path('returns/manage/<uuid:key>/', returns.detail, {'staff':True}, name='return_review'),
+]

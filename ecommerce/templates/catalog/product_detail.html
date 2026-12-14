@@ -58,6 +58,8 @@
         {% if product.active_flash_sale %}<span class="badge" style="background:#ff2d55;color:#fff;"><i class="fa-solid fa-bolt me-1"></i>{% trans "Flash Sale" %}</span>{% endif %}
       </div>
       <h1 style="font-size:1.6rem;font-weight:700;margin:0 0 .5rem;line-height:1.2;letter-spacing:-.3px;">{{ product.name }}</h1>
+      {% load aftercare %}{% return_policy product as policy %}
+      <p style="font-size:.88rem"><i class="fa-solid fa-rotate-left"></i> {{ policy.label }}</p>
       
       {% if review_summary.count %}
       <div class="bb-rating mb-3"><i class="fa-solid fa-star" aria-hidden="true"></i>

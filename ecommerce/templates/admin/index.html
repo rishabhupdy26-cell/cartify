@@ -39,6 +39,7 @@
 <div><div class="adm-brand"><i class="fa-solid fa-bag-shopping adm-brand-icon" aria-hidden="true"></i><span>Cartify</span></div><div style="color:var(--text-secondary);font-weight:700;margin-top:2px;">Dashboard Overview</div></div>
 <div class="bb-lb"><i class="fa-solid fa-circle" style="color:#10b981;font-size:.55rem;"></i> Live data &middot; {% now "d M Y, H:i" %}</div>
 </div>
+{% if perms.orders.change_returnrequest %}<a class="bb-ql mb-4" href="{% url 'return_admin' %}">Returns, replacements &amp; refunds &rarr;</a>{% endif %}
 {% if perms.orders.view_business_analytics %}
 <a href="{% url 'business_analytics:overview' %}" class="bb-ql mb-4">
   <span><i class="fa-solid fa-chart-line me-2" aria-hidden="true"></i> Advanced reports and analytics</span>

@@ -99,6 +99,7 @@ class Ledger:
     trends: dict = field(default_factory=dict)
     product_trends: dict = field(default_factory=dict)
     hours: Counter = field(default_factory=Counter)
+    refunds: Decimal = ZERO
     gross: Decimal = ZERO
     revenue: Decimal = ZERO
     coupon_discount: Decimal = ZERO
@@ -141,6 +142,12 @@ def ledger(selection):
         result.trends.setdefault(bucket(timezone.localtime(first), selection.grain), [0, 0, ZERO, 0])
         first += step
     staff = set(get_user_model().objects.filter(is_staff=True).values_list('pk', flat=True))
+    from orders.aftercare import RefundTransaction
+    refunds = defaultdict(Decimal)
+    for line_id, amount in RefundTransaction.objects.filter(
+        request__item__order__in=scoped_orders(selection), verified__isnull=False
+    ).values_list('request__item_id','amount'):
+        refunds[line_id] += amount
     for order in orders.iterator(chunk_size=500):
         lines = order.report_lines
         included = [scoped_ids is None or line.product_id in scoped_ids for line in lines]
@@ -178,6 +185,9 @@ def ledger(selection):
             continue
 
         result.eligible_ids.append(order.pk)
+        returned = sum(refunds[line.pk] for line, chosen in zip(lines, included) if chosen)
+        result.refunds += returned
+        total -= returned
         result.revenue += total
         trend[2] += total
         result.recorded_discount += discount
@@ -208,7 +218,7 @@ def ledger(selection):
             key = line.product_id if line.product_id else ('archived', line.product_name)
             stats = result.products.setdefault(key, ProductTotals(line.product_name))
             stats.units += line.quantity
-            stats.revenue += line.subtotal - adjustment
+            stats.revenue += line.subtotal - adjustment - refunds[line.pk]
             order_products.add(key)
             if line.product_id:
                 bought.add(line.product_id)

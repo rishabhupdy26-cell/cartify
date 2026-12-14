@@ -64,3 +64,6 @@ temp/
 htmlcov/
 .coverage
 *.tar.gz
+
+ecommerce/return-demo.sqlite3*
+ecommerce/return-demo-media/

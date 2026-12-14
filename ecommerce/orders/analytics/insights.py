@@ -29,6 +29,7 @@ def evidence_for(data):
     inventory = sections['inventory']['tables'][1]['rows']
     coupons = sections['promotions']['tables'][1]['rows']
     return {
+        'returns': {t['title']: [t['columns'], *t['rows'][:10]] for t in sections.get('returns',{}).get('tables',[])[:4]},
         'window': data['period'], 'baseline': data['previous'],
         'kpis': [[kpi['label'], kpi['value'], kpi['previous'], kpi['delta']] for kpi in data['metrics']],
         'financial_reconciliation': sections['revenue']['tables'][0]['rows'],

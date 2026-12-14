@@ -34,6 +34,7 @@
 
 </head>
 <body>
+{% if returns_demo %}<div style="background:#90213e;color:white;text-align:center;padding:8px">Classroom demo &middot; Simulated records only &middot; Do not transfer money</div>{% endif %}
 
   <!-- Loading Spinner -->
   <div id="bb-page-loader">
@@ -134,6 +135,7 @@
           {% if user.is_authenticated %}
             <a href="/users/profile/">{% trans "Profile" %}</a>
             <a href="/orders/my-orders/">{% trans "My Orders" %}</a>
+            <a href="{% url 'returns' %}">My Returns &amp; Refunds</a>
             <a href="{% url 'market_alerts' %}">{% trans "Price Alerts" %}</a>
             <a href="/users/logout/">{% trans "Logout" %}</a>
           {% else %}

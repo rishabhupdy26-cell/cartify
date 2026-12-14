@@ -113,4 +113,5 @@ class OrderItem(models.Model):
         return f'{self.quantity}x {self.product_name}'
 
 
+from . import aftercare
 from . import analytics_models  # noqa: F401

@@ -11,6 +11,11 @@ class OrderItemInline(admin.TabularInline):
     readonly_fields = ['item_image', 'product_name', 'price', 'quantity', 'item_subtotal']
     fields = ['item_image', 'product_name', 'price', 'quantity', 'item_subtotal']
 
+    def get_readonly_fields(self, request, obj=None):
+        if obj and (obj.payment_method == 'replacement' or obj.items.filter(returns__isnull=False).exists()):
+            return [*self.readonly_fields, 'product', 'quantity']
+        return self.readonly_fields
+
     def item_image(self, obj):
         if obj.product:
             img = obj.product.images.first()
@@ -77,7 +82,7 @@ class OrderAdmin(admin.ModelAdmin):
 
     def get_readonly_fields(self, request, obj=None):
         fields = super().get_readonly_fields(request, obj)
-        if obj and obj.payment_method == 'upi':
+        if obj and (obj.payment_method in ('upi', 'replacement') or obj.items.filter(returns__isnull=False).exists()):
             return (*fields, 'user', 'payment_method', 'payment_status', 'transaction_id',
                     'total_amount', 'coupon_code', 'discount_amount')
         return fields
@@ -90,6 +95,16 @@ class OrderAdmin(admin.ModelAdmin):
 
     def get_form(self, request, obj=None, **kwargs):
         base_form = super().get_form(request, obj, **kwargs)
+        if obj and obj.payment_method == 'replacement':
+            class ReplacementForm(base_form):
+                def clean_status(self):
+                    next_status = {'confirmed': ('packed','shipped'), 'packed': ('shipped',),
+                                   'shipped': ('out_for_delivery','delivered'), 'out_for_delivery': ('delivered',)}
+                    wanted = self.cleaned_data['status']
+                    if wanted != obj.status and wanted not in next_status.get(obj.status, ()):
+                        raise forms.ValidationError('Follow the replacement shipping sequence.')
+                    return wanted
+            return ReplacementForm
         if not obj or obj.payment_method != 'upi':
             return base_form
 
@@ -177,3 +192,22 @@ class OrderAdmin(admin.ModelAdmin):
             obj.id, obj.id
         )
     actions_display.short_description = 'Actions'
+
+from .aftercare import DeliveryRecord, ReturnPolicy
+
+@admin.register(ReturnPolicy)
+class PolicyAdmin(admin.ModelAdmin):
+    list_display = ['__str__', 'days', 'mode', 'change_of_mind', 'include_shipping']
+    raw_id_fields = ['product','category']
+
+
+@admin.register(DeliveryRecord)
+class DeliveryAdmin(admin.ModelAdmin):
+    raw_id_fields = ['order']
+    list_display = ['order','delivered','exception_until']
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+    def get_readonly_fields(self, request, obj=None):
+        return ['order','delivered'] if obj else []

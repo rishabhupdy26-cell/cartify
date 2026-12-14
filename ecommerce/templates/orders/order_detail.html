@@ -36,6 +36,7 @@
       <div style="flex:1;min-width:0;">
         <div style="font-size:.85rem;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ item.product_name }}</div>
         <div style="font-size:.75rem;color:var(--text-light);">{% trans "Qty:" %} {{ item.quantity }} &times; ₹{{ item.price }}</div>
+        {% include 'orders/return_links.html' %}
       </div>
       <div style="font-size:.88rem;font-weight:700;color:var(--text);">₹{{ item.subtotal }}</div>
     </div>
