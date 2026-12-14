@@ -11,12 +11,6 @@ urlpatterns = [
 from . import return_views as returns
 
 urlpatterns += [
-    path('invoice/<int:pk>/', returns.invoice, name='order_invoice'),
-    path('support/<int:pk>/', returns.support, name='order_support'),
-    path('returns/manage/support/<int:pk>/', returns.support, {'staff':True}, name='order_support_staff'),
-    path('returns/version/', returns.version, name='return_version'),
-    path('returns/read/', returns.read_updates, name='read_return_updates'),
-    path('returns/<uuid:key>/destination/', returns.destination, name='return_destination'),
     path('returns/', returns.index, name='returns'),
     path('returns/start/<int:pk>/<str:kind>/', returns.start, name='return_start'),
     path('returns/<uuid:key>/', returns.detail, name='return_detail'),

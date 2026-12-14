@@ -1,7 +1,0 @@
-<div class="ac-thumb">
-  {% with first=item.product.images.all.0 %}
-    {% if first.image %}<img src="{{ first.image.url }}" alt="{{ item.product_name }}" loading="lazy">
-    {% elif item.product.image %}<img src="{{ item.product.image.url }}" alt="{{ item.product_name }}" loading="lazy">
-    {% else %}<i class="fa-solid fa-box-open" aria-hidden="true"></i>{% endif %}
-  {% endwith %}
-</div>

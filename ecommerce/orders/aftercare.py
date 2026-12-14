@@ -47,13 +47,12 @@ class ReturnPolicy(models.Model):
         return f"{self.get_mode_display()} within {self.days} days of delivery"
 
 
-def policy(product, default=None):
+def policy(product):
     if not product:
         return ReturnPolicy(mode="none")
     return (
         getattr(product, "returnpolicy", None)
-        or getattr(product.category, "returnpolicy", None)
-        or default
+        or ReturnPolicy.objects.filter(category_id=product.category_id, product=None).first()
         or ReturnPolicy.objects.filter(category=None, product=None).first()
         or ReturnPolicy()
     )
@@ -168,31 +167,9 @@ class ReturnRequest(models.Model):
             ("inspect_return", "Inspect returned merchandise"),
         ]
 
-    @staticmethod
-    def number_query(prefix):
-        """Match a separator-free public ID prefix on native UUID and text backends."""
-        prefix = prefix.upper().removeprefix("RET-").replace("-", "")
-        if not 1 <= len(prefix) <= 32 or any(c not in "0123456789ABCDEF" for c in prefix):
-            return Q(pk__in=[])
-        return Q(key__range=(uuid.UUID(prefix.ljust(32, "0")), uuid.UUID(prefix.ljust(32, "f"))))
-
     @property
     def number(self):
         return "RET-" + self.key.hex[:12].upper()
-
-    @property
-    def can_cancel(self):
-        return "cancelled" in self.next_steps()
-
-    @property
-    def tone(self):
-        if self.status in ("completed", "refund_completed", "replacement_delivered", "passed"):
-            return "good"
-        if self.status in ("rejected", "failed", "refund_failed", "refund_rejected", "pickup_failed"):
-            return "bad"
-        if self.status == "cancelled":
-            return "neutral"
-        return "pending"
 
     def next_steps(self):
         steps = FLOW.get(self.status, "").split()

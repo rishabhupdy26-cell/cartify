@@ -1,6 +1,5 @@
 Django>=5.2.20,<5.3
 Pillow>=11.0.0
-cryptography>=44,<52
 django-crispy-forms>=2.3
 crispy-bootstrap5==2024.10
 whitenoise>=6.5

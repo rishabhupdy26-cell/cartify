@@ -4,7 +4,6 @@ from django.core.signing import BadSignature, Signer
 from django.http import Http404
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
-from django.views.decorators.cache import never_cache
 from django.contrib import messages
 from django.db import IntegrityError, OperationalError, transaction
 from django.db.models import F
@@ -298,22 +297,12 @@ def order_success_view(request, order_id):
         'estimated_delivery': estimated_delivery,
     })
 
-@never_cache
 @login_required
 def my_orders_view(request):
-    from django.core.paginator import Paginator
-    from .return_service import order_history, prepare_orders
+    orders = Order.objects.filter(user=request.user)
+    return render(request, 'orders/my_orders.html', {'orders': orders})
 
-    page = Paginator(order_history(request.user), 10).get_page(request.GET.get('page'))
-    prepare_orders(page.object_list)
-    return render(request, 'orders/my_orders.html', {'orders': page})
-
-
-@never_cache
 @login_required
 def order_detail_view(request, order_id):
-    from .return_service import order_history, prepare_orders
-
-    order = get_object_or_404(order_history(request.user), pk=order_id)
-    prepare_orders([order])
+    order = get_object_or_404(Order, id=order_id, user=request.user)
     return render(request, 'orders/order_detail.html', {'order': order})
