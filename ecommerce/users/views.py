@@ -5,7 +5,6 @@ from datetime import timedelta
 from ipaddress import ip_address
 
 from django.conf import settings
-from django.core.mail import EmailMultiAlternatives
 from django.shortcuts import render, redirect
 from django.contrib.auth import login, logout, authenticate
 from django.contrib.auth.decorators import login_required
@@ -13,15 +12,15 @@ from django.contrib import messages
 from django.http import JsonResponse
 from django.template.loader import render_to_string
 from django.utils import timezone
-from django.utils.html import strip_tags
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.cache import never_cache
-from django.views.decorators.debug import sensitive_post_parameters
+from django.views.decorators.debug import sensitive_post_parameters, sensitive_variables
 from django.views.decorators.http import require_GET, require_POST
 
 from django.utils.translation import gettext as _
 
-from .forms import RegisterForm, LoginForm, ProfileForm, OTPRequestForm, OTPVerifyForm
+from . import account_mail
+from .forms import RegisterForm, ProfileForm, OTPRequestForm, OTPVerifyForm
 from .models import User, OTPVerification
 
 logger = logging.getLogger(__name__)
@@ -40,11 +39,13 @@ def register_view(request):
         return redirect('/')
     return render(request, 'users/register.html', {'form': form})
 
+@never_cache
+@sensitive_post_parameters('email', 'password')
 def login_view(request):
     if request.user.is_authenticated:
         return redirect('/')
     if request.method == 'POST':
-        login_input = request.POST.get('email')  # Can be username or email
+        login_input = request.POST.get('email', '').strip()  # Can be username or email
         password = request.POST.get('password')
         
         # Try to authenticate with username or email
@@ -56,7 +57,10 @@ def login_view(request):
                 user_obj = User.objects.get(email=login_input)
                 user = authenticate(request, username=user_obj.username, password=password)
             except User.DoesNotExist:
-                pass
+                # A reset can be requested with different casing. Only accept a unique match.
+                matches = list(User.objects.filter(email__iexact=login_input)[:2])
+                if len(matches) == 1:
+                    user = authenticate(request, username=matches[0].username, password=password)
         
         if user:
             login(request, user)
@@ -204,10 +208,11 @@ def _mask_email(email):
 
 
 def _email_configured():
-    return bool(settings.EMAIL_HOST_USER and settings.EMAIL_HOST_PASSWORD and settings.DEFAULT_FROM_EMAIL)
+    return account_mail.configured()
 
 
-def _send_otp_email(email, otp_code):
+@sensitive_variables()
+def _send_otp_email(email, otp_code, *, recovery=False):
     """Send a branded OTP email using Django's configured email backend.
 
     Returns (True, '') on success, or (False, user_message) on failure.
@@ -227,15 +232,17 @@ def _send_otp_email(email, otp_code):
         )
 
     expiry_minutes = max(1, _otp_setting('OTP_EXPIRY_SECONDS', 300) // 60)
-    subject = 'Your Cartify Login Code'
+    subject = 'Your Cartify password reset code' if recovery else 'Your Cartify Login Code'
+    purpose = 'password reset' if recovery else 'login'
 
     html_body = render_to_string('users/otp_email.html', {
         'otp_code': otp_code,
+        'recovery': recovery,
         'email': email,
         'expiry_minutes': expiry_minutes,
     })
     plain_body = (
-        f'Your Cartify login code is: {otp_code}\n\n'
+        f'Your Cartify {purpose} code is: {otp_code}\n\n'
         f'This code is valid for {expiry_minutes} minutes and can be used only once.\n'
         f'It was requested for {email}.\n\n'
         'If you did not request this code, you can safely ignore this email. '
@@ -244,15 +251,7 @@ def _send_otp_email(email, otp_code):
     )
 
     try:
-        msg = EmailMultiAlternatives(
-            subject=subject,
-            body=plain_body,
-            from_email=settings.DEFAULT_FROM_EMAIL,
-            to=[email],
-            headers={'X-Auto-Response-Suppress': 'All', 'Auto-Submitted': 'auto-generated'},
-        )
-        msg.attach_alternative(html_body, 'text/html')
-        if msg.send(fail_silently=False) != 1:
+        if not account_mail.send(email, subject, plain_body, html_body):
             logger.error('OTP email backend did not accept the message')
             return False, _('Could not send the OTP email right now. Please try again shortly.')
         logger.info('OTP email sent successfully to %s', _mask_email(email))
@@ -264,14 +263,14 @@ def _send_otp_email(email, otp_code):
             'Email authentication failed. The site administrator needs to check '
             'the email service configuration.'
         )
-    except smtplib.SMTPRecipientsRefused as exc:
-        logger.warning('SMTP recipient refused for %s: %s', _mask_email(email), exc)
+    except smtplib.SMTPRecipientsRefused:
+        logger.warning('SMTP recipient refused for %s', _mask_email(email))
         return False, _('That email address was rejected by the mail server. Please check it and try again.')
     except (smtplib.SMTPConnectError, smtplib.SMTPServerDisconnected, socket.timeout, TimeoutError, ConnectionError, OSError) as exc:
-        logger.error('SMTP connection problem for %s: [%s] %s', _mask_email(email), type(exc).__name__, exc)
+        logger.error('SMTP connection problem [%s]', type(exc).__name__)
         return False, _('Could not connect to the email server. Please try again in a moment.')
     except Exception as exc:  # noqa: BLE001 - last resort, never leak details to the user
-        logger.exception('Unexpected error sending OTP email to %s: [%s]', _mask_email(email), type(exc).__name__)
+        logger.error('Unexpected error sending OTP email [%s]', type(exc).__name__)
         return False, _('Could not send the OTP email right now. Please try again shortly.')
 
 

@@ -29,6 +29,10 @@ WHITENOISE_ROOT = BASE_DIR / 'render_assets'
 OTP_CLIENT_IP_HEADER = 'HTTP_CF_CONNECTING_IP'
 CHATBOT_CLIENT_IP_HEADER = OTP_CLIENT_IP_HEADER
 
+# Optional HTTPS delivery for password resets and login codes on Render.
+BREVO_API_KEY = os.environ.get('BREVO_API_KEY', '').strip()
+BREVO_SENDER_EMAIL = os.environ.get('BREVO_SENDER_EMAIL', '').strip()
+
 smtp_host = os.environ.get('SMTP_HOST', '').strip()
 if smtp_host:
     EMAIL_HOST = smtp_host

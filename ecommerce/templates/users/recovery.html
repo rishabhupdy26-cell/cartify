@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% load static i18n %}
+{% block title %}{% if step == 4 %}Password updated{% else %}Reset password{% endif %} | Cartify{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/recovery.css' %}">{% endblock %}
+{% block content %}
+<section class="recovery" aria-labelledby="recovery-title">
+  <div class="rc-card">
+    {% if step != 4 %}
+    <ol class="rc-steps" aria-label="Password reset progress">
+      <li {% if step == 1 %}aria-current="step"{% else %}class="done"{% endif %}><span>{% if step > 1 %}✓{% else %}1{% endif %}</span>Email</li>
+      <li {% if step == 2 %}aria-current="step"{% elif step == 3 %}class="done"{% endif %}><span>{% if step == 3 %}✓{% else %}2{% endif %}</span>Verify</li>
+      <li {% if step == 3 %}aria-current="step"{% endif %}><span>3</span>Password</li>
+    </ol>
+    {% endif %}
+    <div class="rc-mark{% if step == 4 %} rc-success{% endif %}" aria-hidden="true">
+      <svg viewBox="0 0 48 48" width="44" height="44" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5">
+        {% if step == 1 %}
+          <rect x="10" y="20" width="28" height="22" rx="6"/><path d="M16 20v-6a8 8 0 0 1 16 0"/><circle cx="24" cy="30" r="2" fill="currentColor"/><path d="M24 31v4"/>
+        {% elif step == 2 %}
+          <rect x="5" y="12" width="38" height="26" rx="5"/><path d="m7 15 14 10a5 5 0 0 0 6 0l14-10M8 36l10-10m12 0 10 10"/>
+        {% elif step == 3 %}
+          <path d="M21 27a12 12 0 1 1 6 6L17 43H6V32l6-1 1-5Z"/><circle cx="32" cy="16" r="3"/>
+        {% else %}
+          <path d="M24 4c6 5 11 6 16 6v12c0 12-10 19-16 22C18 41 8 34 8 22V10c5 0 10-1 16-6Z"/><path d="m16 23 6 6 11-12"/>
+        {% endif %}
+      </svg>
+    </div>
+    <h1 id="recovery-title">{% if step == 1 %}Forgot password?{% elif step == 2 %}Check your email{% elif step == 3 %}Create a new password{% else %}Password updated{% endif %}</h1>
+    {% if step == 1 %}
+    <p>Enter the email you use for Cartify to request a one-time reset code.</p>
+    {% if expired %}<div class="rc-alert" role="alert">Your reset session ended. Request a new code to start again.</div>{% endif %}
+    {% if not configured %}
+      <div class="rc-alert" role="alert">Email recovery is temporarily unavailable. Please try again later.</div>
+    {% endif %}
+      <form method="post">
+        {% csrf_token %}
+        <fieldset{% if not configured %} disabled{% endif %}>
+        <label for="id_email">Email address</label>
+        {{ form.email }}
+        {% if configured %}{{ form.email.errors }}{{ form.non_field_errors }}{% endif %}
+        <button class="rc-primary" type="submit" data-busy="Requesting code…"{% if not configured %} disabled{% endif %}>Send reset code <span aria-hidden="true">→</span></button>
+        </fieldset>
+      </form>
+    {% if configured %}
+      <small class="rc-hint">Always used a code to sign in? Choose <a href="{% url 'otp_login' %}">Login with OTP</a>.</small>
+    {% endif %}
+    {% elif step == 2 %}
+    <p>If <strong>{{ masked_email }}</strong> matches a customer account with a password, a six-digit code will arrive shortly.</p>
+    {% if otp.is_locked %}<div class="rc-alert" role="alert">Too many incorrect attempts. Request a new code.</div>
+    {% elif otp.is_expired %}<div class="rc-alert" role="alert">This code has expired. Request a new code.</div>{% endif %}
+    {% if error %}<div class="rc-alert" role="alert">{{ error }}</div>{% endif %}
+    {% if otp.is_usable %}
+    <form method="post" action="{% url 'password_reset_verify' %}">
+      {% csrf_token %}
+      <div class="rc-line">
+        <label for="reset-code">Verification code</label>
+        <small>Expires in <b data-expiry="{{ expires }}">{{ expires }}s</b></small>
+      </div>
+      <input id="reset-code" name="otp_code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required autofocus placeholder="000000" aria-describedby="code-hint">
+      <small id="code-hint">Use the latest password reset email. Never share this code.</small>
+      <button class="rc-primary" type="submit" data-busy="Verifying…">Verify code <span aria-hidden="true">→</span></button>
+    </form>
+    {% endif %}
+    <form class="rc-resend" method="post" action="{% url 'password_reset_resend' %}">
+      {% csrf_token %}
+      <button type="submit" class="rc-link" data-resend="{{ cooldown }}" data-busy="Requesting…">Resend code</button>
+      <span aria-hidden="true">·</span><a href="{{ restart_url }}">Change email</a>
+    </form>
+    <small class="rc-hint">No email? Check spam, then try again after a minute.</small>
+    {% elif step == 3 %}
+    <p>Your email is verified. Choose a unique password for your Cartify account.</p>
+    <form method="post">
+      {% csrf_token %}
+      {{ form.non_field_errors }}
+      {% for field in form %}
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        <div class="rc-field">
+          {{ field }}
+          <button type="button" class="rc-toggle" aria-controls="{{ field.id_for_label }}" aria-pressed="false" hidden>Show</button>
+        </div>
+        {{ field.errors }}
+        {% if forloop.first %}
+          <div class="rc-meter" hidden><div></div></div>
+          <small data-strength>Use at least 8 characters. Avoid common passwords, personal details and numbers alone.</small>
+        {% else %}<small data-match role="status"></small>{% endif %}
+      {% endfor %}
+      <button class="rc-primary" type="submit" data-busy="Saving…">Save new password</button>
+    </form>
+    {% else %}
+    <p>Your previous sessions have been signed out. Log in with your new password to continue.</p>
+    <a class="rc-primary" href="{{ login_url }}">Log in <span aria-hidden="true">→</span></a>
+    {% endif %}
+    {% if step != 4 %}<a class="rc-back" href="{{ login_url }}"><span aria-hidden="true">←</span> Back to login</a>{% endif %}
+  </div>
+</section>
+{% endblock %}
+{% block extra_js %}<script src="{% static 'js/recovery.js' %}" defer></script>{% endblock %}

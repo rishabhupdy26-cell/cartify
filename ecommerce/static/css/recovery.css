@@ -1,0 +1,87 @@
+.recovery {
+  --rose: #ce1347;
+  --muted-rc: #61616e;
+  --faint: #fff0f4;
+  --good: #087957;
+  display: grid;
+  justify-items: center;
+  padding: clamp(24px, 5vw, 64px) 16px;
+  background: radial-gradient(ellipse at top, rgba(255,45,85,.07), transparent 62%);
+}
+[data-theme=dark] .recovery {
+  --rose: #ff87a6;
+  --muted-rc: #b5b5c2;
+  --faint: #361824;
+  --good: #55ddb0;
+}
+.rc-card {
+  width: min(100%, 466px);
+  min-width: 0;
+  padding: clamp(22px, 5vw, 38px);
+  border-radius: 24px;
+  border: 1px solid var(--border);
+  color: var(--text);
+  background: var(--bg1);
+  box-shadow: 0 14px 50px #3310220c;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.rc-steps {list-style: none; padding: 0; margin: 0 0 28px; display: flex; align-items: center;}
+.rc-steps li {display: flex; align-items: center; flex: 1; font-size: 13px; font-weight: 600; color: var(--muted-rc)}
+.rc-steps li:last-child {flex: none}
+.rc-steps li:not(:last-child)::after {content: ""; height: 1px; flex: 1; margin: 0 10px; background: var(--border)}
+.rc-steps span {display: grid; place-items: center; width: 24px; height: 24px; margin-right: 6px; background: var(--bg0); border-radius: 50%}
+.rc-steps [aria-current] {color: var(--rose)}
+.rc-steps [aria-current] span {color: #fff; background: #ce1347}
+.rc-steps .done span, .rc-success.rc-mark {color: var(--good); background: #09bb8620}
+.rc-mark {display: grid; place-items: center; margin: 0 auto 18px; width: 72px; height: 72px; border-radius: 24px; color: var(--rose); background: var(--faint)}
+.rc-card h1 {font-size: clamp(24px, 5vw, 29px); letter-spacing: -.04em; font-weight: 780; line-height: 1.2; margin: 0 0 10px}
+.rc-card p {color: var(--muted-rc); margin: 0 auto 24px; font-size: 15px; line-height: 1.5; max-width: 36ch}
+.rc-card strong {color: var(--text)}
+.rc-card form {text-align: left}
+.rc-card label {display: block; margin: 16px 0 7px; font-weight: 650; font-size: 14px}
+.rc-card input:not([type=hidden]) {background: var(--bg0); color: var(--text); width: 100%; min-width: 0; font: inherit; font-size: 16px; padding: 13px 14px; border: 1px solid var(--border); border-radius: 12px; box-sizing: border-box}
+.rc-card input:focus, .rc-card :is(a,button):focus-visible {outline: 2px solid var(--rose); outline-offset: 2px}
+.rc-card small {display: block; margin-top: 8px; color: var(--muted-rc); font-size: 13px; line-height: 1.55}
+.rc-card .rc-hint {margin-top: 18px}
+.rc-card .errorlist, .rc-alert {list-style: none; padding: 10px 12px; margin: 12px 0; border-radius: 10px; background: var(--faint); font-size: 14px; color: var(--rose); text-align: left}
+.rc-card a, .rc-link, .rc-toggle {color: var(--rose); font-weight: 650; text-decoration: none}
+.rc-link, .rc-toggle {background: none; padding: 0; border: 0}
+.rc-card a:hover, .rc-link:hover {text-decoration: underline}
+.rc-card .rc-primary {display: flex; gap: 10px; align-items: center; justify-content: center; border: 0; color: white; background: #cf1246; width: 100%; min-height: 50px; margin-top: 22px; border-radius: 14px; font-size: 16px; font-weight: 700; transition: background .18s}
+.rc-card .rc-primary:hover {background: #ae0b38; text-decoration: none}
+.rc-primary span {font-size: 20px}
+.rc-card button:disabled {opacity: .7; cursor: default}
+.rc-card .rc-back {display: inline-flex; align-items: center; gap: 7px; font-size: 14px; margin-top: 22px; color: var(--muted-rc)}
+.rc-line {display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap}
+.rc-line b {color: var(--rose); font-variant-numeric: tabular-nums}
+.rc-line label {margin-top: 0}
+.rc-card #reset-code {text-align: center; font: 650 26px/1.35 ui-monospace,monospace; letter-spacing: .4em; text-indent: .4em}
+.rc-resend {display: flex; justify-content: center; align-items: center; gap: 10px; margin-top: 18px; font-size: 14px; flex-wrap: wrap}
+.rc-field {position: relative}
+.rc-field input:not([type=hidden]) {padding-right: 68px}
+.rc-toggle {position: absolute; inset: 0 12px 0 auto; font-size: 13px}
+.rc-meter {height: 5px; border-radius: 6px; margin-top: 12px; background: var(--border)}
+.rc-meter div {height: 100%; border-radius: inherit; transition: width .2s ease}
+.rc-card [data-match]:empty {display: none}
+@media(max-width: 410px) {
+  .rc-steps li {font-size: 12px}
+  .rc-steps span {width: 20px; height: 20px; margin-right: 4px}
+  .rc-steps li:not(:last-child)::after {margin: 0 5px}
+  .rc-steps {margin-bottom: 20px}
+  .rc-card {padding: 22px 16px}
+}
+@media(prefers-reduced-motion: reduce) {.rc-card * {transition: none !important}}
+
+.rc-login {--rc-link: #ce1347; color: var(--text)}
+.rc-login .rc-divider {background: var(--bg1)}
+[data-theme=dark] .rc-login {
+  --rc-link: #ff87a6;
+  --bs-secondary-color: #b5b5c2;
+  --bs-body-color: var(--text);
+  --bs-body-bg: var(--bg0);
+  --bs-secondary-color-rgb: 181,181,194;
+}
+[data-theme=dark] .rc-login .text-muted {color: #b5b5c2 !important}
+[data-theme=dark] .rc-login .btn-outline-secondary {color: #d5d5df; border: 1px solid var(--border)}
+[data-theme=dark] .rc-login .rc-divider {background: #151517}
