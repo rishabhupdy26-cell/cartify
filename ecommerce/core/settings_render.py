@@ -1,4 +1,8 @@
+import warnings
+
 import dj_database_url
+from django.core.exceptions import ValidationError
+from django.core.validators import validate_email
 
 from .settings import *
 
@@ -32,6 +36,18 @@ CHATBOT_CLIENT_IP_HEADER = OTP_CLIENT_IP_HEADER
 # Optional HTTPS delivery for password resets and login codes on Render.
 BREVO_API_KEY = os.environ.get('BREVO_API_KEY', '').strip()
 BREVO_SENDER_EMAIL = os.environ.get('BREVO_SENDER_EMAIL', '').strip()
+
+# Report incomplete account mail configuration without logging either value.
+if 'BREVO_API_KEY' in os.environ or 'BREVO_SENDER_EMAIL' in os.environ:
+    if not BREVO_API_KEY:
+        warnings.warn('Cartify account mail: BREVO_API_KEY is missing or empty.', RuntimeWarning)
+    if not BREVO_SENDER_EMAIL:
+        warnings.warn('Cartify account mail: BREVO_SENDER_EMAIL is missing or empty.', RuntimeWarning)
+    else:
+        try:
+            validate_email(BREVO_SENDER_EMAIL)
+        except ValidationError:
+            warnings.warn('Cartify account mail: BREVO_SENDER_EMAIL is invalid.', RuntimeWarning)
 
 smtp_host = os.environ.get('SMTP_HOST', '').strip()
 if smtp_host:
