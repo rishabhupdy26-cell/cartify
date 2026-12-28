@@ -184,13 +184,13 @@ a:hover{color:var(--accent-light);}
 .bb-shop-links a:hover{color:var(--text);}
 .bb-market-link{flex-shrink:0; align-self:flex-start; margin-top:3px; padding-inline:11px;}
 .bb-market-link,.bb-market-link:hover{background:var(--nav-tint); color:var(--nav-accent);}
+.bb-shop-links a[aria-current="page"]{color:var(--nav-accent);}
 /* Draw inside the link so moving between items never shifts the row. */
-.bb-shop-nav :is([aria-current="page"],[aria-expanded="true"],a:active,button:active){
+.bb-shop-nav :is([aria-expanded="true"],a:active,button:active){
   color:var(--nav-accent); outline:1px solid currentColor; outline-offset:-1px;
 }
 @media (hover:hover) {
   .bb-shop-nav :is(a,button):hover{outline:1px solid currentColor; outline-offset:-1px;}
-  .bb-shop-nav:has(:is(a,button):hover) [aria-current="page"]:not(:hover,:focus-visible){outline:none;}
 }
 .bb-shop-toggle{display:none; cursor:pointer;}
 .bb-reward-points{margin-inline-start:auto; padding:2px 7px; border-radius:999px; background:var(--nav-tint); color:var(--nav-accent); font-size:.75rem;}
