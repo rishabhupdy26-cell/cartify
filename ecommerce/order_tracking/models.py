@@ -1,5 +1,4 @@
 from django.db import models
-from django.conf import settings
 from orders.models import Order
 
 
@@ -41,6 +40,8 @@ class DeliveryAgent(models.Model):
 
 
 class DeliveryLocation(models.Model):
+    # Legacy positions were generated per agent and cannot establish an order's location.
+    order = models.ForeignKey(Order, null=True, blank=True, on_delete=models.CASCADE, related_name='delivery_positions')
     agent = models.ForeignKey(DeliveryAgent, on_delete=models.CASCADE, related_name='locations')
     latitude = models.FloatField()
     longitude = models.FloatField()
@@ -72,6 +73,7 @@ class OrderTracking(models.Model):
     delivery_latitude = models.FloatField(null=True, blank=True)
     delivery_longitude = models.FloatField(null=True, blank=True)
     
+    details_confirmed = models.BooleanField(default=False, help_text='Only enable after checking the assigned agent and delivery estimate.')
     estimated_delivery_time = models.DateTimeField(null=True, blank=True)
     driver_notes = models.TextField(blank=True)
     
@@ -94,11 +96,12 @@ class OrderTracking(models.Model):
     @property
     def distance_remaining_km(self):
         """Calculate approximate distance from delivery agent to delivery address."""
-        if not self.agent or not self.delivery_latitude:
-            return 0
-        latest = self.agent.current_location
+        if (not self.details_confirmed or not self.agent_id or not self.order_id
+                or self.delivery_latitude is None or self.delivery_longitude is None):
+            return None
+        latest = DeliveryLocation.objects.filter(order_id=self.order_id, agent_id=self.agent_id).first()
         if not latest:
-            return 0
+            return None
         # Haversine approximation
         from math import radians, sin, cos, sqrt, atan2
         lat1, lon1 = radians(latest.latitude), radians(latest.longitude)

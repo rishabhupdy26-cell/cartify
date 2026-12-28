@@ -1,8 +1,6 @@
-{% with gallery=product.images.all.0 %}
-{% if product.image %}
-  <img src="{{ product.image.url }}" alt="{{ product.name }}" loading="lazy" decoding="async">
-{% elif gallery.image %}
-  <img src="{{ gallery.image.url }}" alt="{{ product.name }}" loading="lazy" decoding="async">
+{% with gallery=product.store_image %}
+{% if gallery %}
+  <img src="{{ gallery.url }}" alt="{{ product.name }}" loading="lazy" decoding="async">
 {% else %}
   <i class="fa-solid fa-box-open fs-image-fallback" aria-hidden="true"></i>
 {% endif %}

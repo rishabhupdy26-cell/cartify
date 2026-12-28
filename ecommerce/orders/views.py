@@ -5,6 +5,7 @@ from django.http import Http404
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
+from django.views.decorators.cache import never_cache
 from django.db import IntegrityError, OperationalError, transaction
 from django.db.models import F
 from django.utils.translation import gettext as _
@@ -39,7 +40,7 @@ def customer_order(request, order_id, *, lock=False):
     order = get_object_or_404(orders, id=order_id)
     owned = order.user_id is not None and order.user_id == request.user.pk
     guest = order.user_id is None and (
-        order.checkout_id is None or order.pk in request.session.get('guest_checkout_orders', [])
+        order.checkout_id is not None and order.pk in request.session.get('guest_checkout_orders', [])
     )
     if not (owned or guest):
         raise Http404
@@ -115,6 +116,8 @@ def checkout_view(request):
     upi_account = upi.configuration() if request.user.is_authenticated else None
     upi_demo = upi.demo_available(request.user)
 
+    form = None
+
     def render_checkout():
         coupons = []
         if request.user.is_authenticated:
@@ -132,7 +135,7 @@ def checkout_view(request):
 
             record(request, Kind.CHECKOUT)
         return render(request, 'orders/checkout.html', {
-            'cart': cart, 'initial': initial, 'available_coupons': coupons,
+            'cart': cart, 'initial': initial, 'form': form, 'available_coupons': coupons,
             'coupon_error': coupon_error, 'checkout_token': _checkout_signer(request).sign(str(checkout_id)),
             'online_payment_available': online_payment_available,
             'upi_available': bool(upi_account and summary['total_after_discount'] > ZERO),
@@ -242,6 +245,9 @@ def checkout_view(request):
                 CouponUsage.objects.create(
                     coupon=coupon, user=request.user, order=order, discount_amount=order.discount_amount,
                 )
+            if order.status == 'confirmed' and not order.payment_demo and not is_upi:
+                from .receipts import schedule_receipt
+                schedule_receipt(request, order)
             if is_upi:
                 upi.begin(order, upi_account if not is_demo else None, final)
     except CouponError as exc:
@@ -287,22 +293,24 @@ def checkout_view(request):
     return _order_destination(order)
 
 
+@never_cache
 def order_success_view(request, order_id):
     order = customer_order(request, order_id)
-    if order.payment_method == 'upi' and order.payment_status != 'paid':
-        return redirect('upi_payment', order_id=order.pk)
-    estimated_delivery = order.created_at + timezone.timedelta(days=5)
+    if order.payment_method != 'cod' and order.payment_status != 'paid':
+        return redirect('upi_payment' if order.payment_method == 'upi' else 'payment', order_id=order.pk)
+    tracking = getattr(order, 'tracking', None)
     return render(request, 'orders/order_success.html', {
         'order': order,
-        'estimated_delivery': estimated_delivery,
+        'receipt_items': order.items.select_related('product').prefetch_related('product__images'),
+        'estimated_delivery': tracking.estimated_delivery_time if tracking and tracking.details_confirmed else None,
     })
 
 @login_required
 def my_orders_view(request):
-    orders = Order.objects.filter(user=request.user)
+    orders = Order.objects.filter(user=request.user).prefetch_related("items__product__images")
     return render(request, 'orders/my_orders.html', {'orders': orders})
 
 @login_required
 def order_detail_view(request, order_id):
-    order = get_object_or_404(Order, id=order_id, user=request.user)
+    order = get_object_or_404(Order.objects.prefetch_related("items__product__images"), id=order_id, user=request.user)
     return render(request, 'orders/order_detail.html', {'order': order})

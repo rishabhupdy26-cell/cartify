@@ -229,6 +229,11 @@ GMAIL_APP_PASSWORD = ''.join(
     (os.environ.get('GMAIL_APP_PASSWORD') or os.environ.get('EMAIL_HOST_PASSWORD', '')).split()
 )
 
+# HTTPS account mail is available in both local and Render settings.
+BREVO_API_KEY = os.environ.get('BREVO_API_KEY', '').strip()
+BREVO_SENDER_EMAIL = os.environ.get('BREVO_SENDER_EMAIL', '').strip()
+if 'test' in sys.argv[1:2]:
+    BREVO_API_KEY = BREVO_SENDER_EMAIL = ''  # HTTP mail bypasses Django's test outbox.
 EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
 EMAIL_HOST = 'smtp.gmail.com'
 EMAIL_PORT = 587

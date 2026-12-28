@@ -3,6 +3,7 @@
 {% block title %}{{ product.name }} - Cartify{% endblock %}
 {% block extra_css %}
 <link rel="stylesheet" href="{% static 'css/promotions.css' %}">
+<link rel="stylesheet" href="{% static 'css/recommendations.css' %}">
 {% endblock %}
 {% block content %}
 <div class="container page">
@@ -15,32 +16,27 @@
     <span class="current">{{ product.name }}</span>
   </div>
 
-  <div class="card" style="padding:2rem;display:grid;grid-template-columns:1fr 1fr;gap:3rem;" data-aos="fade-up">
+  <div class="card product-detail-grid" data-aos="fade-up">
     <!-- Left: Images -->
     <div>
-      {% with images=product.images.all %}
+      {% with images=product.store_images %}
         <div class="glass-card" style="padding:8px;overflow:hidden;background:var(--bg0);">
-          {% if images and images.0.image %}
-            <img id="mainProductImage" src="{{ images.0.image.url }}" alt="{{ product.name }}"
-                 style="width:100%;border-radius:var(--radius-sm);object-fit:cover;max-height:500px;transition:transform .4s ease;cursor:zoom-in;"
+          {% if images %}
+            <img id="mainProductImage" src="{{ images.0.url }}" alt="{{ product.name }}"
+                 style="width:100%;border-radius:var(--radius-sm);object-fit:contain;max-height:500px;transition:transform .4s ease;cursor:zoom-in;"
                  onmouseover="this.style.transform='scale(1.03)'" onmouseout="this.style.transform='scale(1)'">
-          {% elif product.image %}
-            <img id="mainProductImage" src="{{ product.image.url }}" alt="{{ product.name }}"
-                 style="width:100%;border-radius:var(--radius-sm);object-fit:cover;max-height:500px;">
           {% else %}
-            <div style="width:100%;height:400px;background:var(--bg0);border-radius:var(--radius-sm);display:flex;align-items:center;justify-content:center;font-size:5rem;color:var(--text-light);">
-              <i class="fa-solid fa-box-open"></i>
-            </div>
+            <div class="photo-missing"><i class="fa-regular fa-image" aria-hidden="true"></i>{% trans "Photo unavailable" %}</div>
           {% endif %}
         </div>
         {% if images|length > 1 %}
           <div style="display:flex;gap:.75rem;flex-wrap:wrap;margin-top:1rem;">
             {% for img in images %}
-              {% if img.image %}
+              {% if img %}
                 <button type="button" style="width:68px;height:68px;border-radius:var(--radius-xs);overflow:hidden;border:2px solid transparent;padding:0;cursor:pointer;transition:all .2s;background:var(--bg0);flex-shrink:0;"
                         onmouseover="this.style.borderColor='var(--accent)'" onmouseout="this.style.borderColor='transparent'"
-                        onclick="document.getElementById('mainProductImage').src='{{ img.image.url }}';this.style.borderColor='var(--accent)';">
-                  <img src="{{ img.image.url }}" alt="{{ product.name }}" style="width:100%;height:100%;object-fit:cover;">
+                        onclick="document.getElementById('mainProductImage').src='{{ img.url }}';this.style.borderColor='var(--accent)';">
+                  <img src="{{ img.url }}" alt="{{ product.name }}" style="width:100%;height:100%;object-fit:contain;">
                 </button>
               {% endif %}
             {% endfor %}
@@ -84,7 +80,7 @@
           class="bb-compare-toggle {% if in_compare %}active{% endif %}"
           data-compare-toggle="{{ product.id }}"
           data-compare-name="{{ product.name }}"
-          data-compare-img="{% with pimg=product.images.all.0 %}{% if pimg and pimg.image %}{{ pimg.image.url }}{% elif product.image %}{{ product.image.url }}{% endif %}{% endwith %}"
+          data-compare-img="{% if product.store_image %}{{ product.store_image.url }}{% endif %}"
           {% if compare_full and not in_compare %}disabled title="Compare list is full (max 4)"{% endif %}>
           <i class="fa-solid fa-code-compare"></i>
           <span>{% if in_compare %}{% trans "Added to Compare" %}{% else %}{% trans "Add to Compare" %}{% endif %}</span>
@@ -95,7 +91,12 @@
         </a>
       </div>
 
-      <p style="color:var(--text-light);line-height:1.8;margin-bottom:1.5rem;font-size:.92rem;">{{ product.description }}</p>
+      <section class="product-facts" aria-label="{% trans 'Product details' %}">
+        {% if product.brand %}<strong>{{ product.brand }}</strong>{% endif %}
+        {% if product.store_description %}<p>{{ product.store_description|linebreaksbr }}</p>
+        {% elif not product.features %}<p>{% trans "Additional product details are not available yet." %}</p>{% endif %}
+        {% if product.features %}<ul>{% for feature in product.feature_list %}<li>{{ feature }}</li>{% endfor %}</ul>{% endif %}
+      </section>
 
       <div class="glass-card" style="padding:1rem;margin-bottom:1.5rem;">
         <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
@@ -199,6 +200,7 @@
     <h2 class="section-title" style="font-size:1.15rem;margin-bottom:1.25rem;">
       <i class="fa-solid fa-chart-line me-2" style="color:var(--accent);"></i>{% trans "Price History" %}
     </h2>
+    {% if history.count >= 2 %}
     <div class="bb-price-stats">
       <div class="bb-price-stat-item">
         <div class="label">{% trans "Current" %}</div>
@@ -206,64 +208,32 @@
       </div>
       <div class="bb-price-stat-item">
         <div class="label">{% trans "Highest" %}</div>
-        <div class="value" id="priceStatHigh">₹{{ product.highest_price }}</div>
+        <div class="value" id="priceStatHigh">₹{{ history.high }}</div>
       </div>
       <div class="bb-price-stat-item">
         <div class="label">{% trans "Lowest" %}</div>
-        <div class="value" id="priceStatLow">₹{{ product.lowest_price }}</div>
+        <div class="value" id="priceStatLow">₹{{ history.low }}</div>
       </div>
       <div class="bb-price-stat-item">
         <div class="label">{% trans "Average" %}</div>
-        <div class="value" id="priceStatAvg">₹{{ product.average_price }}</div>
+        <div class="value" id="priceStatAvg">₹{{ history.average|floatformat:2 }}</div>
       </div>
     </div>
     <div style="position:relative;height:280px;">
-      <canvas id="priceHistoryChart"></canvas>
+      <canvas id="priceHistoryChart" role="img" aria-label="{% trans 'Recorded prices over time' %}"></canvas>
     </div>
+    {% elif history.count %}
+      <p>{% trans "One price recorded. The chart will appear after another price is recorded." %}</p>
+    {% else %}
+      <p>{% trans "No price history yet. The chart needs at least two recorded prices." %}</p>
+    {% endif %}
   </div>
 
-  <!-- Related Products -->
-  {% if related %}
-  <div class="mt-5" data-aos="fade-up">
-    <div class="flex-between" style="margin-bottom:1.25rem;">
-      <h2 class="section-title" style="margin:0;">{% trans "Related" %} <span>{% trans "Products" %}</span></h2>
-      <a href="/products/" class="btn btn-outline btn-sm">{% trans "View All" %}</a>
-    </div>
-    <div class="grid-4">
-      {% for p in related %}
-      <div class="product-card">
-        <div class="product-media">
-          <a href="/product/{{ p.slug }}/">
-            {% if p.image %}<img src="{{ p.image.url }}" alt="{{ p.name }}">
-            {% else %}<div class="no-img"><i class="fa-solid fa-box-open"></i></div>{% endif %}
-          </a>
-          {% if not p.in_stock %}<div class="bb-oos-overlay"><span>{% trans "Out of Stock" %}</span></div>{% endif %}
-        </div>
-        <div class="product-card-body">
-          <div class="product-card-title"><a href="/product/{{ p.slug }}/">{{ p.name }}</a></div>
-          <div><span class="product-card-price">₹{{ p.price }}</span></div>
-        </div>
-        <div class="product-card-footer">
-          {% if p.in_stock %}
-          <form method="post" action="/cart/add/{{ p.id }}/" style="flex:1;">{% csrf_token %}<input type="hidden" name="quantity" value="1">
-            <button type="submit" class="btn btn-primary btn-sm btn-block"><i class="fa-solid fa-cart-plus"></i> {% trans "Add to Cart" %}</button>
-          </form>
-          <a href="/cart/buy-now/{{ p.id }}/" class="bb-buy-now">{% trans "Buy Now" %}</a>
-          {% endif %}
-          <a href="/product/{{ p.slug }}/" class="btn btn-outline btn-sm"><i class="fa-solid fa-eye"></i></a>
-          <button class="bb-compare-toggle" data-compare-toggle="{{ p.id }}" data-compare-name="{{ p.name }}" data-compare-img="{% if p.image %}{{ p.image.url }}{% endif %}" style="padding:6px 10px;">
-            <i class="fa-solid fa-code-compare"></i>
-          </button>
-        </div>
-      </div>
-      {% endfor %}
-    </div>
-  </div>
-  {% endif %}
+  {% include "catalog/_recommendations.html" %}
 </div>
 {% endblock %}
 {% block extra_js %}
-<script src="{% static 'js/promotions.js' %}"></script>
+{% if history.count >= 2 %}
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
@@ -272,6 +242,7 @@ document.addEventListener('DOMContentLoaded', function () {
     .then(data => {
       const ctx = document.getElementById('priceHistoryChart');
       if (!ctx) return;
+      if (!Array.isArray(data.prices) || data.prices.length < 2) throw Error();
       const isDark = document.documentElement.classList.contains('dark') || document.body.classList.contains('dark');
       const gridColor = 'rgba(128,128,128,.15)';
       new Chart(ctx, {
@@ -300,13 +271,14 @@ document.addEventListener('DOMContentLoaded', function () {
           }
         }
       });
-      document.getElementById('priceStatCurrent').textContent = '₹' + data.current_price;
-      document.getElementById('priceStatHigh').textContent = '₹' + data.highest_price;
-      document.getElementById('priceStatLow').textContent = '₹' + data.lowest_price;
-      document.getElementById('priceStatAvg').textContent = '₹' + data.average_price;
     })
-    .catch(() => {});
+    .catch(() => {
+      const panel = document.getElementById('priceHistoryChart').parentElement;
+      panel.style.height = 'auto';
+      panel.textContent = 'The price chart could not load. Please try again later.';
+    });
 });
 </script>
+{% endif %}
 {% endblock %}
 

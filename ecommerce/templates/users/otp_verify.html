@@ -1,15 +1,9 @@
 {% extends 'base.html' %}
-{% load i18n %}
+{% load i18n static %}
 {% block title %}{% trans "Verify OTP" %} - Cartify{% endblock %}
 {% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/recovery.css' %}">
 <style>
-  .otp-input-group{display:flex;gap:10px;justify-content:center;margin-bottom:1.25rem;}
-  .otp-box{
-    width:48px;height:56px;text-align:center;font-size:1.4rem;font-weight:700;
-    border:2px solid #dee2e6;border-radius:10px;background:#fff;color:#212529;
-    transition:all .2s;
-  }
-  .otp-box:focus{border-color:#ff2d55;outline:none;box-shadow:0 0 0 4px rgba(255,45,85,.1);}
   .otp-timer{
     display:flex;align-items:center;justify-content:center;gap:8px;
     font-size:.9rem;color:#6c757d;margin-bottom:1rem;
@@ -27,7 +21,7 @@
 {% endblock %}
 {% block content %}
 <div class="container py-5" style="max-width:480px;">
-  <div class="card border-0 shadow-lg rounded-4 p-4 p-md-5" data-aos="fade-up" id="otpCard">
+  <div class="card rc-login border-0 shadow-lg rounded-4 p-4 p-md-5" data-aos="fade-up" id="otpCard">
     <div class="text-center mb-3">
       <div class="d-inline-flex align-items-center justify-content-center rounded-circle mb-3"
            style="width:72px;height:72px;background:rgba(0,122,255,.1);">
@@ -44,18 +38,13 @@
       {% trans "Expires in" %} <strong id="expiryTimer" data-expires-in="{{ expires_in }}" data-resend-in="{{ resend_in }}">--:--</strong>
     </div>
 
-    <form method="post" id="otpForm" autocomplete="off" novalidate>
+    <form method="post" id="otpForm" autocomplete="on">
       {% csrf_token %}
-      <input type="hidden" name="otp_code" id="otpHidden" value="">
-      <div class="otp-input-group" id="otpBoxes">
-        <input type="text" maxlength="1" class="otp-box" inputmode="numeric" pattern="[0-9]" autocomplete="one-time-code" aria-label="{% trans 'Digit 1' %}">
-        <input type="text" maxlength="1" class="otp-box" inputmode="numeric" pattern="[0-9]" aria-label="{% trans 'Digit 2' %}">
-        <input type="text" maxlength="1" class="otp-box" inputmode="numeric" pattern="[0-9]" aria-label="{% trans 'Digit 3' %}">
-        <input type="text" maxlength="1" class="otp-box" inputmode="numeric" pattern="[0-9]" aria-label="{% trans 'Digit 4' %}">
-        <input type="text" maxlength="1" class="otp-box" inputmode="numeric" pattern="[0-9]" aria-label="{% trans 'Digit 5' %}">
-        <input type="text" maxlength="1" class="otp-box" inputmode="numeric" pattern="[0-9]" aria-label="{% trans 'Digit 6' %}">
-      </div>
-
+      <label for="login-code" class="form-label">{% trans "6-digit code" %}</label>
+      <input id="login-code" name="otp_code" class="form-control form-control-lg text-center" type="text"
+             required autofocus autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6"
+             aria-describedby="otp-feedback">
+      <p class="small mt-2" id="otp-feedback" role="status" aria-live="polite"></p>
       {% if form.errors %}
       <div class="alert alert-danger py-2 small" role="alert">
         {% for e in form.non_field_errors %}
@@ -94,7 +83,7 @@
         <i class="fa-solid fa-arrow-left me-1"></i>{% trans "Use a different email address" %}
       </a>
       <span class="small text-muted">
-        <i class="fa-solid fa-lock me-1"></i>{% trans "Didn't request this? Just ignore the email — the code expires in 5 minutes." %}
+        <i class="fa-solid fa-lock me-1"></i>{% trans "Never share a login code with anyone." %}
       </span>
     </div>
   </div>
@@ -102,48 +91,16 @@
 
 <script>
 (function(){
-  const boxes = Array.from(document.querySelectorAll('.otp-box'));
-  const hidden = document.getElementById('otpHidden');
+  const code = document.getElementById('login-code');
   const form = document.getElementById('otpForm');
-  const card = document.getElementById('otpCard');
-
-  function syncHidden(){
-    hidden.value = boxes.map(b => b.value).join('');
-  }
-
-  boxes.forEach((box, idx) => {
-    box.addEventListener('input', () => {
-      box.value = box.value.replace(/[^0-9]/g, '');
-      if (box.value && idx < boxes.length - 1) boxes[idx+1].focus();
-      syncHidden();
-    });
-    box.addEventListener('keydown', (e) => {
-      if (e.key === 'Backspace' && !box.value && idx > 0) {
-        boxes[idx-1].focus();
-      }
-    });
-    box.addEventListener('paste', (e) => {
-      e.preventDefault();
-      const text = (e.clipboardData || window.clipboardData).getData('text').replace(/[^0-9]/g,'').slice(0,6);
-      text.split('').forEach((ch, i) => { if (boxes[i]) boxes[i].value = ch; });
-      syncHidden();
-      const nextEmpty = boxes.findIndex(b => !b.value);
-      (nextEmpty === -1 ? boxes[boxes.length-1] : boxes[nextEmpty]).focus();
-    });
+  const feedback = document.getElementById('otp-feedback');
+  code.addEventListener('input', () => { code.value = code.value.replace(/\D/g, '').slice(0,6); });
+  code.addEventListener('paste', e => {
+    if (!e.clipboardData) return;
+    e.preventDefault();
+    code.value = e.clipboardData.getData('text').replace(/\D/g, '').slice(0,6);
   });
-
-  if (boxes[0]) boxes[0].focus();
-
-  form.addEventListener('submit', function(e){
-    syncHidden();
-    if (hidden.value.length !== 6) {
-      e.preventDefault();
-      card.classList.add('otp-shake');
-      setTimeout(() => card.classList.remove('otp-shake'), 400);
-      if (window.showToast) window.showToast('Please enter all 6 digits', 'error');
-    }
-  });
-
+  let sending = false;
   // === Countdown timers (seeded by the server, re-synced via status API) ===
   const expiryEl = document.getElementById('expiryTimer');
   const resendBtn = document.getElementById('resendBtn');
@@ -176,14 +133,14 @@
       if (!expiredHandled) {
         expiredHandled = true;
         if (window.showToast) window.showToast('{{ _("Your code has expired. Please request a new one.")|escapejs }}', 'warning');
-        setTimeout(function(){ window.location.href = LOGIN_URL; }, 2500);
+        feedback.textContent = T_EXPIRED;
       }
     } else {
       expiryEl.style.color = '';
       if (submitBtn) submitBtn.disabled = false;
     }
 
-    if (resendIn > 0) {
+    if (sending || resendIn > 0) {
       resendBtn.disabled = true;
       resendCountdownEl.textContent = '(' + resendIn + 's)';
     } else {
@@ -220,6 +177,8 @@
   resendBtn.addEventListener('click', function(){
     if (resendBtn.disabled) return;
     resendBtn.disabled = true;
+    sending = true;
+    feedback.textContent = '{{ _("Sending…")|escapejs }}';
     fetch(RESEND_URL, {
       method: 'POST',
       credentials: 'same-origin',
@@ -229,24 +188,25 @@
       }
     }).then(r => r.json().then(data => ({ok: r.ok, data}))).then(({ok, data}) => {
       if (ok && data.success) {
-        if (window.showToast) window.showToast(data.message || '{{ _("OTP resent!")|escapejs }}', 'success');
+        feedback.textContent = data.message;
         expiresIn = data.expires_in || expiresIn;
         resendIn = data.resend_in || 60;
         expiredHandled = false;
         if (data.attempts_remaining !== undefined && attemptsLabel) {
           attemptsLabel.textContent = T_ATTEMPTS.replace('{n}', data.attempts_remaining);
         }
-        boxes.forEach(b => b.value = '');
-        syncHidden();
-        if (boxes[0]) boxes[0].focus();
+        code.value = '';
+        code.focus();
       } else {
-        if (window.showToast) window.showToast(data.error || '{{ _("Could not resend OTP")|escapejs }}', 'error');
+        feedback.textContent = data.error || '{{ _("Could not resend OTP")|escapejs }}';
         resendIn = data.seconds_remaining || 15;
       }
       render();
     }).catch(() => {
-      if (window.showToast) window.showToast('{{ _("Network error. Try again.")|escapejs }}', 'error');
+      feedback.textContent = '{{ _("Network error. Try again.")|escapejs }}';
       resendIn = 5;
+    }).finally(() => {
+      sending = false;
       render();
     });
   });

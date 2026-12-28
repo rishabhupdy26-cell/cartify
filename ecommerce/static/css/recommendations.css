@@ -1,0 +1,84 @@
+.product-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: clamp(1rem, 3vw, 2rem);
+  gap: clamp(1rem, 4vw, 3rem);
+}
+.product-detail-grid > div { min-width: 0; }
+#priceHistoryChart { max-width: 100%; }
+.product-detail-grid ~ .card .bb-price-stat-item { min-width: 0; overflow-wrap: anywhere; }
+.store-cart-grid { display: grid; grid-template-columns: minmax(0,1fr) 340px; gap: 2rem; align-items: start; }
+.store-cart-grid .cart-item { flex-wrap: wrap; }
+.store-cart-grid .cart-item-details { min-width: 8rem; overflow-wrap: anywhere; }
+.store-picks {
+  --pick-muted: color-mix(in srgb, var(--text) 74%, var(--bg1));
+  --pick-pad: clamp(.65rem, 1.25vw, 1.15rem);
+  margin: clamp(1.75rem, 4vw, 3rem) 0;
+  color: var(--text);
+}
+.store-picks header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .6rem 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.1rem;
+}
+.page.picks-home { padding-block: 0; }
+.picks-home .store-picks { margin-bottom: 0; }
+.store-picks h2 { font-size: clamp(1.3rem, 2.4vw, 1.8rem); font-weight: 800; letter-spacing: -.035em; margin: 0; }
+.store-picks p { margin: .32rem 0 0; color: var(--pick-muted); font-size: .9rem; line-height: 1.5; }
+.store-picks header a, .pick-buy { font-size: .88rem; font-weight: 650; color: var(--text); text-underline-offset: .22em; }
+.store-picks header a span { color: var(--accent); }
+.picks-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: clamp(.7rem, 1.7vw, 1.4rem);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.pick {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  background: var(--bg1);
+  border-radius: 1rem;
+  overflow: hidden;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.pick:hover, .pick:focus-within { border-color: var(--accent); }
+.store-picks :is(a,button):focus-visible { outline: 3px solid var(--text); outline-offset: -3px; }
+.pick-link { color: inherit; text-decoration: none; flex: 1; }
+.pick-media { position: relative; aspect-ratio: 1.45; display: grid; place-items: center; background: #fff; color: #767682; font-size: 2.25rem; }
+.pick-media img { position: absolute; width: 100%; height: 100%; padding: .65rem; object-fit: contain; }
+.pick-media span { position: absolute; inset: .6rem auto auto .6rem; padding: .24rem .5rem; color: white; background: #b41750; border-radius: 2rem; font-size: .74rem; font-weight: 700; }
+.pick-info { padding: var(--pick-pad) var(--pick-pad) 0; }
+.pick-info small { color: var(--pick-muted); font-weight: 550; font-size: .8rem; }
+.pick h3 { font-size: clamp(.95rem, 1.4vw, 1.05rem); font-weight: 700; line-height: 1.35; margin: .25rem 0; color: var(--text); }
+.pick-price { margin: .4rem var(--pick-pad) .8rem; display: flex; gap: .35rem; flex-wrap: wrap; align-items: baseline; font-size: 1.05rem; }
+.pick-price del { color: var(--pick-muted); font-size: .82rem; }
+.pick-actions { display: flex; gap: .45rem; padding: 0 var(--pick-pad) var(--pick-pad); }
+.pick-actions form { margin: 0; flex: 1; min-width: 0; }
+.pick-actions button { cursor: pointer; min-height: 44px; border-radius: .7rem; }
+.pick-actions .bb-compare-toggle { flex: 0 0 44px; padding: 0; justify-content: center; }
+.pick-actions .bb-compare-toggle span { display: none; }
+.pick-add { border: 0; width: 100%; padding: .45rem .3rem; font: inherit; font-weight: 650; font-size: .88rem; background: #bf174c; color: #fff; }
+.pick-add:hover { background: #a31442; }
+.pick-add:focus-visible { outline-color: white !important; }
+.pick-buy { text-align: center; padding: .2rem .5rem .9rem; }
+@media (max-width: 900px) {
+  .picks-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .product-detail-grid, .store-cart-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 500px) {
+  .pick-media { aspect-ratio: 1; }
+  .pick-actions { flex-wrap: wrap; }
+  .pick-actions form { flex-basis: 100%; }
+  .pick-actions .bb-compare-toggle { flex: 1; }
+  .pick-actions .bb-compare-toggle span { display: inline; }
+}
+@media (max-width: 345px) {
+  .picks-grid { grid-template-columns: minmax(0, 1fr); }
+}

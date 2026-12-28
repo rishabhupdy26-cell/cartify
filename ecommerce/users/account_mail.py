@@ -1,4 +1,4 @@
-"""Transactional account mail. Other store email continues using its existing backend."""
+"""Transactional account mail and order receipts, using Brevo or configured SMTP."""
 
 import logging
 
@@ -12,16 +12,23 @@ from django.views.decorators.debug import sensitive_variables
 logger = logging.getLogger(__name__)
 
 
-def configured():
-    if getattr(settings, "BREVO_API_KEY", ""):
+def configuration_error():
+    key = getattr(settings, "BREVO_API_KEY", "")
+    sender = getattr(settings, "BREVO_SENDER_EMAIL", "")
+    if key or sender:
+        if not key:
+            return "brevo_missing_key"
         try:
-            validate_email(getattr(settings, "BREVO_SENDER_EMAIL", ""))
+            validate_email(sender)
         except ValidationError:
-            return False
-        return True
-    return bool(
-        settings.EMAIL_HOST_USER and settings.EMAIL_HOST_PASSWORD and settings.DEFAULT_FROM_EMAIL
-    )
+            return "brevo_invalid_sender"
+    elif not (settings.EMAIL_HOST_USER and settings.EMAIL_HOST_PASSWORD and settings.DEFAULT_FROM_EMAIL):
+        return "smtp_incomplete"
+    return ""
+
+
+def configured():
+    return not configuration_error()
 
 
 @sensitive_variables()
@@ -47,11 +54,19 @@ def send(recipient, subject, text, html=None):
             )
             if response.status_code == 201:
                 data = response.json()
-                if isinstance(data, dict) and data.get("messageId"):
+                if isinstance(data, dict) and isinstance(data.get("messageId"), str) and data["messageId"].strip():
                     return True
-            logger.warning("Account email rejected (HTTP %s)", response.status_code)
-        except (requests.RequestException, ValueError):
-            logger.warning("Account email service unreachable or invalid response")
+                logger.warning("Account email provider=brevo failure=missing_message_id")
+            else:
+                reason = {400: "request", 401: "authentication", 403: "forbidden",
+                          429: "rate_limit"}.get(response.status_code, "http_error")
+                logger.warning("Account email provider=brevo failure=%s status=%s", reason, response.status_code)
+        except requests.Timeout:
+            logger.warning("Account email provider=brevo failure=timeout")
+        except (requests.exceptions.JSONDecodeError, ValueError):
+            logger.warning("Account email provider=brevo failure=invalid_response")
+        except requests.RequestException:
+            logger.warning("Account email provider=brevo failure=transport")
         return False
 
     message = EmailMultiAlternatives(

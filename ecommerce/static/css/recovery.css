@@ -85,3 +85,11 @@
 [data-theme=dark] .rc-login .text-muted {color: #b5b5c2 !important}
 [data-theme=dark] .rc-login .btn-outline-secondary {color: #d5d5df; border: 1px solid var(--border)}
 [data-theme=dark] .rc-login .rc-divider {background: #151517}
+
+.rc-login .rc-password-row { position:relative; }
+.rc-login .rc-password-row input { padding-right:4.5rem; }
+#password-visibility { position:absolute; inset:2px 4px 2px auto; border:0; background:transparent; font:inherit; font-weight:600; color:var(--rc-link); }
+#login-code { font-size:1.45rem; letter-spacing:.38em; font-variant-numeric:tabular-nums; }
+.rc-login { overflow-wrap:anywhere; }
+.rc-login a.btn { white-space:normal; }
+#otp-feedback { min-height:1.4em; }

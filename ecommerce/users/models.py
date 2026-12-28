@@ -94,17 +94,18 @@ class OTPVerification(models.Model):
         super().save(*args, **kwargs)
 
     @classmethod
-    def issue(cls, identifier, ip_address=None):
+    def issue(cls, identifier, ip_address=None, *, invalidate_previous=True):
         """Create a fresh OTP for ``identifier`` and return ``(record, plain_code)``.
 
         Any previous unverified OTPs for the same address are expired
-        immediately so only the newest code can ever be used.
+        by default. Login defers expiry until the mail provider accepts delivery.
         """
         identifier = identifier.strip().lower()
         now = timezone.now()
-        cls.objects.filter(
-            identifier=identifier, is_verified=False, expires_at__gt=now
-        ).update(expires_at=now)
+        if invalidate_previous:
+            cls.objects.filter(
+                identifier=identifier, is_verified=False, expires_at__gt=now
+            ).update(expires_at=now)
 
         plain_code = cls.generate_otp()
         record = cls.objects.create(

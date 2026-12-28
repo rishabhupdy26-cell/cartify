@@ -65,6 +65,7 @@ def csv_report(data, key, scope):
     writer.writerow(['Comparison dates', *data['previous']])
     writer.writerow(['Generated', label_date(data['generated'])])
     writer.writerow(['Filters', safe_cell(scope)])
+    writer.writerow(['Method', NOTES[key]])
     if data['sections'][key]['note']:
         writer.writerow([safe_cell(data['sections'][key]['note'])])
     for item in report_tables(data, key):
@@ -155,7 +156,7 @@ def pdf_report(data, key, scope):
                 Paragraph(escape(NOTES[key]), styles['Normal'])]
     if facts['note']:
         elements.append(Paragraph(escape(facts['note']), styles['Normal']))
-    if facts['charts']:
+    if facts['charts'] and key != 'forecast':
         drawing = pdf_chart(facts['charts'][0])
         if drawing:
             elements += [Spacer(1, 3 * mm), drawing]

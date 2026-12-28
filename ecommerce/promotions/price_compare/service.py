@@ -60,7 +60,7 @@ class Offer:
         return not self.stale and self.availability == OBSERVED
 
 def product_image(product):
-    image = next((row.image for row in product.images.all() if row.image), product.image)
+    image = product.store_image
     return image.url if image else ''
 
 
@@ -114,16 +114,20 @@ def collect_offers(product, mode='live', now=None, presentation=True):
 
 
 def rank_offers(offers):
-    prices = [offer for offer in offers if offer.eligible]
-    totals = [offer for offer in prices if offer.total is not None]
+    def comparable(rows):
+        return rows if len({row.platform_key for row in rows}) >= 2 else []
+
+    eligible = [offer for offer in offers if offer.eligible]
+    prices = comparable(eligible)
+    totals = comparable([offer for offer in prices if offer.total is not None])
     low = min((offer.price for offer in prices), default=None)
     high = max((offer.price for offer in prices), default=None)
     best = min(totals, key=lambda row: row.total, default=None)
     max_total = max((offer.total for offer in totals), default=None)
     rated = [offer for offer in totals if offer.rating is not None and offer.rating >= 4]
-    value = min(rated, key=lambda row: (row.total, -row.rating), default=None)
-    for offer in prices:
-        if offer.price == low:
+    value = min(comparable(rated), key=lambda row: (row.total, -row.rating), default=None)
+    for offer in eligible:
+        if low is not None and offer.price == low:
             offer.badges.append('Lowest Price')
         if best and offer.total == best.total:
             offer.badges.append('Best Deal')
@@ -197,7 +201,8 @@ def history_data(product, offers, days, period):
         if result := forecast_for(offer, points):
             forecasts.append({'key': offer.key, 'label': history_label(offer),
                               'latest': [max(points).isoformat(), points[max(points)]], **result})
-    return {'series': series, 'forecasts': forecasts}
+    return {'series': series, 'forecasts': forecasts,
+            'has_trend': any(len(row['prices']) > 1 for row in series)}
 
 
 def history_label(offer):

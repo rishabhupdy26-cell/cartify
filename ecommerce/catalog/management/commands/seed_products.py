@@ -1,14 +1,5 @@
-import os
-import django
-import json
 from decimal import Decimal
-from io import BytesIO
-from PIL import Image, ImageDraw, ImageFont
-from django.core.files.base import ContentFile
 from django.core.management.base import BaseCommand
-
-os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'core.settings')
-django.setup()
 
 from catalog.models import Product, Category
 from django.utils.text import slugify
@@ -101,15 +92,12 @@ class Command(BaseCommand):
                     self.stdout.write(f'  ⚠ Product already exists: {product_data["name"]}')
                     continue
                 
-                # Generate placeholder image
-                image_file = self.generate_placeholder_image(product_data['name'])
-                
                 # Create product
-                product = Product.objects.create(
+                Product.objects.create(
                     name=product_data['name'],
                     slug=slugify(product_data['name']),
                     category=category,
-                    description=f'High-quality {product_data["name"].lower()} with premium features and excellent durability. Perfect for everyday use.',
+                    description='',
                     price=Decimal(str(product_data['price'])),
                     compare_price=Decimal(str(product_data['compare_price'])),
                     stock=product_data['stock'],
@@ -117,70 +105,7 @@ class Command(BaseCommand):
                     is_featured=(products.index(product_data) < 3)  # First 3 products are featured
                 )
                 
-                # Attach image
-                product.image.save(f'{product.slug}.png', image_file, save=True)
-                
                 self.stdout.write(self.style.SUCCESS(f'  ✓ Created: {product_data["name"]} (₹{product_data["price"]})'))
         
         self.stdout.write(self.style.SUCCESS('\n✅ Database population complete!'))
         self.stdout.write(f'Total products created: {Product.objects.count()}')
-
-    def generate_placeholder_image(self, product_name):
-        """Generate a realistic placeholder image with PIL"""
-        # Create image with product-specific colors
-        colors = [
-            ('#FF6B6B', '#FFE0E0'),  # Red
-            ('#4ECDC4', '#E0F7F6'),  # Teal
-            ('#45B7D1', '#E0F4FF'),  # Blue
-            ('#FFA502', '#FFE8CC'),  # Orange
-            ('#95E1D3', '#E8F9F6'),  # Mint
-            ('#F38181', '#FFE5E5'),  # Pink
-            ('#AA96DA', '#F0EBFF'),  # Purple
-            ('#FCBAD3', '#FFE5F0'),  # Light Pink
-            ('#A8D8EA', '#E8F5FC'),  # Light Blue
-            ('#AA96DA', '#F0EBFF'),  # Lavender
-        ]
-        
-        # Select color based on product name hash
-        color_idx = sum(ord(c) for c in product_name) % len(colors)
-        primary_color, bg_color = colors[color_idx]
-        
-        # Create image
-        img = Image.new('RGB', (400, 400), bg_color)
-        draw = ImageDraw.Draw(img)
-        
-        # Draw gradient-like effect with rectangles
-        for i in range(0, 400, 20):
-            alpha = int((i / 400) * 255)
-            draw.rectangle([i, 0, i+20, 400], fill=primary_color)
-        
-        # Add product icon/pattern
-        draw.ellipse([50, 50, 350, 350], fill=primary_color, outline=primary_color)
-        draw.ellipse([100, 100, 300, 300], fill=bg_color, outline=bg_color)
-        draw.ellipse([150, 150, 250, 250], fill=primary_color, outline=primary_color)
-        
-        # Add text (simplified, no font specified)
-        text_lines = product_name.split()[:2]
-        text = '\n'.join(text_lines)
-        
-        try:
-            # Try to use default font
-            draw.text((200, 200), text, fill='#333333', anchor='mm', align='center')
-        except:
-            pass  # If font fails, just skip text
-        
-        # Save to BytesIO
-        img_io = BytesIO()
-        img.save(img_io, format='PNG')
-        img_io.seek(0)
-        
-        return ContentFile(img_io.getvalue(), name=f'{slugify(product_name)}.png')
-
-
-if __name__ == '__main__':
-    from django.core.management import execute_from_command_line
-    import sys
-    
-    # Make this file runnable
-    sys.argv = ['manage.py', 'seed_products']
-    execute_from_command_line(sys.argv)

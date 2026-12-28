@@ -10,7 +10,9 @@ from django.contrib.auth.models import Permission
 from django.core import mail
 from django.core.cache import cache
 from django.core.management import call_command
+from django.db import connection
 from django.test import Client, TestCase, override_settings
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
 from openpyxl import load_workbook
@@ -22,6 +24,7 @@ from orders.models import Order, OrderItem
 
 from .exports import safe_cell
 from .filters import Selection
+from .forecast import forecast_report
 from .insights import answer_question, evidence_for
 from .metrics import ledger
 from .reports import event_metrics, make_reports
@@ -193,6 +196,136 @@ class BusinessAnalyticsTests(TestCase):
         result = make_reports(self.selection)['sections']['forecast']
         self.assertIn('no configured provider', result['note'])
         self.assertEqual(result['charts'], [])
+
+    def test_empty_dashboard_does_not_rank_unsold_inventory(self):
+        self.client.force_login(self.staff)
+        page = self.client.get(reverse('business_analytics:overview'))
+        self.assertContains(page, 'No orders match these dates')
+        self.assertContains(page, '<option value="" selected>Automatic</option>', html=True)
+        self.assertNotContains(page, 'Top products by units sold')
+        self.assertEqual(page.context['charts'], [])
+        self.assertEqual(page.context['summary']['low'], 1)
+        self.assertEqual(page.context['summary']['out'], 1)
+        data = make_reports(self.selection)
+        self.assertEqual(data['sections']['products']['tables'][1]['rows'], [])
+        self.assertIsNone(next(m['value'] for m in data['metrics'] if m['label'] == 'Average Order Value'))
+
+    def test_staff_gate_in_addition_to_permission_and_filtered_export(self):
+        self.buyer.user_permissions.add(Permission.objects.get(codename='view_business_analytics'))
+        self.client.force_login(self.buyer)
+        download = reverse('business_analytics:download', args=['csv'])
+        for url in (reverse('business_analytics:overview'), reverse('business_analytics:data'), download):
+            self.assertEqual(self.client.get(url).status_code, 302)
+        self.client.force_login(self.staff)
+        self.order(days_ago=1)
+        self.order(method='card', payment='paid')
+        self.order(status='shipped')
+        self.order()
+        filters = {'period': 'custom', 'start': self.today.isoformat(), 'end': self.today.isoformat(),
+                   'method': 'cod', 'status': 'delivered', 'category': self.category.pk}
+        response = self.client.get(reverse('business_analytics:overview'), filters)
+        self.assertEqual([m['value'] for m in response.context['primary_metrics']], [180, 2, 1, 180])
+        self.assertIn('method=cod', response.context['export_url'])
+        csv = self.client.get(download, {**filters, 'kind': 'sales'}).content.decode('utf-8-sig')
+        self.assertIn(',1,2,180.00,0', csv)
+        self.assertEqual(self.client.get(download, {**filters, 'start': 'invalid'}).status_code, 400)
+
+    def test_item_refunds_buyers_guests_statuses_and_category_totals(self):
+        from orders.aftercare import ReturnRequest, RefundTransaction
+        first = self.order()
+        self.order()
+        guest = self.order()
+        staff = self.order()
+        demo = self.order()
+        self.order(status='cancelled')
+        Order.objects.filter(pk=guest.pk).update(user=None)
+        Order.objects.filter(pk=staff.pk).update(user=self.staff)
+        Order.objects.filter(pk=demo.pk).update(payment_demo=True)
+        case = ReturnRequest.objects.create(item=first.items.get(), customer=self.buyer, quantity=1, estimate=90,
+                                            pickup=self.today, kind='return', reason='damage')
+        RefundTransaction.objects.create(request=case, amount=90, status='completed', verified=timezone.now(),
+                                         reference='TESTONLY', verifier=self.staff)
+        report = make_reports(self.selection)
+        sections = report['sections']
+        revenue = {r[0]: r[1] for r in sections['revenue']['tables'][0]['rows']}
+        self.assertEqual(revenue['Eligible revenue before item refunds'], 720)
+        self.assertEqual(revenue['Verified item refunds'], 90)
+        self.assertEqual(revenue['Net revenue after refunds'], 630)
+        self.assertEqual(sections['categories']['tables'][0]['rows'][0][2:4], (8, 630))
+        self.assertEqual(sections['products']['tables'][0]['rows'][0][1:3], (8, 630))
+        buyers = dict(sections['customers']['tables'][0]['rows'])
+        self.assertEqual(buyers['Guest purchases without an account'], 1)
+        self.assertEqual(buyers['Active purchasing customers'], 1)
+        self.assertEqual(buyers['Average spend per active customer'], 270)
+        statuses = dict(sections['orders']['tables'][1]['rows'])
+        self.assertEqual((statuses['Delivered'], statuses['Cancelled']), (4, 1))
+        self.client.force_login(self.staff)
+        home = self.client.get(reverse('admin:index'))
+        self.assertEqual(home.context['kpi_total_revenue'], 630)
+        self.assertEqual(home.context['chart_revenue_data'][-1], 630)
+
+    def test_deleted_product_stays_in_unfiltered_performance_totals(self):
+        self.order()
+        self.book.delete()
+        report = make_reports(self.selection)
+        rows = report['sections']['categories']['tables'][0]['rows']
+        self.assertEqual(sum(row[3] for row in rows), 180)
+        self.assertEqual(rows[-1][:4], ('Archived products', 0, 2, 180))
+        self.assertEqual(ledger(Selection(self.today, self.today, category=self.category.pk)).revenue, 0)
+
+    def test_report_queries_do_not_grow_per_order_or_product(self):
+        self.order()
+        with CaptureQueriesContext(connection) as initial:
+            make_reports(self.selection)
+        for i in range(15):
+            product = Product.objects.create(name=f'Book {i}', category=self.category, price='100')
+            OrderItem.objects.create(product=product, order=self.order(product=False),
+                                     product_name=product.name, quantity=2, price='100')
+        with self.assertNumQueries(len(initial)):
+            make_reports(self.selection)
+        self.client.force_login(self.staff)
+        page = reverse('business_analytics:overview')
+        self.client.get(page)
+        with CaptureQueriesContext(connection) as cached:
+            self.client.get(page)
+        self.assertLess(len(cached), 14)
+
+    @patch.dict('os.environ', CARTIFY_SALES_FORECAST_PROVIDER='')
+    def test_local_forecast_backtest_has_no_future_leakage(self):
+        for day in range(1, 43):
+            self.order(days_ago=day)
+        selection = Selection(self.today - timedelta(days=42), self.today, grain='week')
+        series = make_reports(selection)['sections']['forecast']
+        rows = series['tables'][1]['rows']
+        self.assertEqual(len(rows), 21)
+        self.assertEqual(rows[-7][:3], (self.today.isoformat(), None, 2))
+        self.assertEqual(rows[0][1:3], (2, 2))
+        self.assertEqual(dict(series['tables'][0]['rows'])['Validation MAE (units)'], 0)
+        history = ledger(selection).daily_units
+        history[self.today - timedelta(days=14)] = 30
+        changed = forecast_report(selection, history)
+        self.assertEqual(changed['tables'][1]['rows'][0][1:3], (30, 2))
+        self.assertGreater(changed['tables'][0]['rows'][-1][1], 0)
+        self.assertEqual(forecast_report(selection, {self.today: 42})['charts'], [])
+        historical = Selection(self.today - timedelta(days=43), self.today - timedelta(days=2))
+        history[historical.first] = 1
+        past = forecast_report(historical, history)
+        self.assertEqual(len(past['tables'][1]['rows']), 14)
+        self.assertEqual(past['tables'][1]['rows'][-1][0], historical.last.isoformat())
+
+    @patch.dict('os.environ', CARTIFY_SALES_FORECAST_PROVIDER='test.provider')
+    @patch('orders.analytics.forecast.import_string')
+    def test_provider_precedence_validation_and_zero_actuals(self, load):
+        row = dict(date=self.today, actual=0, prediction=3, low=1, high=4)
+        source = dict(model_name='Test provider', mae=3, validation_periods=1, points=[row])
+        load.return_value.return_value = source
+        result = forecast_report(self.selection, {})
+        self.assertEqual(result['charts'][0]['series'][1]['values'], [3])
+        self.assertIsNone(result['tables'][0]['rows'][-1][1])
+        source['points'].append(row)
+        self.assertEqual(forecast_report(self.selection, {})['charts'], [])
+        load.return_value.side_effect = TimeoutError
+        self.assertEqual(forecast_report(self.selection, {})['charts'], [])
 
     @override_settings(GEMINI_API_KEY='fixture-only')
     def test_gemini_retries_unverified_figures_and_accepts_a_verified_product_name(self):

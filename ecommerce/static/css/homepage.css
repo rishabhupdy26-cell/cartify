@@ -156,3 +156,10 @@
   .ec-product-footer .btn{flex:1;min-width:0}
 }
 
+
+.ec-product-footer{flex-wrap:wrap}
+.ec-product-footer form{min-width:max-content}
+@media(max-width:768px){
+  .ec-hero .ec-hero-next{left:52px;right:auto}
+  .ec-hero .ec-hero-dots{left:55%;gap:5px}
+}

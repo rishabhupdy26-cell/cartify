@@ -56,7 +56,7 @@ def scoped_orders(selection):
 
 def is_revenue(order):
     return (
-        order.status == 'delivered'
+        not order.payment_demo and order.status == 'delivered'
         and order.payment_status not in ('cancelled', 'failed', 'refunded', 'partially_refunded')
         and (order.payment_method == 'cod' or order.payment_status == 'paid')
     )
@@ -93,11 +93,13 @@ class Ledger:
     payments: Counter = field(default_factory=Counter)
     products: dict = field(default_factory=dict)
     buyers: dict = field(default_factory=dict)
+    guest_orders: int = 0
     coupons: dict = field(default_factory=dict)
     pairs: Counter = field(default_factory=Counter)
     cities: Counter = field(default_factory=Counter)
     trends: dict = field(default_factory=dict)
     product_trends: dict = field(default_factory=dict)
+    daily_units: Counter = field(default_factory=Counter)
     hours: Counter = field(default_factory=Counter)
     refunds: Decimal = ZERO
     gross: Decimal = ZERO
@@ -127,7 +129,7 @@ def allocate(total, lines):
 def ledger(selection):
     scoped_ids = set(scoped_products(selection).values_list('pk', flat=True)) if selection.product_scoped else None
     item_fields = ('pk', 'order_id', 'product_id', 'product_name', 'quantity', 'price')
-    orders = scoped_orders(selection).only('id', 'status', 'payment_status', 'payment_method', 'total_amount',
+    orders = scoped_orders(selection).only('id', 'status', 'payment_status', 'payment_method', 'payment_demo', 'total_amount',
         'discount_amount', 'coupon_code', 'created_at', 'user_id', 'state').prefetch_related(Prefetch(
             'items', queryset=OrderItem.objects.only(*item_fields).order_by('pk'), to_attr='report_lines',
         )).order_by('created_at', 'pk')
@@ -146,7 +148,7 @@ def ledger(selection):
     refunds = defaultdict(Decimal)
     for line_id, amount in RefundTransaction.objects.filter(
         request__item__order__in=scoped_orders(selection), verified__isnull=False
-    ).values_list('request__item_id','amount'):
+    ).values_list('request__item_id', 'amount'):
         refunds[line_id] += amount
     for order in orders.iterator(chunk_size=500):
         lines = order.report_lines
@@ -201,7 +203,9 @@ def ledger(selection):
             coupon[0] += 1
             coupon[1] += discount
             coupon[2] += total
-        if order.user_id and order.user_id not in staff:
+        if order.user_id is None:
+            result.guest_orders += 1
+        elif order.user_id not in staff:
             shopper = result.buyers.setdefault(order.user_id, [0, ZERO, order.created_at])
             shopper[0] += 1
             shopper[1] += total
@@ -223,6 +227,7 @@ def ledger(selection):
             if line.product_id:
                 bought.add(line.product_id)
             result.units += line.quantity
+            result.daily_units[local.date()] += line.quantity
             trend[1] += line.quantity
             demand = result.product_trends.setdefault(time_key, Counter())
             demand[key] += line.quantity

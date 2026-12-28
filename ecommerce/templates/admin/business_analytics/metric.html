@@ -1,0 +1,11 @@
+<a href="{{ metric.url }}" class="analytics-kpi">
+  <span>{% if metric.section == 'sales' %}Units sold{% else %}{{ metric.label }}{% endif %}</span>
+  <strong>{{ metric.display }}</strong>
+  {% if metric.change %}
+    <small class="analytics-{{ metric.tone }}">{{ metric.change }} <span>from {{ metric.baseline }}</span></small>
+  {% elif metric.previous != None %}
+    <small>Previous {{ metric.baseline }}</small>
+  {% else %}
+    <small>{% if metric.value == None %}Insufficient records{% elif metric.section == 'inventory' or metric.section == 'products' %}Current snapshot{% else %}No prior baseline{% endif %}</small>
+  {% endif %}
+</a>

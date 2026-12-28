@@ -5,6 +5,7 @@ from django.http import JsonResponse
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 from catalog.models import Product
+from catalog.recommendations import suggest
 from payments.upi import release_expired_stock
 from promotions.pricing import get_effective_price
 from .cart import Cart, CartError
@@ -56,7 +57,7 @@ def cart_view(request):
     cart = Cart(request)
     # Viewing the cart acknowledges the current server-side prices.
     cart.sync_prices()
-    return render(request, 'cart/cart.html', {'cart': cart})
+    return render(request, 'cart/cart.html', {'cart': cart, 'recommendations': suggest(request)})
 
 
 @require_POST

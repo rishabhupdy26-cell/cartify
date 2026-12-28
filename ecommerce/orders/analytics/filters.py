@@ -68,7 +68,7 @@ class ReportFilters(forms.Form):
     period = forms.ChoiceField(choices=PRESETS.items(), required=False, initial='30')
     start = forms.DateField(required=False, widget=forms.DateInput(attrs={'type': 'date'}))
     end = forms.DateField(required=False, widget=forms.DateInput(attrs={'type': 'date'}))
-    grain = forms.ChoiceField(choices=GRAINS.items(), required=False, initial='day', label='Group by')
+    grain = forms.ChoiceField(choices=[('', 'Automatic'), *GRAINS.items()], required=False, label='Group by')
     category = forms.ModelChoiceField(queryset=Category.objects.order_by('name'), required=False)
     product = forms.ModelChoiceField(queryset=Product.objects.order_by('name'), required=False)
     brand = forms.CharField(required=False, max_length=150)

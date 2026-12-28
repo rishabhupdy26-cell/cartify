@@ -36,8 +36,8 @@ def register_view(request):
         user.save()
         login(request, user)
         messages.success(request, _('Account created! Welcome.'))
-        return redirect('/')
-    return render(request, 'users/register.html', {'form': form})
+        return redirect(_safe_next_url(request, request.GET.get('next')))
+    return render(request, 'users/register.html', {'form': form, 'next': request.GET.get('next', '')})
 
 @never_cache
 @sensitive_post_parameters('email', 'password')
@@ -67,7 +67,7 @@ def login_view(request):
             messages.success(request, _('Welcome back, {name}!').format(name=user.first_name or user.username))
             return redirect(_safe_next_url(request, request.GET.get('next')))
         messages.error(request, _('Invalid username/email or password.'))
-    return render(request, 'users/login.html', {'next': request.GET.get('next', '')})
+    return render(request, 'users/login.html', {'next': request.GET.get('next', ''), 'identifier': request.POST.get('email','')})
 
 def logout_view(request):
     logout(request)
@@ -213,19 +213,14 @@ def _email_configured():
 
 @sensitive_variables()
 def _send_otp_email(email, otp_code, *, recovery=False):
-    """Send a branded OTP email using Django's configured email backend.
+    """Send a branded OTP email through the configured account mail provider.
 
     Returns (True, '') on success, or (False, user_message) on failure.
     The OTP is NEVER printed to console, logs, or returned to the browser.
     """
     # ---- Pre-flight: check credentials are loaded ----
     if not _email_configured():
-        logger.error(
-            'OTP email configuration is incomplete: SMTP user %s, password %s, sender %s.',
-            'set' if settings.EMAIL_HOST_USER else 'EMPTY',
-            'set' if settings.EMAIL_HOST_PASSWORD else 'EMPTY',
-            'set' if settings.DEFAULT_FROM_EMAIL else 'EMPTY',
-        )
+        logger.error("OTP email configuration is incomplete reason=%s", account_mail.configuration_error())
         return False, _(
             'Email login is temporarily unavailable because the email service '
             'is not configured. Please use your password to log in or contact support.'
@@ -254,7 +249,7 @@ def _send_otp_email(email, otp_code, *, recovery=False):
         if not account_mail.send(email, subject, plain_body, html_body):
             logger.error('OTP email backend did not accept the message')
             return False, _('Could not send the OTP email right now. Please try again shortly.')
-        logger.info('OTP email sent successfully to %s', _mask_email(email))
+        logger.info('OTP email accepted by provider')
         return True, ''
 
     except smtplib.SMTPAuthenticationError as exc:
@@ -292,8 +287,8 @@ def _issue_and_send_otp(request, identifier):
         logger.warning('OTP requested for inactive account %s', _mask_email(identifier))
         return False, _('We could not send a code to that address. Please contact support.')
 
-    # issue() also expires every older pending code for this address.
-    otp, plain_code = OTPVerification.issue(identifier, ip_address=ip)
+    # A failed resend must leave the previous session-bound code usable.
+    otp, plain_code = OTPVerification.issue(identifier, ip_address=ip, invalidate_previous=False)
     sent, err_msg = _send_otp_email(identifier, plain_code)
     del plain_code  # keep the code in memory no longer than needed
 
@@ -301,6 +296,8 @@ def _issue_and_send_otp(request, identifier):
         otp.delete()  # unsent code must not count against the user or stay usable
         return False, err_msg
 
+    OTPVerification.objects.filter(identifier=identifier, pk__lt=otp.pk, is_verified=False,
+                                   expires_at__gt=timezone.now()).update(expires_at=timezone.now())
     # Bind the OTP to this session.  cycle_key() keeps session data but gives
     # the browser a brand-new session id (session-fixation protection).
     request.session.cycle_key()
@@ -319,6 +316,7 @@ def otp_login_view(request):
     if request.method not in ('GET', 'POST'):
         return JsonResponse({'error': 'Method not allowed'}, status=405)
 
+    delivery_error = ""
     initial = {'next': request.GET.get('next', '')}
     form = OTPRequestForm(request.POST or None, initial=initial)
 
@@ -351,9 +349,10 @@ def otp_login_view(request):
                 ),
             )
             return redirect('otp_verify')
-        messages.error(request, err_msg)
+        delivery_error = err_msg
 
     return render(request, 'users/otp_login.html', {
+        'delivery_error': delivery_error, 'expiry_minutes': max(1, _otp_setting('OTP_EXPIRY_SECONDS', 300) // 60),
         'form': form,
         'email_configured': _email_configured(),
     })

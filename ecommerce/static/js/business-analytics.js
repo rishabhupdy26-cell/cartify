@@ -9,6 +9,51 @@
   let charts = [];
   let busy = false;
 
+  const period = root.querySelector('#id_period');
+  function dateFields() {
+    root.querySelectorAll('.analytics-custom').forEach((field) => {
+      field.hidden = period.value !== 'custom';
+      field.querySelector('input').disabled = field.hidden;
+    });
+  }
+  period.addEventListener('change', dateFields);
+  dateFields();
+
+  // A keyboard- and screen-reader-accessible alternative also works without Chart.js.
+  function chartTable(target, spec) {
+    const card = target.closest('.analytics-chart-card');
+    if (card.querySelector('details')) return;
+    const details = document.createElement('details');
+    details.className = 'analytics-more';
+    const summary = document.createElement('summary');
+    summary.textContent = 'View chart data';
+    const scroll = document.createElement('div');
+    scroll.className = 'analytics-table-scroll';
+    scroll.tabIndex = 0;
+    const table = document.createElement('table');
+    table.className = 'analytics-table';
+    table.setAttribute('aria-label', spec.title);
+    const heading = table.createTHead().insertRow();
+    ['Label', ...spec.series.map(s => s.label)].forEach((name) => {
+      const th = document.createElement('th');
+      th.scope = 'col';
+      th.textContent = name;
+      heading.append(th);
+    });
+    const body = table.createTBody();
+    spec.labels.forEach((name, index) => {
+      const row = body.insertRow();
+      const label = document.createElement('th');
+      label.scope = 'row';
+      label.textContent = name;
+      row.append(label);
+      spec.series.forEach(series => { row.insertCell().textContent = series.values[index] ?? 'Unavailable'; });
+    });
+    scroll.append(table);
+    details.append(summary, scroll);
+    card.append(details);
+  }
+
   function buildHeatmap(target, spec) {
     const table = document.createElement('table');
     table.className = 'analytics-heatmap';
@@ -54,7 +99,13 @@
         buildHeatmap(target, spec);
         return;
       }
-      if (!window.Chart) return;
+      chartTable(target, spec);
+      if (!window.Chart) {
+        target.hidden = true;
+        target.closest('.analytics-chart-card').querySelector('details').open = true;
+        return;
+      }
+      target.classList.toggle('analytics-chart-forecast', spec.kind === 'forecast');
       const canvas = document.createElement('canvas');
       canvas.setAttribute('aria-label', spec.title);
       canvas.setAttribute('role', 'img');
@@ -116,8 +167,11 @@
       const response = await fetch(url,{credentials:'same-origin',headers:{Accept:'application/json'}});
       if (!response.ok) throw new Error('Report refresh failed');
       const data = await response.json();
-      if (timestamp.dateTime !== data.updated) {
+      if (timestamp.dateTime !== data.updated && (force || !results.contains(document.activeElement))) {
+        const expanded = results.querySelector('#analytics-extra-metrics')?.open;
         results.innerHTML = data.html;
+        const extra = results.querySelector('#analytics-extra-metrics');
+        if (expanded && extra) extra.open = true;
         timestamp.dateTime = data.updated;
         timestamp.textContent = new Intl.DateTimeFormat(undefined,{dateStyle:'medium',timeStyle:'medium'}).format(new Date(data.updated));
         draw();

@@ -20,10 +20,9 @@
       {% for p in products %}
         <div class="product-card">
           <div class="product-media">
-            {% with pimg=p.images.all.0 %}
+            {% with pimg=p.store_image %}
               <a href="/product/{{ p.slug }}/">
-                {% if pimg and pimg.image %}<img src="{{ pimg.image.url }}" alt="{{ p.name }}">
-                {% elif p.image %}<img src="{{ p.image.url }}" alt="{{ p.name }}">
+                {% if pimg %}<img src="{{ pimg.url }}" alt="{{ p.name }}">
                 {% else %}<div class="no-img"><i class="fa-solid fa-box-open"></i></div>{% endif %}
               </a>
             {% endwith %}

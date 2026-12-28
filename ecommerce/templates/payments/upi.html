@@ -71,10 +71,8 @@
         <h2>Order summary</h2>
         {% for line in lines %}
           <div class="upi-line">
-            {% if line.product.image %}
-              <img loading="lazy" src="{{ line.product.image.url }}" alt="">
-            {% elif line.product.images.all.0.image %}
-              <img loading="lazy" src="{{ line.product.images.all.0.image.url }}" alt="">
+            {% if line.product.store_image %}
+              <img loading="lazy" src="{{ line.product.store_image.url }}" alt="">
             {% endif %}
             <div><strong>{{ line.product_name }}</strong><br>{{ line.quantity }} × ₹{{ line.price|floatformat:2 }}
               {% if line.original_unit_price and line.original_unit_price > line.price %}<del>₹{{ line.original_unit_price|floatformat:2 }}</del>{% endif %}

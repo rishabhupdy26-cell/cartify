@@ -25,7 +25,9 @@ class PromotionsConfig(AppConfig):
             from catalog.models import PriceHistory, Product
             from users.models import OTPVerification, User
             from orders.models import Order, OrderItem
+            from orders.aftercare import RefundTransaction
             from orders.analytics.metrics import ELIGIBLE
+            from .context_processors import LOW_STOCK_THRESHOLD
 
             extra_context = extra_context or {}
 
@@ -35,16 +37,22 @@ class PromotionsConfig(AppConfig):
             total_orders = production_orders.count()
             total_users = User.objects.count()
             eligible = Order.objects.filter(ELIGIBLE)
-            total_revenue = eligible.aggregate(
-                total=Sum('total_amount')
-            )['total'] or 0
+            # Keep the admin summary on the report's original-order refund basis.
+            refunds_by_month = {
+                (row['month'].year, row['month'].month): row['amount']
+                for row in RefundTransaction.objects.filter(
+                    verified__isnull=False, request__item__order__in=eligible,
+                ).annotate(month=TruncMonth('request__item__order__created_at'))
+                .values('month').annotate(amount=Sum('amount'))
+            }
+            total_revenue = (eligible.aggregate(total=Sum('total_amount'))['total'] or 0) - sum(refunds_by_month.values())
             pending_orders = production_orders.filter(status='pending').count()
             orders_to_pack = production_orders.filter(status='confirmed').exclude(
                 payment_method='upi', payment_status='refund_pending',
             ).count()
             shipped_orders = production_orders.filter(status='shipped').count()
             out_for_delivery_orders = production_orders.filter(status='out_for_delivery').count()
-            low_stock_threshold = 20
+            low_stock_threshold = LOW_STOCK_THRESHOLD
             low_stock_products = Product.objects.filter(
                 is_active=True, stock__lte=low_stock_threshold
             ).count()
@@ -84,7 +92,7 @@ class PromotionsConfig(AppConfig):
             for key in pairs:
                 row = monthly_map.get(key)
                 orders_series.append(row['order_count'] if row else 0)
-                revenue_series.append(float(row['revenue']) if row and row['revenue'] else 0)
+                revenue_series.append(float((row['revenue'] or 0) - refunds_by_month.get(key, 0)) if row else 0)
                 sales_series.append(unit_map.get(key, 0))
 
             # ---- Order status distribution (real data, for donut chart) ----

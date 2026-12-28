@@ -42,7 +42,7 @@ def throttle(request):
 def accessible(user, staff):
     cases = ReturnRequest.objects.select_related(
         "item__order", "item__product", "agent", "replacement", "refund"
-    )
+    ).prefetch_related("item__product__images")
     if staff:
         if not user.is_staff or not user.has_perm("orders.change_returnrequest"):
             raise PermissionDenied

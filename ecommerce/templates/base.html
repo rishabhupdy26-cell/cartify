@@ -114,13 +114,6 @@
           <p class="bb-footer-desc">
             {% trans "Premium e-commerce platform. Fast checkout, secure payments, and quality assured — all at your fingertips." %}
           </p>
-          <div class="bb-social">
-            <a href="#" aria-label="Twitter"><i class="fa-brands fa-x-twitter"></i></a>
-            <a href="#" aria-label="Instagram"><i class="fa-brands fa-instagram"></i></a>
-            <a href="#" aria-label="Facebook"><i class="fa-brands fa-facebook-f"></i></a>
-            <a href="#" aria-label="YouTube"><i class="fa-brands fa-youtube"></i></a>
-            <a href="#" aria-label="Pinterest"><i class="fa-brands fa-pinterest-p"></i></a>
-          </div>
         </div>
         <div>
           <h4>{% trans "Shop" %}</h4>
@@ -145,25 +138,22 @@
         </div>
         <div>
           <h4>{% trans "Support" %}</h4>
-          <a href="#">{% trans "Help Center" %}</a>
-          <a href="#">{% trans "Returns & Exchanges" %}</a>
-          <a href="#">{% trans "Shipping Info" %}</a>
-          <a href="#">{% trans "Contact Us" %}</a>
-          <a href="#">{% trans "Size Guide" %}</a>
+          <a href="{% url 'shopping_help' %}">{% trans "Help Center" %}</a>
+          <a href="{% url 'returns' %}">{% trans "Returns & Exchanges" %}</a>
+          <a href="{% url 'shopping_help' %}#shipping">{% trans "Shipping Info" %}</a>
         </div>
         <div>
-          <h4>{% trans "Company" %}</h4>
-          <a href="#">{% trans "About Us" %}</a>
-          <a href="#">{% trans "Careers" %}</a>
-          <a href="#">{% trans "Press Kit" %}</a>
-          <a href="/admin/">{% trans "Admin Panel" %}</a>
+          <h4>{% trans "Cartify" %}</h4>
+          <a href="{% url 'shopping_help' %}#about">{% trans "About Us" %}</a>
+          <a href="{% url 'market_catalog' %}">{% trans "AI Price Comparison" %}</a>
+          {% if user.is_staff %}<a href="/admin/">{% trans "Admin Panel" %}</a>{% endif %}
         </div>
       </div>
       <div class="bb-footer-bottom">
-        <div>&copy; 2025 <strong>Cartify</strong> &mdash; {% trans "Built with" %} <i class="fa-solid fa-heart" style="color:var(--accent);"></i> & Django</div>
+        <div>&copy; {% now "Y" %} <strong>Cartify</strong> &mdash; {% trans "Built with" %} <i class="fa-solid fa-heart" style="color:var(--accent);"></i> & Django</div>
         <div style="display:flex;gap:1.5rem;">
-          <a href="#" style="margin:0;">{% trans "Privacy Policy" %}</a>
-          <a href="#" style="margin:0;">{% trans "Terms of Service" %}</a>
+          <a href="{% url 'shopping_help' %}#privacy" style="margin:0;">{% trans "Privacy & security" %}</a>
+          <a href="{% url 'shopping_help' %}#orders" style="margin:0;">{% trans "Ordering guide" %}</a>
         </div>
       </div>
     </div>

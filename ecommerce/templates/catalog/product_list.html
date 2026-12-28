@@ -10,7 +10,8 @@
 <div class="container page">
   <div style="display:flex;gap:2rem;align-items:flex-start;flex-wrap:wrap;">
     <!-- Sidebar -->
-    <div class="sidebar-filter{% if price_comparison %} market-picker-sidebar{% endif %}">
+    <details open id="catalog-filters" class="sidebar-filter{% if price_comparison %} market-picker-sidebar{% endif %}">
+      <summary class="catalog-summary">{% trans "Filter and sort" %}</summary>
       <div class="card" style="padding:1.25rem;">
         <div class="filter-section">
           <h3 class="filter-title"><i class="fa-solid fa-list me-2" style="color:var(--accent);"></i>{% trans "Categories" %}</h3>
@@ -47,7 +48,12 @@
           <a href="/wishlist/" class="filter-link"><i class="fa-regular fa-heart me-1" style="font-size:.7rem;"></i>{% trans "Wishlist" %}</a>
         </div>
       </div>
-    </div>
+    </details>
+    <script>
+      if (window.matchMedia('(max-width: 768px)').matches) {
+        document.getElementById('catalog-filters').open = false;
+      }
+    </script>
 
     <!-- Main -->
     <div {% if price_comparison %}class="market-picker-main"{% else %}style="flex:1;min-width:0;"{% endif %}>
@@ -89,14 +95,13 @@
       </div>
 
       {% if products %}
-      <div class="grid-3"{% if not price_comparison %} data-skeleton="6"{% endif %}>
+      <div class="grid-3 catalog-grid"{% if not price_comparison %} data-skeleton="6"{% endif %}>
         {% for p in products %}
         {% if price_comparison %}
         <a href="{% url 'market_compare' p.slug %}" class="product-card market-product-choice">
           <div class="product-media">
-            {% with pimg=p.images.all.0 %}
-              {% if pimg and pimg.image %}<img src="{{ pimg.image.url }}" alt="" loading="lazy">
-              {% elif p.image %}<img src="{{ p.image.url }}" alt="" loading="lazy">
+            {% with pimg=p.store_image %}
+              {% if pimg %}<img src="{{ pimg.url }}" alt="" loading="lazy">
               {% else %}<div class="no-img"><i class="fa-solid fa-box-open" aria-hidden="true"></i></div>{% endif %}
             {% endwith %}
           </div>
@@ -108,11 +113,10 @@
         {% else %}
         <div class="product-card" data-aos="fade-up" data-aos-delay="{{ forloop.counter|divisibleby:3|yesno:'0,50,100' }}">
           <div class="product-media">
-            {% with pimg=p.images.all.0 %}
+            {% with pimg=p.store_image %}
               <a href="/product/{{ p.slug }}/">
-                {% if pimg and pimg.image %}<img src="{{ pimg.image.url }}" alt="{{ p.name }}">
-                {% elif p.image %}<img src="{{ p.image.url }}" alt="{{ p.name }}">
-                {% else %}<div class="no-img"><i class="fa-solid fa-box-open"></i></div>{% endif %}
+                {% if pimg %}<img src="{{ pimg.url }}" alt="{{ p.name }}" loading="lazy">
+                {% else %}<div class="no-img"><small>{% trans "Photo unavailable" %}</small></div>{% endif %}
               </a>
             {% endwith %}
             {% if p.discount_percent > 0 %}
@@ -125,7 +129,7 @@
               </button>
             </form>
             <div class="bb-quick-view">
-              <button class="btn btn-sm btn-primary" data-quick-view="{{ p.id }}" data-name="{{ p.name }}" data-price="{{ p.price }}" data-img="{% with pimg=p.images.all.0 %}{% if pimg and pimg.image %}{{ pimg.image.url }}{% elif p.image %}{{ p.image.url }}{% endif %}{% endwith %}" data-slug="{{ p.slug }}">
+              <button class="btn btn-sm btn-primary" data-quick-view="{{ p.id }}" data-name="{{ p.name }}" data-price="{{ p.price }}" data-img="{% with pimg=p.store_image %}{% if pimg %}{{ pimg.url }}{% endif %}{% endwith %}" data-slug="{{ p.slug }}">
                 <i class="fa-solid fa-eye"></i> {% trans "Quick View" %}
               </button>
             </div>
@@ -141,20 +145,14 @@
             </div>
           </div>
           <div class="product-card-footer">
-            <form method="post" action="/wishlist/toggle/{{ p.id }}/" style="margin:0;flex:0;">
-              {% csrf_token %}
-              <button type="submit" class="btn btn-outline btn-sm btn-icon" title="Toggle wishlist">
-                <i class="fa-regular fa-heart"></i>
-              </button>
-            </form>
             {% if p.in_stock %}
             <form method="post" action="/cart/add/{{ p.id }}/" style="flex:1;">{% csrf_token %}<input type="hidden" name="quantity" value="1">
               <button type="submit" class="btn btn-primary btn-sm btn-block"><i class="fa-solid fa-cart-plus me-1"></i>{% trans "Add to Cart" %}</button>
             </form>
             <a href="/cart/buy-now/{{ p.id }}/" class="bb-buy-now">{% trans "Buy Now" %}</a>
             {% endif %}
-            <a href="/product/{{ p.slug }}/" class="btn btn-outline btn-sm btn-icon"><i class="fa-solid fa-eye"></i></a>
-            <button class="bb-compare-toggle" data-compare-toggle="{{ p.id }}" data-compare-name="{{ p.name }}" data-compare-img="{% with pimg=p.images.all.0 %}{% if pimg and pimg.image %}{{ pimg.image.url }}{% elif p.image %}{{ p.image.url }}{% endif %}{% endwith %}" style="padding:6px 10px;" title="Add to Compare">
+            <a href="/product/{{ p.slug }}/" class="btn btn-outline btn-sm btn-icon" aria-label="View {{ p.name }}"><i class="fa-solid fa-eye"></i></a>
+            <button class="bb-compare-toggle" data-compare-toggle="{{ p.id }}" data-compare-name="{{ p.name }}" data-compare-img="{% with pimg=p.store_image %}{% if pimg %}{{ pimg.url }}{% endif %}{% endwith %}" style="padding:6px 10px;" title="Add to Compare">
               <i class="fa-solid fa-code-compare"></i>
             </button>
           </div>
@@ -217,7 +215,9 @@
       if (timer) clearTimeout(timer);
       if (q.length < 2) { hideBox(); return; }
       timer = setTimeout(() => {
-        fetch('/products/?suggest=1&q=' + encodeURIComponent(q), {
+        const params = new URLSearchParams(new FormData(input.form));
+        params.set('suggest', '1');
+        fetch('/products/?' + params, {
           headers: { 'X-Requested-With': 'XMLHttpRequest' }
         })
           .then((r) => r.json())
@@ -235,7 +235,3 @@
   })();
 </script>
 {% endblock %}
-{% block extra_js %}
-<script src="{% static 'js/promotions.js' %}"></script>
-{% endblock %}
-

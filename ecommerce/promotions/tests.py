@@ -349,8 +349,8 @@ class CheckoutIntegrationTests(TestCase):
 
     def _checkout(self):
         return self.client.post(reverse('checkout'), {
-            'full_name': 'B', 'email': 'b@example.com', 'phone': '1', 'address': 'a',
-            'city': 'c', 'state': 's', 'pincode': '1', 'payment_method': 'cod',
+            'full_name': 'B', 'email': 'b@example.com', 'phone': '9000000000', 'address': 'a',
+            'city': 'c', 'state': 's', 'pincode': '400001', 'payment_method': 'cod',
             'checkout_token': self.checkout_token, 'quote': self.quote,
         })
 
@@ -398,7 +398,7 @@ class FlatOfferCheckoutTests(TestCase):
         checkout = self.client.get(reverse('checkout'))
         self.assertEqual(checkout.context['subtotal'], Decimal('499.00'))
         self.client.post(reverse('checkout'), {
-            'full_name': 'Offer Customer', 'email': 'offer@example.com', 'phone': '123',
+            'full_name': 'Offer Customer', 'email': 'offer@example.com', 'phone': '9000000000',
             'address': 'Street', 'city': 'City', 'state': 'State', 'pincode': '123456',
             'payment_method': 'cod',
             'checkout_token': checkout.context['checkout_token'], 'quote': checkout.context['quote'],
@@ -428,7 +428,7 @@ class CouponCheckoutTests(TestCase):
         self.apply_url = reverse('apply_coupon_code_api')
         self.remove_url = reverse('remove_coupon_code_api')
         self.details = {
-            'full_name': 'Coupon Customer', 'email': 'buyer@example.com', 'phone': '123',
+            'full_name': 'Coupon Customer', 'email': 'buyer@example.com', 'phone': '9000000000',
             'address': 'Street', 'city': 'City', 'state': 'State', 'pincode': '100001',
             'payment_method': 'cod',
         }

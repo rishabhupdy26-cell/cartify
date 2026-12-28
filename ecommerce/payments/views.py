@@ -38,6 +38,8 @@ def razorpay_payment(request, order):
                     payment.transaction_id = payment_id
                     payment.save(update_fields=['status', 'transaction_id', 'updated_at'])
                     _confirm_order(current, payment_id)
+                    from orders.receipts import schedule_receipt
+                    schedule_receipt(request, current)
                 return redirect('order_success', order_id=order.pk)
             if request.POST.get('action') == 'start':
                 with transaction.atomic():

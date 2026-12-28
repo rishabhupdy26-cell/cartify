@@ -1,0 +1,62 @@
+{% load i18n %}
+{% if recommendations.products %}
+<section class="store-picks" aria-labelledby="picks-title">
+  <header>
+    <div>
+      {% if recommendations.basis == 'related' %}
+        <h2 id="picks-title">{% trans "Related products" %}</h2>
+        <p>{% trans "Explore similar styles, brands and prices." %}</p>
+      {% elif recommendations.basis == 'personal' %}
+        <h2 id="picks-title">{% trans "Recommended for you" %}</h2>
+        <p>{% trans "Based on your recent shopping activity." %}</p>
+      {% elif recommendations.basis == 'popular' %}
+        <h2 id="picks-title">{% trans "Popular picks" %}</h2>
+        <p>{% trans "In stock, ranked by units sold on delivered orders." %}</p>
+      {% else %}
+        <h2 id="picks-title">{% trans "More to explore" %}</h2>
+        <p>{% trans "Discover what’s in stock at Cartify." %}</p>
+      {% endif %}
+    </div>
+    <a href="{% url 'product_list' %}">{% trans "Shop all" %} <span aria-hidden="true">→</span></a>
+  </header>
+  <ul class="picks-grid">
+    {% for item in recommendations.products %}
+    <li class="pick">
+      {% with cover=item.store_image %}
+      <a class="pick-link" href="{% url 'product_detail' item.slug %}">
+        <div class="pick-media">
+          {% if cover %}<img src="{{ cover.url }}" alt="" loading="lazy" decoding="async">
+          {% else %}<i class="fa-solid fa-box-open" aria-hidden="true"></i>{% endif %}
+          {% if item.store_price.is_discounted %}
+            <span>{{ item.store_price.discount_percent }}% {% trans "off" %}</span>
+          {% endif %}
+        </div>
+        <div class="pick-info">
+          {% if item.category %}<small>{{ item.category.name }}</small>{% endif %}
+          <h3>{{ item.name }}</h3>
+        </div>
+      </a>
+      <div class="pick-price">
+        <strong>₹{{ item.store_price.unit_price }}</strong>
+        {% if item.store_price.is_discounted %}<del>₹{{ item.price }}</del>{% endif %}
+      </div>
+      <div class="pick-actions">
+        <form method="post" action="{% url 'cart_add' item.pk %}">
+          {% csrf_token %}
+          <input type="hidden" name="quantity" value="1">
+          <button class="pick-add" type="submit" aria-label="{% blocktrans with name=item.name %}Add to cart, {{ name }}{% endblocktrans %}">{% trans "Add to cart" %}</button>
+        </form>
+        <button class="bb-compare-toggle" type="button" data-compare-toggle="{{ item.pk }}"
+                data-compare-name="{{ item.name }}" data-compare-img="{% if cover %}{{ cover.url }}{% endif %}"
+                aria-label="{% blocktrans with name=item.name %}Compare {{ name }}{% endblocktrans %}">
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h15m-5-5 5 5-5 5M20 17H5m5-5-5 5 5 5"/></svg>
+          <span>{% trans "Compare" %}</span>
+        </button>
+      </div>
+      {% if product %}<a class="pick-buy" href="{% url 'buy_now' item.pk %}">{% trans "Buy Now" %}</a>{% endif %}
+      {% endwith %}
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}

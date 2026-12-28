@@ -50,7 +50,7 @@ def get_wishlist_products(request):
         return Product.objects.none()
     # Keep ordering stable by newest-ish wishlist activity is not tracked;
     # returning default DB ordering is fine for now.
-    return Product.objects.filter(id__in=product_ids, is_active=True)
+    return Product.objects.filter(id__in=product_ids, is_active=True).prefetch_related("images")
 
 
 def wishlist_count(request) -> int:

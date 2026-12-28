@@ -61,7 +61,7 @@ class UPICheckoutTests(TestCase):
             self.assertEqual(client.post(reverse('apply_coupon_code_api'), {'code': apply_coupon}).status_code, 200)
         page = client.get(reverse('checkout'))
         data = {'payment_method': method, 'checkout_token': page.context['checkout_token'], 'quote': page.context['quote'],
-                'full_name': 'Fixture Buyer', 'email': 'upi@example.com', 'phone': '1234567890',
+                'full_name': 'Fixture Buyer', 'email': 'upi@example.com', 'phone': '9000000000',
                 'address': 'Fixture Street', 'city': 'Delhi', 'state': 'Delhi', 'pincode': '110001', 'total_amount': '0.01'}
         response = client.post(reverse('checkout'), data)
         self.assertEqual(response.status_code, 302)

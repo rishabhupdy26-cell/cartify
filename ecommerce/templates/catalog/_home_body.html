@@ -50,11 +50,15 @@
 </div>
 </section>
 
+{% if recommendations.products %}
+<div class="container page picks-home">{% include "catalog/_recommendations.html" %}</div>
+{% endif %}
+
 <!-- FEATURED PRODUCTS -->
 {% if featured %}
 <section class="container page">
 <div class="ec-section-header" data-aos="fade-up">
-<div><div class="ec-section-title">{% trans "Featured Products" %}</div><div class="ec-section-sub">{% trans "Handpicked just for you" %}</div></div>
+<div><div class="ec-section-title">{% trans "Featured Products" %}</div><div class="ec-section-sub">{% trans "Selected by Cartify" %}</div></div>
 <a href="{% url 'product_list' %}" class="btn btn-outline btn-sm">{% trans "View All" %} <i class="fa-solid fa-arrow-right ms-1"></i></a>
 </div>
 <div class="ec-product-grid" data-aos="fade-up">

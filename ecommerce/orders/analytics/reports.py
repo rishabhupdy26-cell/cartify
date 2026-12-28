@@ -1,5 +1,4 @@
 from collections import Counter, defaultdict
-from datetime import timedelta
 from decimal import Decimal, ROUND_CEILING
 
 from django.contrib.auth import get_user_model
@@ -25,18 +24,18 @@ SECTIONS = {
 }
 NOTES = {
     'returns': 'Original order dates and selected scope. Rates use inspected and accepted units divided by delivered units. Demo orders excluded.',
-    'overview': 'Orders are grouped by the date placed in Cartify’s time zone. Revenue uses orders that are currently delivered and meet the recorded payment rules. Snapshot KPIs such as stock have no historical baseline.',
-    'sales': 'Sales means units sold on eligible delivered orders. Product, category and brand filters allocate checkout discounts and identifiable shipping proportionally across matching order lines.',
-    'revenue': 'Gross order value is the checkout total plus its recorded checkout discount, after merchandise markdowns. Verified item refunds reduce recognised revenue in the original order period. Profit requires historical costs.',
+    'overview': 'Dates use the order placement time in Cartify’s time zone. Order counts include cancellations and exclude demos. Sales count units on delivered cash-on-delivery or paid orders. Cancelled, failed and refunded payments are excluded. Revenue includes shipping, less checkout discounts and verified item refunds. Stock is current.',
+    'sales': 'Sales count delivered units on non-demo cash-on-delivery or paid orders, excluding failed, cancelled and refunded payments. Verified item refunds reduce revenue without reversing original units delivered. Product, category and brand filters allocate checkout discounts and shipping proportionally.',
+    'revenue': 'Gross order value includes all non-demo orders before checkout discounts. Revenue uses delivered cash-on-delivery or paid orders, excluding failed, cancelled and refunded payments. It includes shipping after discounts and subtracts verified item refunds in the original order period. Profit requires historical costs.',
     'products': 'Sales and demand use delivered orders. Views and wishlist additions begin when event collection starts. Current markdowns use catalog prices. Product revenue excludes shipping.',
     'categories': 'Merchandise revenue excludes shipping. Product counts, average catalog price and available units reflect the current product catalog.',
-    'customers': 'Customer counts exclude staff accounts. Returning buyers had an earlier eligible purchase. Retention is the share of previous-period buyers who bought again. Geographic figures use states with at least five eligible orders.',
-    'inventory': 'Stock is current. Stock cover and suggested restock are based on recent eligible units sold. The restock target covers 14 days. Inventory valuation and true turnover need recorded costs and stock balances.',
+    'customers': 'Buyer counts exclude staff and guests. Guest orders are counted separately. Returning buyers had an earlier eligible purchase. Retention is the share of previous-period buyers who bought again. Geographic figures require five eligible orders per state.',
+    'inventory': 'Current stock covers active products. Low stock means 1 to 5 units. Stock cover and the 14-day restock target use the selected sales period. Valuation and turnover need recorded costs and stock balances.',
     'orders': 'Delivery duration uses recorded delivery transitions. Overdue orders compare the saved estimate with the current time. An order without a recorded delivery estimate is not classified as late.',
     'payments': 'UPI credits and refunds are grouped by verification date. Pending intents and payment method choice use the placement period. Demo payments and unverified transfers are excluded from collected amounts.',
     'promotions': 'Coupon order revenue is associated with the recorded coupon. Promotion totals alone cannot establish whether a campaign caused incremental sales.',
     'behaviour': 'The funnel counts distinct anonymous sessions in chronological order. Cart abandonment here means a session with a cart event and no subsequent order placement in the selected window.',
-    'forecast': 'Forecasts require a configured AI Sales Prediction provider with actual historical evaluation and uncertainty bounds.',
+    'forecast': 'Estimates use delivered units by order date. Mean absolute error (MAE) measures the average miss in units. Weighted absolute percentage error divides total absolute error by actual units. Lower values indicate a closer fit.',
     'insights': 'Verified totals come from Cartify’s records. Gemini recommendations are AI-generated and may propose hypotheses that need further evidence.',
     'exports': 'Downloads use the selected reporting window and filters. Customer references are pseudonymous and exports require analytics permission.',
 }
@@ -144,10 +143,15 @@ def make_reports(selection):
 
     sections['returns'] = return_report(selection, ids)
     sections['payments'] = payment_report(selection)
-    sections['forecast'] = forecast_report(selection)
-    if sections['forecast']['tables'] and sections['forecast']['tables'][-1]['rows']:
-        sections['inventory']['tables'].append(sections['forecast']['tables'][-1])
-    return {'metrics': metrics, 'sections': sections, 'generated': timezone.now().isoformat(),
+    sections['forecast'] = forecast_report(selection, current.daily_units)
+    sections['inventory']['tables'].extend(t for t in sections['forecast']['tables']
+                                            if t['title'] == 'Demand and shortage recommendations')
+    summary = {
+        'buyers': len(current.buyers), 'guests': current.guest_orders,
+        'orders': len(current.orders), 'units': current.units,
+        'best': sections['products']['tables'][0]['rows'][:5],
+    }
+    return {'metrics': metrics, 'sections': sections, 'summary': summary, 'generated': timezone.now().isoformat(),
             'period': [selection.first.isoformat(), selection.last.isoformat()],
             'previous': [selection.previous.first.isoformat(), selection.previous.last.isoformat()]}
 
@@ -157,8 +161,9 @@ def all_kpis(selection, current, previous, active, events, ids):
     users = get_user_model().objects.filter(is_staff=False)
     _, end = selection.window
     _, previous_end = selection.previous.window
-    now_registered = users.filter(date_joined__lt=end).count() if unscoped else None
-    then_registered = users.filter(date_joined__lt=previous_end).count() if unscoped else None
+    registered = users.filter(date_joined__lt=end).aggregate(
+        current=Count('pk'), previous=Count('pk', filter=Q(date_joined__lt=previous_end))
+    ) if unscoped else {}
     retention = percentage(len(current.buyers.keys() & previous.buyers.keys()), len(previous.buyers))
     sales_growth = growth(current.revenue, previous.revenue)
     older = ledger(selection.previous.previous)
@@ -171,7 +176,7 @@ def all_kpis(selection, current, previous, active, events, ids):
         ('Total Revenue', 'revenue', '₹', current.revenue, previous.revenue, 'money', False),
         ('Total Sales', 'sales', '▥', current.units, previous.units, 'number', False),
         ('Total Orders', 'orders', '▤', len(current.orders), len(previous.orders), 'number', False),
-        ('Total Customers', 'customers', '◎', now_registered, then_registered, 'number', False),
+        ('Total Customers', 'customers', '◎', registered.get('current'), registered.get('previous'), 'number', False),
         ('Total Products', 'products', '▧', len(active), None, 'number', False),
         ('Average Order Value', 'revenue', '₹', average(current.revenue, len(current.eligible_ids)), average(previous.revenue, len(previous.eligible_ids)), 'money', False),
         ('Recorded Discounts', 'revenue', '%', current.recorded_discount, previous.recorded_discount, 'money', None),
@@ -252,7 +257,7 @@ def sales(selection, current, previous):
 def revenue(current, previous):
     rows = [
         ('Gross order value before checkout discounts', current.gross, previous.gross),
-        ('Recognised order revenue', current.revenue, previous.revenue),
+        ('Eligible revenue before item refunds', current.revenue + current.refunds, previous.revenue + previous.refunds),
         ('Open order value', current.pending_value, previous.pending_value),
         ('Cancelled order value', current.cancelled_value, previous.cancelled_value),
         ('Recorded checkout discounts on eligible orders', current.recorded_discount, previous.recorded_discount),
@@ -301,8 +306,9 @@ def product_report(selection, products, current, events):
                      percentage(amount, merchandise),
                      percentage(events['product_conversions'].get(key, 0), viewed) if events['covered'] else None))
     body.sort(key=lambda row: (-row[1], row[0]))
-    top = body[:10]
-    by_revenue = sorted(body, key=lambda row: (-row[2], row[0]))[:10]
+    sold = [row for row in body if row[1] > 0]
+    top = sold[:10]
+    by_revenue = sorted(sold, key=lambda row: (-row[2], row[0]))[:10]
     pairs = [(by_id[left].name, by_id[right].name, count)
              for (left, right), count in current.pairs.most_common(20) if left in by_id and right in by_id]
     lists = [
@@ -354,6 +360,15 @@ def category_report(selection, products, current, previous):
         ids = {p.pk for p in members}
         grid.append(dataset(title, [sum(value for pk, value in current.product_trends.get(period, {}).items() if pk in ids)
                                     for period in current.trends]))
+    # Deleted products keep their order-line snapshots but have no reliable category.
+    archived = [item for pk, item in current.products.items() if isinstance(pk, tuple)]
+    if archived:
+        income = sum((item.revenue for item in archived), ZERO)
+        rows.append(('Archived products', 0, sum(item.units for item in archived), income, None,
+                     max(archived, key=lambda item: item.units).name, 0, None, percentage(income, all_revenue)))
+        grid.append(dataset('Archived products', [
+            sum(value for pk, value in current.product_trends.get(period, {}).items() if isinstance(pk, tuple))
+            for period in current.trends]))
     links = {name: {'url': reverse('business_analytics:overview') + f'?report=categories&category={pk}'}
              for pk, name in categories if pk}
     return group('Category analytics', tables=[table('Category performance', ['Category', 'Products', 'Units sold',
@@ -394,6 +409,7 @@ def customers(selection, current, previous):
         ('Registered accounts at period end', registered), ('New registrations', signups),
         ('New purchasing customers', len(buyers) - returning), ('Returning purchasing customers', returning),
         ('Active purchasing customers', len(buyers)), ('Repeat purchase rate (%)', percentage(repeated, len(buyers))),
+        ('Guest purchases without an account', current.guest_orders),
         ('Average spend per active customer', average(spending, len(buyers))),
         ('Average purchases per active customer', average(sum(values[0] for values in buyers.values()), len(buyers))),
         ('Buyer retention from the previous period (%)', retention),
@@ -433,7 +449,7 @@ def customers(selection, current, previous):
     return group('Customer analytics', tables=[
         table('Customer metrics', ['Measure', 'Value'], stats),
         table('Customer spending and RFM', ['Customer reference', 'Segment', 'Days since purchase', 'Lifetime purchases',
-            'Lifetime spend', 'Period purchases', 'Period spend'], rfm,
+            'Lifetime spend before item refunds', 'Period purchases', 'Period spend'], rfm,
               ('text', 'text', 'number', 'number', 'money', 'number', 'money')),
         table('Geographic distribution', ['State', 'Eligible orders'], geography),
     ], charts=[
@@ -486,7 +502,7 @@ def fulfilment(current):
             if pk in details and details[pk][0] == 'delivered' and when >= details[pk][1]:
                 completed_at[pk] = when
                 durations.append(Decimal(str((when - details[pk][1]).total_seconds())) / 3600)
-    tracking_rows = OrderTracking.objects.filter(order__created_at__gte=min(
+    tracking_rows = OrderTracking.objects.filter(details_confirmed=True, order__created_at__gte=min(
         (row[1] for row in details.values()), default=timezone.now(),
     )).values_list('order_id', 'agent_id', 'estimated_delivery_time')
     agents = defaultdict(lambda: [0, 0, 0, 0])
@@ -619,7 +635,8 @@ def return_report(selection, ids):
     for field,title in [('reason','Reason'),('disposition','Inspection outcome'),('status','Status'),
                         ('customer_id','Customer ID')]:
         rows = [(r[field] or 'Pending',r['n'],r['units'],r['amount'] or ZERO) for r in
-                cases.values(field).annotate(n=Count('pk'),units=Sum('quantity'),amount=Sum('refund__amount')).order_by('-n')]
+                cases.values(field).annotate(n=Count('pk'),units=Sum('quantity'),amount=Sum(
+                    'refund__amount', filter=Q(refund__verified__isnull=False))).order_by('-n')]
         tables.append(table(title,[title,'Requests','Units','Verified INR'],rows))
     periods = defaultdict(lambda:[0,0,0,ZERO])
     for case in cases.select_related('refund','item__order'):

@@ -1,5 +1,6 @@
 {% extends 'base.html' %}
-{% load i18n %}
+{% load i18n static %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/recommendations.css' %}">{% endblock %}
 {% block title %}{% trans "Shopping Cart" %} - Cartify{% endblock %}
 {% block content %}
 <div class="container page">
@@ -16,17 +17,15 @@
   </div>
 
   {% if cart_count > 0 %}
-  <div style="display:grid;grid-template-columns:1fr 340px;gap:2rem;align-items:start;" data-aos="fade-up">
+  <div class="store-cart-grid" data-aos="fade-up">
     <!-- Cart Items -->
     <div class="card" style="overflow:hidden;">
       {% for item in cart %}
       <div class="cart-item">
         <div style="width:80px;height:80px;border-radius:var(--radius-xs);overflow:hidden;flex-shrink:0;background:var(--bg0);">
-          {% with pimg=item.product.images.all.0 %}
-            {% if pimg and pimg.image %}
-              <img src="{{ pimg.image.url }}" alt="{{ item.product.name }}" class="cart-item-img" style="width:100%;height:100%;object-fit:cover;">
-            {% elif item.product.image %}
-              <img src="{{ item.product.image.url }}" alt="{{ item.product.name }}" class="cart-item-img" style="width:100%;height:100%;object-fit:cover;">
+          {% with pimg=item.product.store_image %}
+            {% if pimg %}
+              <img src="{{ pimg.url }}" alt="{{ item.product.name }}" class="cart-item-img" style="width:100%;height:100%;object-fit:cover;">
             {% else %}
               <div style="width:80px;height:80px;display:flex;align-items:center;justify-content:center;font-size:2rem;color:var(--text-light);background:var(--bg0);">
                 <i class="fa-solid fa-box-open"></i>
@@ -162,5 +161,6 @@
     </div>
   </div>
   {% endif %}
+  {% include "catalog/_recommendations.html" %}
 </div>
 {% endblock %}

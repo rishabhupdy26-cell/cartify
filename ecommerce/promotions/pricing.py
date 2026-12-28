@@ -19,6 +19,7 @@ from dataclasses import dataclass
 from decimal import Decimal, ROUND_HALF_UP
 from typing import Optional
 
+from django.db.models import Prefetch
 from django.utils import timezone
 
 TWO_PLACES = Decimal('0.01')
@@ -91,11 +92,31 @@ def get_live_flash_sale(product, now=None):
     )
 
 
+def with_store_prices(products, now=None):
+    """Batch the live promotion candidates for one storefront render."""
+    from .models import FlashSale, Offer
+
+    now = now or timezone.now()
+    offers = Offer.objects.filter(is_active=True, start_date__lte=now, end_date__gt=now).order_by('end_date', 'pk')
+    return products.select_related('category').prefetch_related(
+        'images', Prefetch('flash_sales', queryset=FlashSale.objects.live(now)),
+        Prefetch('offers', queryset=offers, to_attr='store_offers'),
+        Prefetch('category__offers', queryset=offers, to_attr='store_offers'),
+    )
+
+
 def get_live_offer(product, now=None):
     """Product-level offer first, then category-wide offer (or None)."""
     from .models import Offer  # local import to avoid circular import
 
     now = now or timezone.now()
+    if hasattr(product, 'store_offers'):
+        for owner in (product, product.category):
+            if owner:
+                for offer in owner.store_offers:
+                    if offer.start_date <= now < offer.end_date:
+                        return offer
+        return None
     offer = (
         Offer.objects.filter(product=product, is_active=True, start_date__lte=now, end_date__gt=now)
         .order_by('end_date', 'pk').first()

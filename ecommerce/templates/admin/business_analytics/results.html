@@ -1,24 +1,38 @@
 {% if report_key != 'insights' and report_key != 'exports' %}
+  {% if no_orders %}
+    <p class="analytics-empty">No orders match these dates and filters. Current stock and account figures may still be available.</p>
+  {% elif no_units %}
+    <p class="analytics-empty">No eligible units sold in this selection. Order counts include orders that have not produced sales.</p>
+  {% endif %}
   {% if report_key == 'overview' %}
-  <div class="analytics-kpis">
-    {% for metric in metrics %}
-      <a href="{{ metric.url }}" class="analytics-kpi">
-        <span class="analytics-kpi-icon" aria-hidden="true">{{ metric.icon }}</span>
-        <span>{{ metric.label }}</span>
-        <strong>{{ metric.display }}</strong>
-        {% if metric.change %}
-          <small class="analytics-{{ metric.tone }}">{{ metric.change }} <span>from {{ metric.baseline }}</span></small>
-        {% elif metric.previous != None %}
-          <small>Previous {{ metric.baseline }} · no percentage baseline</small>
-        {% else %}
-          <small>{% if metric.value == None %}Insufficient records{% else %}Comparison unavailable{% endif %}</small>
-        {% endif %}
-      </a>
-    {% endfor %}
-  </div>
+    <div class="analytics-kpis analytics-primary-metrics">
+      {% for metric in primary_metrics %}{% include "admin/business_analytics/metric.html" %}{% endfor %}
+    </div>
+    <div class="analytics-snapshot">
+      <a href="{{ summary.customer_url }}"><strong>{{ summary.buyers }}</strong> registered buyer{{ summary.buyers|pluralize }} · {{ summary.guests }} guest order{{ summary.guests|pluralize }} <span aria-hidden="true">→</span></a>
+      <a href="{{ summary.stock_url }}"><strong>{{ summary.low }}</strong> low stock · {{ summary.out }} out of stock <span aria-hidden="true">→</span></a>
+    </div>
+    <details class="analytics-more" id="analytics-extra-metrics">
+      <summary>All other indicators</summary>
+      <div class="analytics-kpis">
+        {% for metric in metrics %}{% include "admin/business_analytics/metric.html" %}{% endfor %}
+      </div>
+    </details>
   {% endif %}
   <p class="analytics-note">{{ section_note }}</p>
   {% if section.note %}<p class="analytics-note">{{ section.note }}</p>{% endif %}
+  {% if report_key == 'overview' and not no_units %}
+  <section class="analytics-panel">
+    <div class="analytics-chart-header"><h2>Top products by units sold</h2><a href="{{ summary.product_url }}">Product report →</a></div>
+    <ol class="analytics-leaders">
+      {% for row in summary.best %}
+        {% if row.1 %}
+          <li><span>{{ row.0 }}</span><meter aria-label="Units relative to the leading product" min="0" max="{{ summary.best.0.1 }}" value="{{ row.1 }}"></meter><strong>{{ row.1 }}</strong></li>
+        {% endif %}
+      {% endfor %}
+    </ol>
+  </section>
+  {% endif %}
   {% if charts %}
   <div class="analytics-charts">
     {% for chart in charts %}

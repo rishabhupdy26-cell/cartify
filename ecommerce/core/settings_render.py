@@ -1,10 +1,12 @@
+import os
 import warnings
 
 import dj_database_url
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
 
-from .settings import *
+from .settings import *  # noqa: F403 - inherit the base Django settings
+from .settings import BASE_DIR, BREVO_API_KEY, BREVO_SENDER_EMAIL, DEFAULT_FROM_EMAIL
 
 
 DEBUG = False
@@ -32,10 +34,6 @@ WHITENOISE_ROOT = BASE_DIR / 'render_assets'
 
 OTP_CLIENT_IP_HEADER = 'HTTP_CF_CONNECTING_IP'
 CHATBOT_CLIENT_IP_HEADER = OTP_CLIENT_IP_HEADER
-
-# Optional HTTPS delivery for password resets and login codes on Render.
-BREVO_API_KEY = os.environ.get('BREVO_API_KEY', '').strip()
-BREVO_SENDER_EMAIL = os.environ.get('BREVO_SENDER_EMAIL', '').strip()
 
 # Report incomplete account mail configuration without logging either value.
 if 'BREVO_API_KEY' in os.environ or 'BREVO_SENDER_EMAIL' in os.environ:

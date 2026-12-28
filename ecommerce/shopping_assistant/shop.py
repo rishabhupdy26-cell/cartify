@@ -12,10 +12,12 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from cart.cart import Cart
 from catalog.models import Product
-from orders.models import Order, OrderItem
+from catalog.recommendations import purchases, suggest
+from orders.analytics.events import activity_allowed
+from orders.models import Order
 from promotions.coupons import active_coupons
 from promotions.models import DailyCoupon
-from promotions.pricing import get_effective_price
+from promotions.pricing import get_effective_price, with_store_prices
 from wishlist.utils import get_wishlist_products
 
 from .models import ChatAction
@@ -65,14 +67,19 @@ def terms(query):
     ))[:10]
 
 
+def rated_products():
+    return Product.objects.filter(is_active=True).annotate(
+        review_score=Avg('reviews__rating', filter=Q(reviews__is_approved=True)),
+        review_count=Count('reviews', filter=Q(reviews__is_approved=True)),
+    )
+
+
 def storefront_products():
-    return (Product.objects.filter(is_active=True).select_related('category').prefetch_related('images', 'flash_sales')
-            .annotate(review_score=Avg('reviews__rating', filter=Q(reviews__is_approved=True)),
-                      review_count=Count('reviews', filter=Q(reviews__is_approved=True))))
+    return with_store_prices(rated_products())
 
 
 def image_url(product):
-    image = next((entry.image for entry in product.images.all() if entry.image), product.image)
+    image = product.store_image
     if not image:
         return ''
     try:
@@ -116,12 +123,12 @@ def product_matches(tokens):
 def relevance(product, tokens):
     name = f'{product.name} {product.brand}'.casefold()
     category = product.category.name.casefold() if product.category else ''
-    details = f'{product.description} {product.features}'.casefold()
+    details = f'{product.store_description} {product.features}'.casefold()
     return sum(5 if token in name else 3 if token in category else int(token in details) for token in tokens)
 
 
 def has_documented_specification(product, specification):
-    details = f'{product.name}\n{product.description}\n{product.features}'.casefold()
+    details = f'{product.name}\n{product.store_description}\n{product.features}'.casefold()
     spec = specification.casefold()
     if spec == '5g' and re.search(r'\b(?:no|without|does not support)\s+5g\b|\b5g\s+(?:is )?not supported\b', details):
         return False
@@ -130,7 +137,7 @@ def has_documented_specification(product, specification):
 
 def catalog_search(query='', max_price=None, sort='relevance', category_ids=(), *, brand='', specification='', discount_gt=None):
     tokens = terms(query)
-    products = storefront_products().filter(stock__gt=0).order_by('-is_featured', 'pk')
+    products = storefront_products().filter(stock__gt=0).exclude(category__is_active=False).order_by('-is_featured', 'pk')
     if category_ids:
         products = products.filter(category_id__in=category_ids)
     if brand:
@@ -173,7 +180,7 @@ def catalog_search(query='', max_price=None, sort='relevance', category_ids=(), 
 
 def product_details(product, row):
     from orders.aftercare import policy
-    return {**public_product(row), 'return_policy':policy(product).label, 'description': product.description[:800], 'features': product.feature_list[:12]}
+    return {**public_product(row), 'return_policy':policy(product).label, 'description': product.store_description[:800], 'features': product.feature_list[:12]}
 
 
 def eligible_coupons(user):
@@ -351,18 +358,30 @@ def price_history(turn, args):
 
 def recommendations(turn, args):
     turn.topic = 'recommendations'
+    permitted = activity_allowed(turn.request)
+    if args.basis != 'any' and not permitted:
+        return {'products': [], 'needs_context': True}
+    if (args.basis == 'any' and not terms(args.query) and args.sort == 'relevance'
+            and args.max_price is None and not args.brand and not args.specification and args.discount_gt is None):
+        current = (Product.objects.filter(pk=turn.context_id, is_active=True).first()
+                   if turn.context_id else None)
+        wishlist = get_wishlist_products(turn.request).values_list('category_id', flat=True)[:12] if permitted else ()
+        picks = suggest(turn.request, current=current, wishlist_categories=wishlist,
+                        candidates=rated_products(), limit=CARD_LIMIT)
+        rows = [card(p, p.store_price) for p in picks.products]
+        turn.remember(rows)
+        return {'products': [public_product(row) for row in rows], 'scan_limited': False}
     relevant = []
-    viewed = turn.request.session.get('recently_viewed') or []
+    viewed = turn.request.session.get('recently_viewed', []) if permitted else []
     related = turn.context_id or (viewed[0] if viewed and type(viewed[0]) is int else None)
-    if args.basis == 'any':
+    if args.basis == 'any' and permitted:
         cart_ids = [int(key) for key in (turn.request.session.get('cart') or {}) if key.isdecimal()]
         relevant.extend(Product.objects.filter(is_active=True, pk__in=cart_ids).values_list('category_id', flat=True))
         relevant.extend(get_wishlist_products(turn.request).values_list('category_id', flat=True))
     if related and args.basis in ('any', 'viewed'):
         relevant.extend(Product.objects.filter(is_active=True, pk=related).values_list('category_id', flat=True))
-    if args.basis in ('any', 'purchases') and turn.request.user.is_authenticated:
-        relevant.extend(OrderItem.objects.filter(order__user=turn.request.user, order__status='delivered', product__is_active=True)
-                        .exclude(order__payment_status='failed').order_by('-order__created_at')
+    if permitted and args.basis in ('any', 'purchases') and turn.request.user.is_authenticated:
+        relevant.extend(purchases().filter(order__user=turn.request.user, product__is_active=True).order_by('-order__created_at')
                         .values_list('product__category_id', flat=True)[:10])
     categories = [pk for pk, _ in Counter(pk for pk in relevant if pk).most_common(3)]
     if args.basis != 'any' and not categories:
@@ -413,6 +432,8 @@ def customer_order(turn, args):
         turn.panel = {'kind': 'link', 'label': 'My orders', 'url': reverse('my_orders')}
         return
     tracking = getattr(order, 'tracking', None)
+    if tracking and not tracking.details_confirmed:
+        tracking = None
     estimate = tracking.estimated_delivery_time if tracking and order.status not in ('cancelled', 'delivered') else None
     turn.local_answer = f'Your order {order.order_number} is {order.get_status_display().lower()}.'
     turn.panel = {'kind': 'order', 'number': order.order_number, 'status': order.get_status_display(),
@@ -424,7 +445,7 @@ def customer_order(turn, args):
         agent = tracking.agent if tracking and order.status not in ('cancelled', 'delivered') else None
         turn.local_answer = f'Your assigned delivery agent is {agent.name}.' if agent else 'No delivery agent is currently shown for this order.'
     elif args.view == 'tracking':
-        turn.local_answer += ' Open Track Order for the available progress and delivery location.'
+        turn.local_answer += ' Open Track Order for the latest recorded order status.'
 
 
 def available_coupons(turn, args):

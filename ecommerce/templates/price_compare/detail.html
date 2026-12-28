@@ -10,9 +10,9 @@
     <a href="{% url 'market_alerts' %}">My price alerts</a>
   </nav>
   <header class="market-hero">
-    {% with picture=product.images.all.0 %}
-      {% if picture.image or product.image %}
-        <img class="market-hero-image" src="{% if picture.image %}{{ picture.image.url }}{% else %}{{ product.image.url }}{% endif %}" alt="{{ product.name }}">
+    {% with picture=product.store_image %}
+      {% if picture %}
+        <img class="market-hero-image" src="{{ picture.url }}" alt="{{ product.name }}">
       {% endif %}
     {% endwith %}
     <div>
@@ -47,6 +47,7 @@
 
   <section aria-labelledby="market-metrics">
     <h2 id="market-metrics">Deal summary</h2>
+    {% if metrics.lowest != None %}
     <div class="market-metrics">
       <div class="market-primary">
         <span>{% if mode == 'demo' %}Sample best deal{% else %}Best delivered deal{% endif %}</span>
@@ -58,6 +59,9 @@
       <div><span>Average listed</span><strong>{% if metrics.average != None %}₹{{ metrics.average|floatformat:2 }}{% else %}—{% endif %}</strong></div>
       <div><span>Potential savings</span><strong>{% if metrics.savings != None %}₹{{ metrics.savings|floatformat:2 }}{% else %}—{% endif %}</strong><span>Highest vs lowest delivered total</span></div>
     </div>
+    {% else %}
+    <p class="market-muted">We need current in-stock offers from at least two stores to compare prices.</p>
+    {% endif %}
     <p class="market-muted">Delivered totals include known shipping. Check final charges and delivery for your address at the store.</p>
   </section>
 
@@ -148,7 +152,7 @@
       <label>Interval<select name="period"><option value="daily" {% if period == 'daily' %}selected{% endif %}>Daily</option><option value="weekly" {% if period == 'weekly' %}selected{% endif %}>Weekly averages</option><option value="monthly" {% if period == 'monthly' %}selected{% endif %}>Monthly averages</option></select></label>
       <button class="btn btn-secondary" type="submit">Apply</button>
     </form>
-    {% if history.series %}
+    {% if history.has_trend %}
       <div class="market-chart"><canvas id="market-history-chart" aria-label="Recorded prices over the selected date range" role="img"></canvas></div>
       <p class="market-muted">Cartify history combines recorded regular prices with today’s checkout price. Retailer history shows daily observations for each offer.</p>
       <div class="market-table-scroll"><table class="market-table">
@@ -156,6 +160,8 @@
         <tbody>{% for row in history.series %}<tr><th scope="row">{{ row.label }}</th><td>₹{{ row.lowest|floatformat:2 }}</td><td>₹{{ row.highest|floatformat:2 }}</td><td>₹{{ row.average|floatformat:2 }}</td>
         <td>{% if row.change < 0 %}↓ ₹{{ row.change|stringformat:'s'|slice:'1:' }}{% elif row.change > 0 %}↑ ₹{{ row.change|floatformat:2 }}{% elif row.change == 0 %}Unchanged{% else %}—{% endif %}</td></tr>{% endfor %}</tbody>
       </table></div>
+    {% elif history.series %}
+      <p class="market-muted">A trend needs prices from at least two periods for the same offer. Try a wider date range or daily view.</p>
     {% else %}<p class="market-muted">No observations in this range.</p>{% endif %}
   </section>
 

@@ -32,7 +32,7 @@
   <div class="text-center" style="margin-bottom:2rem;" data-aos="fade-up">
     <div class="ec-chk"><div class="ec-ring"><div class="ec-inn"><i class="fa-solid fa-check"></i></div></div></div>
     <h1 style="font-size:1.7rem;font-weight:800;color:var(--text);margin:0 0 .35rem;">{% trans "Order Placed Successfully!" %}</h1>
-    <p style="color:var(--text-light);font-size:.92rem;margin:0;">{% blocktranslate with name=order.full_name %}Thank you, {{ name }}! Your order has been confirmed.{% endblocktranslate %}</p>
+    <p style="color:var(--text-light);font-size:.92rem;margin:0;">{% blocktranslate with name=order.full_name %}Thank you, {{ name }}! Your order has been recorded.{% endblocktranslate %}</p>
   </div>
   <div class="ec-sc" data-aos="fade-up" data-aos-delay="50">
     <div class="ec-st"><i class="fa-solid fa-receipt" style="color:var(--accent);"></i> {% trans "Order Summary" %}</div>
@@ -48,22 +48,14 @@
   </div>
   <div class="ec-sc" data-aos="fade-up" data-aos-delay="100">
     <div class="ec-st"><i class="fa-solid fa-route" style="color:var(--info);"></i> {% trans "Order Status" %}</div>
-    {% with s=order.status %}
-    <div class="ec-tl">
-      <div class="ec-ts on"><div class="ec-td"><i class="fa-solid fa-check"></i></div><div class="ec-tll">{% trans "Confirmed" %}</div></div>
-      <div class="ec-ts {% if s == 'packed' or s == 'shipped' or s == 'out_for_delivery' or s == 'delivered' %}on{% endif %}"><div class="ec-td"><i class="fa-solid fa-box"></i></div><div class="ec-tll">{% trans "Packed" %}</div></div>
-      <div class="ec-ts {% if s == 'shipped' or s == 'out_for_delivery' or s == 'delivered' %}on{% endif %}"><div class="ec-td"><i class="fa-solid fa-truck"></i></div><div class="ec-tll">{% trans "Shipped" %}</div></div>
-      <div class="ec-ts {% if s == 'out_for_delivery' or s == 'delivered' %}on{% endif %}"><div class="ec-td"><i class="fa-solid fa-truck-fast"></i></div><div class="ec-tll">{% trans "Out for Delivery" %}</div></div>
-      <div class="ec-ts"><div class="ec-td"><i class="fa-solid fa-house-circle-check"></i></div><div class="ec-tll">{% trans "Delivered" %}</div></div>
-    </div>
-    {% endwith %}
-    <div style="text-align:center;margin-top:.75rem;"><span style="font-size:.78rem;color:var(--text-light);"><i class="fa-regular fa-clock me-1"></i>{% trans "Estimated Delivery:" %} <strong style="color:var(--text);">{{ estimated_delivery|date:"d M Y" }}</strong></span></div>
+    <p>{{ order.get_status_display }}</p>
+    {% if estimated_delivery and order.can_track and order.status != "delivered" %}<p>Estimated delivery {{ estimated_delivery|date:"j M Y" }}</p>{% endif %}
   </div>
   <div class="ec-sc" data-aos="fade-up" data-aos-delay="150">
-    <div class="ec-st"><i class="fa-solid fa-bag-shopping" style="color:var(--warning);"></i> {% trans "Items Ordered" %} ({{ order.items.count }})</div>
-    {% for item in order.items.all %}
+    <div class="ec-st"><i class="fa-solid fa-bag-shopping" style="color:var(--warning);"></i> {% trans "Items Ordered" %} ({{ receipt_items|length }})</div>
+    {% for item in receipt_items %}
     <div class="ec-it">
-      {% if item.product %}{% with pimg=item.product.images.all.0 %}{% if pimg and pimg.image %}<img class="ec-img" src="{{ pimg.image.url }}" alt="{{ item.product_name }}">{% elif item.product.image %}<img class="ec-img" src="{{ item.product.image.url }}" alt="{{ item.product_name }}">{% else %}<div class="ec-ph"><i class="fa-solid fa-box-open"></i></div>{% endif %}{% endwith %}{% else %}<div class="ec-ph"><i class="fa-solid fa-box-open"></i></div>{% endif %}
+      {% if item.product %}{% with pimg=item.product.store_image %}{% if pimg %}<img class="ec-img" src="{{ pimg.url }}" alt="{{ item.product_name }}">{% else %}<div class="ec-ph"><i class="fa-solid fa-box-open"></i></div>{% endif %}{% endwith %}{% else %}<div class="ec-ph"><i class="fa-solid fa-box-open"></i></div>{% endif %}
       <div style="flex:1;min-width:0;"><div style="font-size:.85rem;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ item.product_name }}</div><div style="font-size:.75rem;color:var(--text-light);">{% trans "Qty:" %} {{ item.quantity }} &times; ₹{{ item.price }}</div></div>
       <div style="font-size:.88rem;font-weight:700;color:var(--text);">₹{{ item.subtotal }}</div>
     </div>
@@ -75,16 +67,16 @@
     <div style="font-size:.88rem;line-height:1.6;color:var(--text);"><strong>{{ order.full_name }}</strong><br>{{ order.address }}<br>{{ order.city }}, {{ order.state }} — {{ order.pincode }}<br><span style="color:var(--text-light);"><i class="fa-solid fa-phone me-1" style="font-size:.7rem;"></i>{{ order.phone }}</span></div>
   </div>
   <div class="ec-bg" style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:1.5rem;" data-aos="fade-up" data-aos-delay="250">
-    {% if order.user %}<a href="/orders/track/{{ order.id }}/" class="btn btn-primary" style="flex:1;min-width:140px;padding:.75rem 1rem;"><i class="fa-solid fa-location-arrow me-2"></i>{% trans "Track Order" %}</a>
-    <a href="/orders/my-orders/" class="btn btn-outline" style="flex:1;min-width:140px;padding:.75rem 1rem;"><i class="fa-solid fa-box me-2"></i>{% trans "My Orders" %}</a>{% endif %}
+    {% if not order.payment_demo %}<a href="{% url 'track_order' order.pk %}" class="btn btn-primary" style="flex:1;min-width:140px;padding:.75rem 1rem;"><i class="fa-solid fa-location-arrow me-2"></i>{% trans "Track Order" %}</a>
+    {% endif %}{% if order.user %}<a href="/orders/my-orders/" class="btn btn-outline" style="flex:1;min-width:140px;padding:.75rem 1rem;"><i class="fa-solid fa-box me-2"></i>{% trans "My Orders" %}</a>{% endif %}
     <a href="/products/" class="btn btn-outline" style="flex:1;min-width:140px;padding:.75rem 1rem;"><i class="fa-solid fa-store me-2"></i>{% trans "Continue Shopping" %}</a>
   </div>
   <div class="ec-sc" data-aos="fade-up" data-aos-delay="300">
     <div class="ec-st"><i class="fa-regular fa-lightbulb" style="color:var(--warning);"></i> {% trans "What's Next?" %}</div>
-    <div class="ec-sr"><div class="ec-sn">1</div><div style="font-size:.82rem;color:var(--text);line-height:1.45;"><strong>{% trans "Confirmation email" %}</strong> — {% trans "You'll receive an order confirmation at" %} <strong>{{ order.email }}</strong>.</div></div>
-    <div class="ec-sr"><div class="ec-sn">2</div><div style="font-size:.82rem;color:var(--text);line-height:1.45;"><strong>{% trans "We'll pack your order" %}</strong> — {% trans "Our team will carefully pack your items within 24 hours." %}</div></div>
-    <div class="ec-sr"><div class="ec-sn">3</div><div style="font-size:.82rem;color:var(--text);line-height:1.45;"><strong>{% trans "Shipping & tracking" %}</strong> — {% trans "Once shipped, track your package from" %} <a href="/orders/track/{{ order.id }}/" style="color:var(--accent);font-weight:600;">{% trans "Track Order" %}</a>.</div></div>
-    <div class="ec-sr"><div class="ec-sn">4</div><div style="font-size:.82rem;color:var(--text);line-height:1.45;"><strong>{% trans "Delivery" %}</strong> — {% trans "Expected by" %} <strong>{{ estimated_delivery|date:"d M Y" }}</strong>. {% trans "Enjoy!" %}</div></div>
+    <p>Save your order number and this receipt for your records.</p>
+    {% if not order.user_id %}
+      <p>Guest tracking works in this checkout session. If you receive a confirmation email, its private status link works for 30 days.</p>
+    {% endif %}
   </div>
 </div>
 {% endblock %}

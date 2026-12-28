@@ -16,15 +16,18 @@
     <form method="post">
       {% csrf_token %}
       <div class="mb-3">
-        <label for="login-email" class="form-label fw-semibold"><i class="fa-regular fa-envelope me-1"></i>{% trans "Email" %}</label>
-        <input type="email" id="login-email" name="email" autocomplete="username" class="form-control form-control-lg" required autofocus placeholder="your@email.com">
+        <label for="login-email" class="form-label fw-semibold"><i class="fa-regular fa-envelope me-1"></i>{% trans "Email or username" %}</label>
+        <input type="text" autocapitalize="none" spellcheck="false" value="{{ identifier }}" id="login-email" name="email" autocomplete="username" class="form-control form-control-lg" required autofocus placeholder="your@email.com">
       </div>
       <div class="mb-3">
         <div class="d-flex flex-wrap align-items-baseline justify-content-between gap-1 mb-2">
           <label for="login-password" class="form-label fw-semibold mb-0"><i class="fa-solid fa-lock me-1"></i>{% trans "Password" %}</label>
           <a class="small fw-semibold" style="color:var(--rc-link)" href="{% url 'password_reset' %}{% if next %}?next={{ next|urlencode }}{% endif %}">{% trans "Forgot password?" %}</a>
         </div>
+        <div class="rc-password-row">
         <input type="password" id="login-password" autocomplete="current-password" name="password" class="form-control form-control-lg" required placeholder="••••••••">
+        <button type="button" id="password-visibility" aria-controls="login-password" aria-pressed="false" hidden>{% trans "Show" %}</button>
+        </div>
       </div>
       <button type="submit" class="btn btn-primary btn-lg w-100 fw-semibold">
         <i class="fa-solid fa-arrow-right-to-bracket me-2"></i>{% trans "Login" %}
@@ -42,7 +45,7 @@
     <div class="text-center">
       <p class="text-muted small mb-0">
         {% trans "Don't have an account?" %}
-        <a href="/users/register/" class="fw-semibold text-decoration-none" style="color:var(--rc-link);">
+        <a href="/users/register/{% if next %}?next={{ next|urlencode }}{% endif %}" class="fw-semibold text-decoration-none" style="color:var(--rc-link);">
           {% trans "Create Account" %} <i class="fa-solid fa-arrow-right ms-1" style="font-size:.8rem;"></i>
         </a>
       </p>
@@ -51,3 +54,17 @@
 </div>
 {% endblock %}
 
+
+{% block extra_js %}
+<script>
+const visibilityButton = document.getElementById('password-visibility');
+visibilityButton.hidden = false;
+visibilityButton.addEventListener('click', () => {
+  const password = document.getElementById('login-password');
+  const show = password.type === 'password';
+  password.type = show ? 'text' : 'password';
+  visibilityButton.setAttribute('aria-pressed', String(show));
+  visibilityButton.textContent = show ? '{{ _("Hide")|escapejs }}' : '{{ _("Show")|escapejs }}';
+});
+</script>
+{% endblock %}

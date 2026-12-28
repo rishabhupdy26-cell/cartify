@@ -44,7 +44,8 @@ def filters(request):
 
 
 def report_data(selection, force=False):
-    raw_key = repr(selection) + timezone.get_current_timezone_name()
+    raw_key = repr((selection, timezone.get_current_timezone_name(), timezone.localdate(),
+                    os.environ.get('CARTIFY_SALES_FORECAST_PROVIDER', '')))
     key = 'business-analytics:' + hashlib.sha256(raw_key.encode()).hexdigest()
     ttl = seconds('ANALYTICS_CACHE_SECONDS', 90, 15, 900)
     if not force:
@@ -155,10 +156,30 @@ def dashboard_context(request, form, data):
         'change': change_label(metric),
         'url': url_for(request, changes={'report': metric['section']}, keep_state=False),
     } for metric in data['metrics']] if data else []
-    charts = [{**item, 'links': [drilldown_url(request, url) for url in item['links']]} for item in section['charts']]
+    charts = [{**item, 'links': [drilldown_url(request, url) for url in item['links']]}
+              for item in section['charts'] if item['labels'] and (
+                  item['kind'] == 'forecast' or any(any(series['values']) for series in item['series']))]
+    by_label = {m['label']: m for m in metrics}
+    primary_labels = ('Total Revenue', 'Total Sales', 'Total Orders', 'Average Order Value')
+    summary = dict(data['summary']) if data else {}
+    if data and key == 'overview':
+        summary.update({
+            'low': by_label['Low Stock Products']['value'],
+            'out': by_label['Out-of-Stock Products']['value'],
+            'product_url': url_for(request, changes={'report': 'products'}, keep_state=False),
+            'customer_url': url_for(request, changes={'report': 'customers'}, keep_state=False),
+            'stock_url': url_for(request, changes={'report': 'inventory', 'table': 1}, keep_state=False),
+        })
     return {
         **admin.site.each_context(request), 'title': 'Advanced reports and analytics', 'form': form,
-        'report_key': key, 'section': section, 'section_note': NOTES[key], 'charts': charts, 'metrics': metrics,
+        'report_key': key, 'section': section, 'section_note': NOTES[key], 'charts': charts,
+        'primary_metrics': [by_label[name] for name in primary_labels if name in by_label],
+        'metrics': [m for m in metrics if m['label'] not in primary_labels], 'summary': summary,
+        'no_orders': bool(data and not summary['orders']),
+        'no_units': bool(data and not summary['units']),
+        'more_filters': any(request.GET.get(k) for k in ('product', 'category', 'status', 'method', 'brand')) or bool(form.errors),
+        'export_url': url_for(request, changes={'report': 'exports', 'kind': key}, keep_state=False)
+                      if key in EXPORTS else '',
         'report_links': [(label, url_for(request, changes={'report': item}, keep_state=False), item == key)
                          for item, label in SECTIONS.items()],
         'format_choices': EXPORTS.items(),
@@ -197,7 +218,8 @@ def refresh_data(request):
         return JsonResponse({'error': 'Correct the selected report filters before refreshing.'}, status=400)
     force = request.GET.get('force') == '1' and cache.add(f'analytics-refresh:{request.user.pk}', 1, 10)
     context = dashboard_context(request, form, report_data(form.selection, force=force))
-    html = render_to_string('admin/business_analytics/results.html', context, request=request)
+    # The fragment contains only report data. Skip the admin navbar and storefront processors.
+    html = render_to_string('admin/business_analytics/results.html', context)
     return JsonResponse({'html': html, 'updated': context['generated_at'].isoformat()})
 
 

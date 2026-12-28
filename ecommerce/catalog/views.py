@@ -2,15 +2,17 @@ from django import forms
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import render, get_object_or_404, redirect
-from django.db.models import Avg, Q, Count, Sum
+from django.db.models import Avg, Q, Count, Max, Min
 from django.http import JsonResponse
 from django.utils import timezone
 from django.views.decorators.cache import cache_control
 from django.views.decorators.http import require_GET, require_POST
 
+from orders.analytics.events import activity_allowed, record_product_view
 from orders.models import OrderItem
 
 from .models import Category, Product, ProductReview
+from .recommendations import available, popular_ids, suggest
 
 
 SEARCH_PROMPT_CATEGORIES = ('Electronics', 'Fashion', 'Home & Kitchen')
@@ -28,7 +30,7 @@ SEARCH_PROMPT_PRODUCTS = (
 @require_GET
 @cache_control(max_age=30)
 def search_prompts(request):
-    categories = Category.objects.filter(is_active=True)
+    categories = Category.objects.filter(is_active=True, products__is_active=True).distinct()
     preferred_categories = set(categories.filter(name__in=SEARCH_PROMPT_CATEGORIES).values_list('name', flat=True))
     products = Product.objects.filter(is_active=True)
     matching_products = products.aggregate(**{
@@ -80,9 +82,13 @@ def home_view(request):
     # All active root categories (for category shortcuts)
     all_categories = Category.objects.filter(is_active=True, parent=None).order_by('name')
 
-    # Featured products
+    # Share the sales ranking and keep the adjacent featured grid distinct.
+    leaderboard = popular_ids()
+    recommendations = suggest(request, popular=leaderboard)
+    displayed = {p.pk for p in recommendations.products}
     featured = (
         Product.objects.filter(is_active=True, is_featured=True)
+        .exclude(pk__in=displayed)
         .select_related('category')
         .prefetch_related('images')
         .order_by('-created_at')[:12]
@@ -96,16 +102,9 @@ def home_view(request):
         .order_by('-created_at')[:12]
     )
 
-    # Best sellers (by order volume)
-    from orders.models import OrderItem
-    best_seller_ids = list(
-        OrderItem.objects.values('product_id')
-        .annotate(total_sold=Sum('quantity'))
-        .order_by('-total_sold')
-        .values_list('product_id', flat=True)[:12]
-    )
+    best_seller_ids = [pk for pk in leaderboard if pk not in displayed][:12]
     best_sellers = list(
-        Product.objects.filter(id__in=best_seller_ids, is_active=True)
+        available().filter(id__in=best_seller_ids)
         .select_related('category').prefetch_related('images')
     )
     bs_order = {pid: i for i, pid in enumerate(best_seller_ids)}
@@ -130,7 +129,7 @@ def home_view(request):
     total_categories = Category.objects.filter(is_active=True).count()
 
     # Recently viewed (session)
-    rv_ids = request.session.get('recently_viewed', [])
+    rv_ids = request.session.get('recently_viewed', []) if activity_allowed(request) else []
     recently_viewed = []
     if rv_ids:
         recently_viewed = list(
@@ -149,10 +148,16 @@ def home_view(request):
             .select_related('category').prefetch_related('images')
         )
 
+    hero_categories = set(Category.objects.filter(
+        slug__in=('electronics', 'fashion', 'home-kitchen', 'beauty', 'sports-outdoors'),
+        is_active=True, products__is_active=True).values_list('slug', flat=True))
     return render(request, 'catalog/home.html', {
+        'recommendations': recommendations,
         'featured': featured,
         'categories': all_categories[:6],
         'all_categories': all_categories,
+        'hero_categories': hero_categories,
+        'hero_steps': range(1, 2 + len(hero_categories)),
         'new_arrivals': new_arrivals,
         'best_sellers': best_sellers,
         'live_flash_sales': live_flash_sales,
@@ -167,18 +172,23 @@ def home_view(request):
 def product_list_view(request, price_comparison=False):
     products = Product.objects.filter(is_active=True)
     category_slug = request.GET.get('category')
-    search = request.GET.get('q')
+    search = request.GET.get('q', '').strip()
     sort = request.GET.get('sort', 'newest')
 
     categories = Category.objects.filter(is_active=True, parent=None)
     active_category = None
 
     if category_slug:
-        active_category = get_object_or_404(Category, slug=category_slug)
+        active_category = get_object_or_404(Category, slug=category_slug, is_active=True)
         products = products.filter(category=active_category)
 
     if search:
-        products = products.filter(Q(name__icontains=search) | Q(description__icontains=search))
+        term = next((stem for label, stem in SEARCH_PROMPT_PRODUCTS
+                     if label.casefold() == search.casefold()), search)
+        products = products.filter(
+            Q(name__icontains=term) | Q(slug__icontains=term) | Q(description__icontains=term)
+            | Q(category__name__icontains=search) | Q(brand__icontains=search)
+        )
 
     # ---- Voice Search smart filters (price, brand) ----
     price_min = request.GET.get('price_min', '').strip()
@@ -198,6 +208,8 @@ def product_list_view(request, price_comparison=False):
     if brand:
         products = products.filter(brand__icontains=brand)
 
+    if sort == 'featured':
+        products = products.filter(is_featured=True)
     if sort == 'price_asc':
         products = products.order_by('price')
     elif sort == 'price_desc':
@@ -215,17 +227,10 @@ def product_list_view(request, price_comparison=False):
         if not term:
             return JsonResponse({'results': []})
 
-        suggestion_qs = (
-            Product.objects.filter(is_active=True)
-            .filter(Q(name__icontains=term) | Q(slug__icontains=term))
-            .select_related('category')
-            .order_by('-created_at')
-            .values('id', 'name', 'slug')[:8]
-        )
+        suggestion_qs = products.values('id', 'name', 'slug')[:8]
         return JsonResponse({'results': list(suggestion_qs)})
 
-    if price_comparison:
-        products = products.prefetch_related('images')
+    products = products.prefetch_related('images')
 
     if search and request.method == 'GET' and not wants_suggestions:
         from orders.analytics.events import Kind, record
@@ -250,11 +255,11 @@ def product_list_view(request, price_comparison=False):
 
 
 def product_detail_view(request, slug):
-    product = get_object_or_404(Product, slug=slug, is_active=True)
-    from orders.analytics.events import record_product_view
+    product = get_object_or_404(Product.objects.select_related('category').prefetch_related('images'),
+                                slug=slug, is_active=True)
 
     record_product_view(request, product)
-    related = Product.objects.filter(category=product.category, is_active=True).exclude(id=product.id)[:4]
+    recommendations = suggest(request, current=product)
 
     # FEATURE 2: Product comparison session state
     compare_ids = request.session.get('compare_list', [])
@@ -262,12 +267,9 @@ def product_detail_view(request, slug):
         compare_ids = []
 
     # Track recently viewed products
-    rv = request.session.get('recently_viewed', [])
-    if product.id in rv:
-        rv.remove(product.id)
-    rv.insert(0, product.id)
-    request.session['recently_viewed'] = rv[:20]
-    request.session.modified = True
+    if request.method == 'GET' and activity_allowed(request):
+        rv = request.session.get('recently_viewed', [])
+        request.session['recently_viewed'] = [product.id, *(pk for pk in rv if pk != product.id)][:20]
 
     # Gamification: track product view
     if request.user.is_authenticated:
@@ -279,7 +281,9 @@ def product_detail_view(request, slug):
 
     return render(request, 'catalog/product_detail.html', {
         'product': product,
-        'related': related,
+        'history': product.price_history.aggregate(count=Count('pk'), high=Max('price'),
+                                                   low=Min('price'), average=Avg('price')),
+        'recommendations': recommendations,
         'in_compare': product.id in compare_ids,
         'compare_full': len(compare_ids) >= 4 and product.id not in compare_ids,
         'reviews': product.reviews.filter(is_approved=True)[:10],
@@ -290,7 +294,7 @@ def product_detail_view(request, slug):
 
 def product_price_history_api(request, slug):
     """FEATURE 3: Price History Graph — JSON data for Chart.js line chart."""
-    product = get_object_or_404(Product, slug=slug)
+    product = get_object_or_404(Product, slug=slug, is_active=True)
     history = product.price_history.order_by('recorded_at').values('price', 'recorded_at')
 
     labels = [h['recorded_at'].strftime('%d %b %Y') for h in history]
@@ -300,7 +304,7 @@ def product_price_history_api(request, slug):
         'labels': labels,
         'prices': prices,
         'current_price': float(product.price),
-        'highest_price': float(product.highest_price),
-        'lowest_price': float(product.lowest_price),
-        'average_price': float(product.average_price),
+        'highest_price': max(prices) if prices else None,
+        'lowest_price': min(prices) if prices else None,
+        'average_price': float(sum(h['price'] for h in history) / len(prices)) if prices else None,
     })

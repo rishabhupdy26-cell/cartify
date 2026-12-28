@@ -1,6 +1,7 @@
 {% extends "admin/base_site.html" %}
 {% load static %}
 {% block title %}{{ title }} | Cartify Admin{% endblock %}
+{% block bodyclass %}{{ block.super }} analytics-page{% endblock %}
 {% block extrahead %}{{ block.super }}
 <link rel="stylesheet" href="{% static 'css/business-analytics.css' %}">
 <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"></script>
@@ -22,25 +23,43 @@
   <div class="analytics-main">
     <header class="analytics-header">
       <div>
-        <h1>{{ title }}</h1>
+        <span class="analytics-eyebrow">Cartify · Business analytics</span>
+        <h1>{{ section.title }}</h1>
         {% if period %}<p>{{ period.0 }} to {{ period.1 }} · Compared with {{ prior_period.0 }} to {{ prior_period.1 }}</p>{% endif %}
       </div>
-      <button id="analytics-refresh" type="button" class="analytics-button"{% if not period %} disabled{% endif %}>
-        <i class="fa-solid fa-rotate" aria-hidden="true"></i> Refresh
-      </button>
+      <div class="analytics-buttons">
+        <button id="analytics-refresh" type="button" class="analytics-button"{% if not period %} disabled{% endif %}>
+          <i class="fa-solid fa-rotate" aria-hidden="true"></i> Refresh
+        </button>
+        {% if period and export_url %}
+          <a class="analytics-button analytics-primary" href="{{ export_url }}">Export report</a>
+        {% endif %}
+      </div>
     </header>
     <form method="get" action="{% url 'business_analytics:overview' %}" class="analytics-panel analytics-filter">
       <input type="hidden" name="report" value="{{ report_key }}">
-      {% if form.errors %}<div class="analytics-alert" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+      {% if report_key == 'exports' %}<input type="hidden" name="kind" value="{{ current_report }}">{% endif %}
+      {% if form.errors %}<div class="analytics-alert" role="alert">{{ form.non_field_errors|default:"Check the highlighted filters." }}</div>{% endif %}
       <div class="analytics-fields">
-        {% for field in form %}
-          <div>{{ field.label_tag }}{{ field }}{{ field.errors }}</div>
-        {% endfor %}
+        <div>{{ form.period.label_tag }}{{ form.period }}{{ form.period.errors }}</div>
+        <div>{{ form.grain.label_tag }}{{ form.grain }}{{ form.grain.errors }}</div>
+        <div class="analytics-custom">{{ form.start.label_tag }}{{ form.start }}{{ form.start.errors }}</div>
+        <div class="analytics-custom">{{ form.end.label_tag }}{{ form.end }}{{ form.end.errors }}</div>
       </div>
       <div class="analytics-buttons">
         <button type="submit" class="analytics-button analytics-primary">Apply filters</button>
         <a href="{% url 'business_analytics:overview' %}?report={{ report_key }}">Reset filters</a>
       </div>
+      <details class="analytics-more"{% if more_filters %} open{% endif %}>
+        <summary>Product and order filters{% if more_filters %} · review selection{% endif %}</summary>
+        <div class="analytics-fields">
+          {% for field in form %}
+            {% if field.name != 'period' and field.name != 'grain' and field.name != 'start' and field.name != 'end' %}
+              <div>{{ field.label_tag }}{{ field }}{{ field.errors }}</div>
+            {% endif %}
+          {% endfor %}
+        </div>
+      </details>
     </form>
     {% if generated_at %}
       <p class="analytics-status" role="status">Last updated <time id="analytics-last-updated" datetime="{{ generated_at|date:'c' }}">{{ generated_at|date:"d M Y, H:i:s T" }}</time>

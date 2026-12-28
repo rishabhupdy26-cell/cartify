@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% block title %}Shopping help · Cartify{% endblock %}
+{% block content %}
+<article class="container page shopping-help">
+  <h1>Shopping help</h1>
+  <section class="card" id="orders">
+    <h2>Orders and returns</h2>
+    <p>Check the total, address and payment method before placing an order.
+       For eligible items, start a return or replacement from the delivered order.</p>
+    <a href="{% url 'my_orders' %}">My orders</a> · <a href="{% url 'returns' %}">Returns and refunds</a>
+  </section>
+  <section class="card" id="shipping">
+    <h2>Shipping and tracking</h2>
+    <p>Checkout shows delivery charges. Open your order to see its latest status and any confirmed estimate.
+       For guest checkout, keep the confirmation page or the private tracking link if you received one.</p>
+  </section>
+  <section class="card" id="privacy">
+    <h2>Privacy and account security</h2>
+    <p>Cartify uses your contact and address details for order fulfilment.
+       Shopping suggestions may use recent views, your cart and previous orders.
+       Keep sign-in codes and guest links private. Sign out after using a shared device.</p>
+  </section>
+  <section class="card" id="about">
+    <h2>About Cartify</h2>
+    <p>Browse the catalogue, compare products and set price alerts. Check the source and date on comparison offers before buying.</p>
+    <a href="{% url 'product_list' %}">Explore products</a>
+  </section>
+</article>
+{% endblock %}

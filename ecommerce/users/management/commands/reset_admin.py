@@ -12,8 +12,8 @@ class Command(BaseCommand):
                             help="Bootstrap an empty installation without changing existing accounts.")
 
     def handle(self, *args, **options):
-        username = os.environ.get("ADMIN_USERNAME", "admin").strip()
-        email = os.environ.get("ADMIN_EMAIL", "admin@shop.com").strip()
+        username = os.environ.get("ADMIN_USERNAME", "").strip()
+        email = os.environ.get("ADMIN_EMAIL", "").strip()
         password = os.environ.get("ADMIN_PASSWORD", "").strip()
         User = get_user_model()
         if options["create_only"] and (
@@ -24,6 +24,9 @@ class Command(BaseCommand):
             self.stdout.write("Keeping existing accounts unchanged.")
             return
 
+        if options["create_only"] and not (username and email and password):
+            self.stdout.write("Admin bootstrap skipped. Use createsuperuser or provide all admin settings.")
+            return
         if not username:
             raise CommandError("ADMIN_USERNAME cannot be empty.")
         if not email:
@@ -33,6 +36,10 @@ class Command(BaseCommand):
 
         user = User.objects.filter(username=username).first()
 
+        if user is not None and not user.is_superuser:
+            raise CommandError("Refusing to promote an existing customer.")
+        if User.objects.filter(email__iexact=email).exclude(username=username).exists():
+            raise CommandError("Email already belongs to another account.")
         if user is None:
             user = User.objects.create_superuser(username, email, password)
             action = "created"

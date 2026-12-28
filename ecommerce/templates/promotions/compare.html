@@ -43,11 +43,9 @@
               {% if p.id == best_price_id %}
                 <span class="bb-compare-best-badge"><i class="fa-solid fa-crown"></i> {% trans "Best Price" %}</span>
               {% endif %}
-              {% with pimg=p.images.all.0 %}
-                {% if pimg and pimg.image %}
-                  <img src="{{ pimg.image.url }}" alt="{{ p.name }}" class="bb-compare-product-img">
-                {% elif p.image %}
-                  <img src="{{ p.image.url }}" alt="{{ p.name }}" class="bb-compare-product-img">
+              {% with pimg=p.store_image %}
+                {% if pimg %}
+                  <img src="{{ pimg.url }}" alt="{{ p.name }}" class="bb-compare-product-img">
                 {% else %}
                   <div class="bb-compare-product-img" style="height:100px;background:var(--bg0);display:flex;align-items:center;justify-content:center;">
                     <i class="fa-solid fa-box-open" style="color:var(--text-light);"></i>
@@ -103,7 +101,7 @@
         <tr>
           <th><i class="fa-solid fa-align-left me-1"></i>{% trans "Description" %}</th>
           {% for p in products %}
-            <td style="font-size:.82rem;color:var(--text-light);max-width:220px;">{{ p.description|truncatewords:20 }}</td>
+            <td style="font-size:.82rem;color:var(--text-light);max-width:220px;">{{ p.store_description|truncatewords:20|default:"Details unavailable" }}</td>
           {% endfor %}
         </tr>
         <tr>
@@ -149,7 +147,6 @@
 <!-- Floating Compare Bar (also present globally via base.html, but harmless here) -->
 {% endblock %}
 {% block extra_js %}
-<script src="{% static 'js/promotions.js' %}"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
   const clearBtn = document.getElementById('bbClearCompareBtn');

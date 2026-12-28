@@ -40,11 +40,18 @@ def persist(**fields):
         logger.warning('Cartify could not record a business analytics event', exc_info=False)
 
 
+def activity_allowed(request):
+    """Apply the same privacy signals to shopping events and storefront personalisation."""
+    return (
+        recording_enabled() and not request.user.is_staff
+        and request.headers.get('DNT') != '1' and request.headers.get('Sec-GPC') != '1'
+        and 'prefetch' not in request.headers.get('Sec-Purpose', '')
+        and not re.search(r'bot\b|crawler|spider', request.headers.get('User-Agent', ''), re.I)
+    )
+
+
 def record(request, kind, *, product=None, order=None, term='', has_results=None):
-    if (not recording_enabled() or request.user.is_staff or request.headers.get('DNT') == '1'
-            or request.headers.get('Sec-GPC') == '1'
-            or 'prefetch' in request.headers.get('Sec-Purpose', '')
-            or re.search(r'bot\b|crawler|spider', request.headers.get('User-Agent', ''), re.I)):
+    if not activity_allowed(request):
         return
     if kind == Kind.SEARCH and not (term := safe_search(term)):
         return

@@ -1,9 +1,10 @@
 {% extends 'base.html' %}
-{% load i18n %}
+{% load static i18n %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/recovery.css' %}">{% endblock %}
 {% block title %}{% trans "OTP Login" %} - Cartify{% endblock %}
 {% block content %}
 <div class="container py-5" style="max-width:460px;">
-  <div class="card border-0 shadow-lg rounded-4 p-4 p-md-5" data-aos="fade-up">
+  <div class="card rc-login border-0 shadow-lg rounded-4 p-4 p-md-5" data-aos="fade-up">
     <div class="text-center mb-4">
       <div class="d-inline-flex align-items-center justify-content-center rounded-circle mb-3"
            style="width:72px;height:72px;background:rgba(255,45,85,.1);">
@@ -13,14 +14,16 @@
       <p class="text-muted small mb-0">{% trans "Enter your email address to receive a 6-digit verification code" %}</p>
     </div>
 
-    {% if not email_configured %}
+    {% if delivery_error %}
+      <div class="alert alert-danger" role="alert">{{ delivery_error }}</div>
+    {% elif not email_configured %}
       <div class="alert alert-warning py-2 small" role="alert">
         <i class="fa-solid fa-triangle-exclamation me-1"></i>
         {% trans "Email login is temporarily unavailable. Please log in with your password instead." %}
       </div>
     {% endif %}
 
-    <form method="post" novalidate id="otpRequestForm" autocomplete="on">
+    <form method="post" id="otpRequestForm" autocomplete="on">
       {% csrf_token %}
       {{ form.next }}
       <div class="mb-3">
@@ -28,7 +31,7 @@
           <i class="fa-regular fa-envelope me-1"></i>{% trans "Email Address" %}
         </label>
         {{ form.identifier }}
-        <div class="form-text">{% trans "We'll send a 6-digit OTP to your email to verify it's you. The code expires in 5 minutes." %}</div>
+        <div class="form-text">{% blocktrans count minutes=expiry_minutes %}Your code expires in one minute.{% plural %}Your code expires in {{ minutes }} minutes.{% endblocktrans %}</div>
       </div>
 
       {% if form.errors %}
@@ -45,7 +48,7 @@
       {% endif %}
 
       <button type="submit" class="btn btn-primary btn-lg w-100 fw-semibold" id="otpSendBtn" {% if not email_configured %}disabled{% endif %}>
-        <i class="fa-solid fa-paper-plane me-2"></i>{% trans "Send OTP" %}
+        <i class="fa-solid fa-paper-plane me-2"></i>{% if delivery_error %}{% trans "Try again" %}{% else %}{% trans "Send OTP" %}{% endif %}
       </button>
     </form>
 
@@ -72,9 +75,16 @@
   var form = document.getElementById('otpRequestForm');
   var btn = document.getElementById('otpSendBtn');
   if (!form || !btn) return;
+  const original = btn.innerHTML;
+  window.addEventListener('pageshow', function(){
+    btn.innerHTML = original;
+    btn.disabled = {{ email_configured|yesno:"false,true" }};
+    btn.removeAttribute('aria-busy');
+  });
   form.addEventListener('submit', function(){
     if (btn.disabled) return;
     btn.disabled = true;
+    btn.setAttribute('aria-busy', 'true');
     btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-2"></i>{{ _("Sending…")|escapejs }}';
   });
 })();

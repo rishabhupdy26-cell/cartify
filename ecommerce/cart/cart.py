@@ -2,7 +2,7 @@ import copy
 from decimal import Decimal
 
 from catalog.models import Product
-from promotions.pricing import get_effective_price, quantize_price
+from promotions.pricing import get_effective_price, quantize_price, with_store_prices
 
 
 class CartError(Exception):
@@ -27,7 +27,7 @@ class Cart:
     def __init__(self, request):
         self.session = request.session
         cart = self.session.get('cart')
-        if not cart:
+        if not isinstance(cart, dict):
             cart = self.session['cart'] = {}
         self.cart = cart
         self._priced_cache = None
@@ -122,9 +122,7 @@ class Cart:
         product_ids = list(self.cart.keys())
         products = {
             str(p.id): p
-            for p in Product.objects.filter(id__in=product_ids)
-            .select_related('category')
-            .prefetch_related('images', 'flash_sales')
+            for p in with_store_prices(Product.objects.filter(id__in=product_ids))
         }
 
         items = []

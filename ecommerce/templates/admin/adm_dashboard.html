@@ -18,8 +18,8 @@
   </a></div>
   <div class="col-6 col-md-4 col-lg-3" data-aos="fade-up"><a href="/admin/orders/order/" class="bb-stat p-3 h-100 d-block" style="text-decoration:none;cursor:pointer;">
     <div class="bb-si" style="background:#10b98118;color:#10b981;"><i class="fa-solid fa-indian-rupee-sign"></i></div>
-    <div class="bb-st">Total Revenue</div><div class="bb-sv">₹{{ kpi_total_revenue|floatformat:0|intcomma }}</div>
-    <div class="bb-ss"><i class="fa-solid fa-database me-1"></i>Eligible delivered orders</div>
+    <div class="bb-st">Total Revenue</div><div class="bb-sv">₹{{ kpi_total_revenue|floatformat:2|intcomma }}</div>
+    <div class="bb-ss"><i class="fa-solid fa-database me-1"></i>Eligible deliveries after verified refunds</div>
   </a></div>
   <div class="col-6 col-md-4 col-lg-3" data-aos="fade-up"><a href="/admin/orders/order/?status__exact=confirmed" class="bb-stat p-3 h-100 d-block" style="text-decoration:none;cursor:pointer;">
     <div class="bb-si" style="background:#ef444418;color:#ef4444;"><i class="fa-solid fa-box-open"></i></div>
@@ -97,7 +97,8 @@
 <!-- Charts Row 3: Sales by Category -->
 <div class="bb-g2 mb-4">
   <div class="bb-card p-3" data-aos="fade-up">
-    <div class="bb-ch mb-2"><i class="fa-solid fa-layer-group" style="color:#ec4899;"></i>Sales by Category</div>
+    <div class="bb-ch mb-2"><i class="fa-solid fa-layer-group" style="color:#ec4899;"></i>Gross item value by category</div>
+    <p class="bb-ss">Before checkout discounts and item refunds</p>
     <div style="height:260px;"><canvas id="bbCatChart"></canvas></div>
   </div>
   <div class="bb-card p-3" data-aos="fade-up">
@@ -108,7 +109,7 @@
       <div class="bb-lr"><span style="color:var(--text-secondary);font-size:.85rem;"><i class="fa-solid fa-user-group me-2" style="color:#06b6d4;"></i>Registered Users</span><span style="font-weight:700;">{{ kpi_total_users }}</span></div>
       <div class="bb-lr"><span style="color:var(--text-secondary);font-size:.85rem;"><i class="fa-solid fa-check-double me-2" style="color:#10b981;"></i>Delivered Orders</span><span style="font-weight:700;">{{ kpi_delivered_orders }}</span></div>
       <div class="bb-lr"><span style="color:var(--text-secondary);font-size:.85rem;"><i class="fa-solid fa-clock me-2" style="color:#f59e0b;"></i>Pending Orders</span><span style="font-weight:700;">{{ kpi_pending_orders }}</span></div>
-      <div class="bb-lr"><span style="color:var(--text-secondary);font-size:.85rem;"><i class="fa-solid fa-triangle-exclamation me-2" style="color:#ef4444;"></i>Low Stock Items</span><span style="font-weight:700;">{{ kpi_low_stock_products }}</span></div>
+      <div class="bb-lr"><span style="color:var(--text-secondary);font-size:.85rem;"><i class="fa-solid fa-triangle-exclamation me-2" style="color:#ef4444;"></i>Stock alerts (0–{{ low_stock_threshold }} units)</span><span style="font-weight:700;">{{ kpi_low_stock_products }}</span></div>
     </div>
   </div>
 </div>
@@ -118,7 +119,7 @@
 
   <div class="bb-card p-3" data-aos="fade-up">
     <div class="d-flex align-items-center justify-content-between mb-3">
-      <div class="bb-ch"><i class="fa-solid fa-triangle-exclamation" style="color:#ef4444;"></i>Low Stock Alerts</div>
+      <div class="bb-ch"><i class="fa-solid fa-triangle-exclamation" style="color:#ef4444;"></i>Stock alerts (0–{{ low_stock_threshold }} units)</div>
       <a href="/admin/catalog/product/" style="font-size:.78rem;font-weight:700;color:var(--accent-primary);text-decoration:none;">All Products →</a>
     </div>
     {% for p in low_stock_list %}
@@ -204,7 +205,7 @@ window.addEventListener('DOMContentLoaded',function(){
   var ctL={{ chart_cat_labels|safe }};
   var ctD={{ chart_cat_data|safe }};
   var c5=document.getElementById('bbCatChart');
-  if(c5&&ctL.length)new Chart(c5,{type:'bar',data:{labels:ctL,datasets:[{label:'Revenue (₹)',data:ctD,backgroundColor:['rgba(236,72,153,.55)','rgba(59,130,246,.55)','rgba(139,92,246,.55)','rgba(16,185,129,.55)','rgba(245,158,11,.55)','rgba(6,182,212,.55)'],borderColor:['#ec4899','#3b82f6','#8b5cf6','#10b981','#f59e0b','#06b6d4'],borderWidth:2,borderRadius:8,barPercentage:.6}]},options:dO});
+  if(c5&&ctL.length)new Chart(c5,{type:'bar',data:{labels:ctL,datasets:[{label:'Gross item value (₹)',data:ctD,backgroundColor:['rgba(236,72,153,.55)','rgba(59,130,246,.55)','rgba(139,92,246,.55)','rgba(16,185,129,.55)','rgba(245,158,11,.55)','rgba(6,182,212,.55)'],borderColor:['#ec4899','#3b82f6','#8b5cf6','#10b981','#f59e0b','#06b6d4'],borderWidth:2,borderRadius:8,barPercentage:.6}]},options:dO});
 });
 </script>
 

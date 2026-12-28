@@ -46,12 +46,12 @@
             <div class="form-group"><label>{% trans "Full Name" %} <span style="color:var(--error);">*</span></label><input type="text" name="full_name" class="form-control" value="{{ initial.full_name|default:'' }}" required placeholder="John Doe"></div>
             <div class="form-group"><label>{% trans "Email" %} <span style="color:var(--error);">*</span></label><input type="email" name="email" class="form-control" value="{{ initial.email|default:'' }}" required placeholder="john@example.com"></div>
           </div>
-          <div class="form-group"><label>{% trans "Phone" %} <span style="color:var(--error);">*</span></label><input type="text" name="phone" class="form-control" value="{{ initial.phone|default:'' }}" required placeholder="+91 9876543210"></div>
+          <div class="form-group"><label for="checkout-phone">{% trans "Phone" %} <span style="color:var(--error);">*</span></label><input type="tel" autocomplete="tel" id="checkout-phone" name="phone" class="form-control" value="{{ initial.phone|default:'' }}" required placeholder="+91 9876543210">{{ form.phone.errors }}</div>
           <div class="form-group"><label>{% trans "Address" %} <span style="color:var(--error);">*</span></label><textarea name="address" class="form-control" required placeholder="{% trans 'Street, building, area...' %}">{{ initial.address|default:'' }}</textarea></div>
           <div class="grid-3">
             <div class="form-group"><label>{% trans "City" %} <span style="color:var(--error);">*</span></label><input type="text" name="city" class="form-control" value="{{ initial.city|default:'' }}" required placeholder="{% trans 'Mumbai' %}"></div>
             <div class="form-group"><label>{% trans "State" %} <span style="color:var(--error);">*</span></label><input type="text" name="state" class="form-control" value="{{ initial.state|default:'' }}" required placeholder="{% trans 'Maharashtra' %}"></div>
-            <div class="form-group"><label>{% trans "Pincode" %} <span style="color:var(--error);">*</span></label><input type="text" name="pincode" class="form-control" value="{{ initial.pincode|default:'' }}" required placeholder="400001"></div>
+            <div class="form-group"><label for="checkout-pincode">{% trans "Pincode" %} <span style="color:var(--error);">*</span></label><input type="text" inputmode="numeric" autocomplete="postal-code" pattern="[1-9][0-9]{5}" maxlength="6" id="checkout-pincode" name="pincode" class="form-control" value="{{ initial.pincode|default:'' }}" required placeholder="400001">{{ form.pincode.errors }}</div>
           </div>
 
           <h2 style="font-size:1.05rem;font-weight:700;margin:1.5rem 0 1rem;letter-spacing:-.2px;">

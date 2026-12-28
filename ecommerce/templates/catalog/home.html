@@ -1,7 +1,10 @@
 {% extends "base.html" %}
 {% load static i18n humanize %}
 {% block title %}Cartify - {% trans "Discover Your Style" %}{% endblock %}
-{% block extra_css %}<link rel="stylesheet" href="{% static 'css/homepage.css' %}?v=2">{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/homepage.css' %}?v=2">
+<link rel="stylesheet" href="{% static 'css/recommendations.css' %}">
+{% endblock %}
 {% block content %}
 {% include "catalog/_hero.html" %}
 {% include "catalog/_home_body.html" %}

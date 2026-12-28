@@ -22,7 +22,14 @@
 
   function mount(id, type, labels, datasets) {
     const canvas = document.getElementById(id);
-    if (!canvas || !window.Chart || !labels.length) return;
+    if (!canvas) return;
+    if (!window.Chart || !labels.length) {
+      canvas.parentElement.style.height = 'auto';
+      canvas.parentElement.textContent = labels.length
+        ? 'Chart unavailable. See the recorded figures on this page.'
+        : 'No comparable prices are available yet.';
+      return;
+    }
     charts.push(new window.Chart(canvas, {type, data: {labels, datasets}, options: chartOptions()}));
   }
 

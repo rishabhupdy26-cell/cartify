@@ -33,7 +33,7 @@
 <form class="rowbox"><input class="fill" name="q" value="{{ q }}" aria-label="Search" placeholder="Product, order or return ID"><select class="fill" name="status" aria-label="Status"><option value="">All statuses</option>{% for k,v in states.items %}<option value="{{ k }}" {% if k == status %}selected{% endif %}>{{ v }}</option>{% endfor %}</select><button>Search</button></form>
 {% for r in page %}
 <article class="rowbox">
-{% if r.item.product.image %}<img alt="" src="{{ r.item.product.image.url }}">{% endif %}
+{% if r.item.product.store_image %}<img alt="" src="{{ r.item.product.store_image.url }}">{% endif %}
 <div class="fill"><small>{{ r.number }} &middot; {{ r.item.order.order_number }} &middot; {{ r.created|date:"d M Y" }}</small>
 <strong>{{ r.item.product_name }} &times; {{ r.quantity }}</strong>
 <small>{{ r.get_kind_display }} &middot; {{ r.get_reason_display }}</small>
@@ -65,7 +65,7 @@
 <div class="split"><div>
 {% if item %}
 <article>
-{% if item.product.image %}<img src="{{ item.product.image.url }}" alt="">{% endif %}
+{% if item.product.store_image %}<img src="{{ item.product.store_image.url }}" alt="">{% endif %}
 <small>{{ item.order.order_number }}</small><h2>{{ item.product_name }}</h2>
 <p>{{ info.label }}<br>Apply by {{ info.deadline|date:"d M Y, H:i" }}</p>
 {% if kind == 'return' %}<small>Estimated refund after discounts</small><h2>&#8377;<span id="amount">{{ prices.1 }}</span></h2>

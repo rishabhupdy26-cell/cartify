@@ -1,13 +1,11 @@
 {% load i18n %}
 <div class="ec-product-card">
   <div class="ec-product-media">
-    {% with pimg=product.images.all.0 %}
-    {% if pimg and pimg.image %}
-      <img src="{{ pimg.image.url }}" alt="{{ product.name }}" loading="lazy">
-    {% elif product.image %}
-      <img src="{{ product.image.url }}" alt="{{ product.name }}" loading="lazy">
+    {% with pimg=product.store_image %}
+    {% if pimg %}
+      <img src="{{ pimg.url }}" alt="{{ product.name }}" loading="lazy">
     {% else %}
-      <div class="ec-product-no-img"><i class="fa-solid fa-image"></i></div>
+      <div class="ec-product-no-img"><small>{% trans "Photo unavailable" %}</small></div>
     {% endif %}
     {% endwith %}
 
