@@ -121,14 +121,12 @@ a:hover{color:var(--accent-light);}
 .bb-nav {
   --nav-accent:#b21640;
   --nav-tint:rgba(255,45,85,.08);
-  --nav-hover:rgba(0,0,0,.045);
   position:sticky; top:0; z-index:1100; background:var(--bg1);
   border-bottom:1px solid var(--border);
 }
 [data-theme="dark"] .bb-nav {
   --nav-accent:#ff9db0;
   --nav-tint:rgba(255,86,119,.15);
-  --nav-hover:rgba(255,255,255,.08);
 }
 .bb-nav--shrink{box-shadow:var(--shadow);}
 .bb-nav .container{max-width:1280px; margin:0 auto; padding:0 24px;}
@@ -173,28 +171,33 @@ a:hover{color:var(--accent-light);}
 
 .bb-shop-nav{border-top:1px solid var(--border);}
 .bb-shop-wrap{position:relative; display:flex; justify-content:space-between; align-items:center; gap:10px; min-height:47px;}
-.bb-shop-links{display:flex; flex-wrap:wrap; align-items:center; gap:8px; min-width:0; padding-block:6px;}
+.bb-shop-links{display:flex; flex-wrap:wrap; align-items:center; gap:8px; min-width:0; padding-block:3px;}
 .bb-shop-primary,.bb-shop-member{display:flex; flex-wrap:wrap; align-items:center; gap:3px;}
 .bb-shop-member{padding-inline-start:8px; border-inline-start:1px solid var(--border);}
 .bb-shop-links a,.bb-shop-toggle,.bb-market-link {
-  display:flex; align-items:center; gap:6px; min-height:34px; padding:5px 8px;
-  border:0; border-radius:8px; background:transparent; color:var(--text);
+  display:flex; align-items:center; gap:6px; min-height:40px; padding:5px 8px;
+  border:0; border-radius:3px; background:transparent; color:var(--text); transition:none;
   font-size:.875rem; font-weight:600; line-height:1.3;
 }
 .bb-shop-links a,.bb-market-link{white-space:nowrap;}
 .bb-shop-links a i{color:var(--nav-accent); width:16px; text-align:center;}
-.bb-shop-links a:hover,.bb-shop-toggle:hover{background:var(--nav-hover); color:var(--text);}
-.bb-shop-links [aria-current="page"],.bb-market-link {
-  background:var(--nav-tint); color:var(--nav-accent);
+.bb-shop-links a:hover{color:var(--text);}
+.bb-market-link{flex-shrink:0; align-self:flex-start; margin-top:3px; padding-inline:11px;}
+.bb-market-link,.bb-market-link:hover{background:var(--nav-tint); color:var(--nav-accent);}
+/* Draw inside the link so moving between items never shifts the row. */
+.bb-shop-nav :is([aria-current="page"],[aria-expanded="true"],a:active,button:active){
+  color:var(--nav-accent); outline:1px solid currentColor; outline-offset:-1px;
 }
-.bb-market-link{flex-shrink:0; align-self:flex-start; margin-top:6px; padding-inline:11px;}
-.bb-market-link:hover{color:var(--nav-accent); box-shadow:inset 0 0 0 1px currentColor;}
+@media (hover:hover) {
+  .bb-shop-nav :is(a,button):hover{outline:1px solid currentColor; outline-offset:-1px;}
+  .bb-shop-nav:has(:is(a,button):hover) [aria-current="page"]:not(:hover,:focus-visible){outline:none;}
+}
 .bb-shop-toggle{display:none; cursor:pointer;}
 .bb-reward-points{margin-inline-start:auto; padding:2px 7px; border-radius:999px; background:var(--nav-tint); color:var(--nav-accent); font-size:.75rem;}
 .bb-nav :is(a,button):focus-visible{outline:2px solid var(--nav-accent); outline-offset:1px;}
 
 @media (901px <= width <= 1110px) {
-  :root{--bb-header-height:153px;}
+  :root{--bb-header-height:158px;}
   .bb-shop-member{width:100%; border-inline-start:0; border-top:1px solid var(--border); padding:3px 0 0;}
   .bb-shop-links{row-gap:2px;}
 }
@@ -208,6 +211,7 @@ a:hover{color:var(--accent-light);}
   }
   .nav-search{grid-column:1 / -1; grid-row:2;}
   .bb-shop-wrap{min-height:43px;}
+  .bb-shop-links a,.bb-shop-toggle,.bb-market-link{min-height:44px;}
   .bb-shop-toggle{display:flex;}
   .bb-shop-links {
     display:none; position:absolute; inset-inline-start:16px; top:calc(100% + 1px);
