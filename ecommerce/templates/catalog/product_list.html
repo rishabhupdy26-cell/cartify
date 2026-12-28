@@ -111,7 +111,7 @@
           </div>
         </a>
         {% else %}
-        <div class="product-card" data-aos="fade-up" data-aos-delay="{{ forloop.counter|divisibleby:3|yesno:'0,50,100' }}">
+        <div class="product-card">
           <div class="product-media">
             {% with pimg=p.store_image %}
               <a href="/product/{{ p.slug }}/">

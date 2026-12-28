@@ -61,7 +61,7 @@
 <div><div class="ec-section-title">{% trans "Featured Products" %}</div><div class="ec-section-sub">{% trans "Selected by Cartify" %}</div></div>
 <a href="{% url 'product_list' %}" class="btn btn-outline btn-sm">{% trans "View All" %} <i class="fa-solid fa-arrow-right ms-1"></i></a>
 </div>
-<div class="ec-product-grid" data-aos="fade-up">
+<div class="ec-product-grid">
 {% for p in featured %}
 {% include "catalog/_product_card.html" with product=p %}
 {% endfor %}
@@ -83,7 +83,7 @@
 </div>
 <a href="{% url 'flash_sales' %}" class="btn btn-outline btn-sm">{% trans "View All" %} <i class="fa-solid fa-arrow-right ms-1"></i></a>
 </div>
-<div class="ec-product-grid" data-aos="fade-up">
+<div class="ec-product-grid">
 {% for sale in live_flash_sales %}
 {% include "catalog/_product_card.html" with product=sale.product flash_sale=sale %}
 {% endfor %}
@@ -99,7 +99,7 @@
 <div><div class="ec-section-title"><i class="fa-solid fa-clock me-2" style="color:var(--accent)"></i>{% trans "New Arrivals" %}</div><div class="ec-section-sub">{% trans "Just landed in our store" %}</div></div>
 <a href="{% url 'product_list' %}?sort=newest" class="btn btn-outline btn-sm">{% trans "View All" %} <i class="fa-solid fa-arrow-right ms-1"></i></a>
 </div>
-<div class="ec-product-grid" data-aos="fade-up">
+<div class="ec-product-grid">
 {% for p in new_arrivals %}
 {% include "catalog/_product_card.html" with product=p show_new=True %}
 {% endfor %}
@@ -114,7 +114,7 @@
 <div><div class="ec-section-title"><i class="fa-solid fa-fire me-2" style="color:#f59e0b"></i>{% trans "Best Sellers" %}</div><div class="ec-section-sub">{% trans "Most popular products" %}</div></div>
 <a href="{% url 'product_list' %}" class="btn btn-outline btn-sm">{% trans "View All" %} <i class="fa-solid fa-arrow-right ms-1"></i></a>
 </div>
-<div class="ec-product-grid" data-aos="fade-up">
+<div class="ec-product-grid">
 {% for p in best_sellers %}
 {% include "catalog/_product_card.html" with product=p %}
 {% endfor %}
@@ -128,7 +128,7 @@
 <div class="ec-section-header" data-aos="fade-up">
 <div><div class="ec-section-title"><i class="fa-solid fa-history me-2" style="color:var(--accent)"></i>{% trans "Recently Viewed" %}</div></div>
 </div>
-<div class="ec-product-grid" data-aos="fade-up">
+<div class="ec-product-grid">
 {% for p in recently_viewed %}
 {% include "catalog/_product_card.html" with product=p %}
 {% endfor %}
@@ -143,7 +143,7 @@
 <div><div class="ec-section-title"><i class="fa-solid fa-heart me-2" style="color:var(--accent)"></i>{% trans "From Your Wishlist" %}</div></div>
 <a href="/wishlist/" class="btn btn-outline btn-sm">{% trans "View Wishlist" %} <i class="fa-solid fa-arrow-right ms-1"></i></a>
 </div>
-<div class="ec-product-grid" data-aos="fade-up">
+<div class="ec-product-grid">
 {% for p in wishlist_products %}
 {% include "catalog/_product_card.html" with product=p %}
 {% endfor %}

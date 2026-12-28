@@ -392,21 +392,34 @@ a:hover{color:var(--accent-light);}
   border-radius: var(--radius); overflow:hidden;
   background: var(--card); border:1px solid var(--border);
   box-shadow: var(--shadow);
-  transition: all .35s cubic-bezier(.25,.1,.25,1);
   position:relative;
   display:flex; flex-direction:column;
 }
-.product-card:hover{
-  transform: translateY(-4px);
-  box-shadow: var(--shadow-hover);
+/* Keep the image, card and actions stationary as the pointer moves across a row. */
+:is(.product-card,.ec-product-card):is(:hover,:focus-within){
+  border-color:color-mix(in srgb, var(--text) 25%, transparent);
+}
+:is(.product-card,.ec-product-card) .btn{
+  transform:none;
+  box-shadow:none;
+  transition:background-color .15s, color .15s, border-color .15s;
+}
+:is(.product-card,.ec-product-card) .btn-primary{
+  background:#bf174c;
+}
+:is(.product-card,.ec-product-card) .btn-primary:hover{
+  background:#a31442;
+  filter:none;
+}
+:is(.product-card,.ec-product-card) :is(a,button):focus-visible{
+  outline:2px solid var(--text);
+  outline-offset:2px;
 }
 
 .product-media{position:relative; overflow:hidden; aspect-ratio:1/1; background:var(--bg0);}
 .product-card img{
   width:100%; height:100%; object-fit:cover;
-  transition: all .5s cubic-bezier(.25,.1,.25,1);
 }
-.product-card:hover img{transform: scale(1.06);}
 .no-img{
   width:100%; height:100%; display:flex; align-items:center; justify-content:center;
   background: var(--bg0);
@@ -438,14 +451,13 @@ a:hover{color:var(--accent-light);}
   font-size:.78rem; font-weight:600;
   text-decoration:none;
   white-space:nowrap;
-  transition:all .2s ease;
+  transition:background-color .15s, color .15s;
   cursor:pointer;
 }
 .bb-buy-now:hover{
   background:var(--accent);
   color:#fff;
 }
-.bb-buy-now:active{transform:scale(.97);}
 
 /* ---- Add-to-Cart toast notification ---- */
 .ec-toast-wrap{
@@ -559,23 +571,26 @@ a:hover{color:var(--accent-light);}
   background: rgba(255,255,255,.9);
   border:none;
   display:flex; align-items:center; justify-content:center;
-  transition: all .25s ease;
+  transition:background-color .15s, color .15s;
   cursor:pointer; z-index:2; font-size:.85rem;
   color:var(--text-light);
   backdrop-filter:blur(8px);
   box-shadow:0 2px 12px rgba(0,0,0,.08);
 }
 [data-theme="dark"] .bb-wishlist-btn{background: rgba(30,30,32,.8);}
-.bb-wishlist-btn:hover{background:var(--accent);color:#fff;transform:scale(1.1);}
+.bb-wishlist-btn:hover{background:var(--accent);color:#fff;}
 .bb-wishlist-btn.active{background:var(--accent);color:#fff;}
 
 /* Quick view button */
 .bb-quick-view{
-  position:absolute; bottom:10px; left:50%; transform:translateX(-50%) translateY(20px);
-  opacity:0; transition: all .3s ease; z-index:2;
+  position:absolute; bottom:10px; left:50%; transform:translateX(-50%);
+  opacity:0; pointer-events:none; z-index:2;
   white-space:nowrap;
 }
-.product-card:hover .bb-quick-view{opacity:1;transform:translateX(-50%) translateY(0);}
+.product-card:is(:hover,:focus-within) .bb-quick-view{opacity:1;pointer-events:auto;}
+@media(hover:none){
+  .product-card .bb-quick-view{opacity:1;pointer-events:auto;}
+}
 
 /* Out of stock overlay */
 .bb-oos-overlay{
