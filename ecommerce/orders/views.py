@@ -307,7 +307,7 @@ def order_success_view(request, order_id):
     response = render(request, 'orders/order_success.html', {
         'order': order,
         'receipt_items': order.items.select_related('product').prefetch_related('product__images'),
-        **(tracking_context(request, order, checkout=True) if order.can_track else {}),
+        **(tracking_context(request, order) if order.can_track else {}),
     })
     response['Referrer-Policy'] = 'no-referrer'
     response['X-Robots-Tag'] = 'noindex'
@@ -316,9 +316,16 @@ def order_success_view(request, order_id):
 @login_required
 def my_orders_view(request):
     orders = Order.objects.filter(user=request.user).prefetch_related("items__product__images")
-    return render(request, 'orders/my_orders.html', {'orders': orders})
+    latest = next((order for order in orders if order.can_track and order.status != 'delivered'), None)
+    return render(request, 'orders/my_orders.html', {'orders': orders, 'latest_shipment': latest})
 
 @login_required
+@never_cache
 def order_detail_view(request, order_id):
-    order = get_object_or_404(Order.objects.prefetch_related("items__product__images"), id=order_id, user=request.user)
-    return render(request, 'orders/order_detail.html', {'order': order})
+    orders = Order.objects.select_related("tracking__agent").prefetch_related("items__product__images")
+    order = get_object_or_404(orders, id=order_id, user=request.user)
+    context = tracking_context(request, order) if order.can_track else {'order': order}
+    response = render(request, 'orders/order_detail.html', context)
+    response['Referrer-Policy'] = 'no-referrer'
+    response['X-Robots-Tag'] = 'noindex'
+    return response

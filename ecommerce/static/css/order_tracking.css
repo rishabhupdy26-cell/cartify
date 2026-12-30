@@ -49,7 +49,6 @@
 .map-controls button {width:42px;height:42px;background:none;border:0;font:500 1.4rem var(--font);color:var(--text)}
 .map-controls button+button {border-top:1px solid var(--border)}
 .map-controls button:disabled {opacity:.4}
-.map-loading {position:absolute;inset:0;display:grid;place-items:center;text-align:center;background:var(--bg0);padding:2rem}
 .map-pin {position:absolute;display:grid;place-items:center;left:50%;top:50%;width:42px;height:42px;transform:translate(-50%,-50%);border-radius:50%;background:#b81745;color:white;border:3px solid white;box-shadow:0 2px 8px #0006}
 .map-pin.fa-house {background:#fff;color:#b81745;border-color:#b81745}
 .map-pin.stale {background:#525461}
@@ -73,7 +72,7 @@
 @media(max-width:480px) {
   .shipment header {gap:.5rem}
   .shipment header h1 {font-size:1.7rem}
-  .shipment header .btn {min-height:36px;padding:.35rem 0;background:none;border:0;text-decoration:underline;text-underline-offset:4px}
+  .shipment header .btn-outline {min-height:36px;padding:.35rem 0;background:none;border:0;text-decoration:underline;text-underline-offset:4px}
   .partner-info {display:grid;grid-template-columns:auto minmax(0,1fr);gap:.65rem .85rem}
   .shipment-summary .partner-call {grid-column:2;justify-self:start;margin-left:0}
   .partner-avatar,.summary-symbol {height:2.5rem;width:2.5rem;font-size:1.15rem}
@@ -103,4 +102,34 @@
 @media(max-width:480px) {
   .receipt-line {grid-template-columns:52px minmax(0,1fr);gap:.4rem .9rem}
   .receipt-line>strong {grid-column:2}
+}
+
+/* A schematic is always available, including offline and before dispatch. */
+.shipment .order-nav {display:flex;gap:.9rem;align-items:center;flex-wrap:wrap}
+.shipment-details {margin:1.5rem auto 0;max-width:900px}
+.shipment-map {overflow:hidden;min-width:0}
+.shipment .map-frame {flex:1;display:flex;flex-direction:column}
+.route-art {position:relative;flex:1;min-height:clamp(310px,42vh,445px);background:#eae9e3 url("../images/delivery-route.svg") center/100% 100% no-repeat;color:#24222a}
+.route-art strong {position:absolute;left:41%;top:30%;transform:translate(-50%,-50%);font-size:clamp(1.2rem,2.1vw,2rem);letter-spacing:-.035em;text-shadow:0 0 5px white,0 1px white;max-width:54%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.route-origin,.route-destination {position:absolute;display:grid;place-items:center;background:#ba1243;color:#fff;font-size:1.14rem;border:3px solid white;box-shadow:0 2px 8px #50102440;width:48px;height:48px;border-radius:50%;transform:translate(-50%,-90%)}
+.route-origin {left:19%;top:76%}
+.route-destination {left:81%;top:27%;border-bottom-right-radius:8px;transform:translate(-50%,-100%) rotate(45deg)}
+.route-destination i {transform:rotate(-45deg)}
+.route-caption {position:absolute;left:12px;bottom:12px;border:1px solid #ddd;background:#fffffff5;color:#35323a;font-size:.8rem;font-weight:600;padding:.35rem .7rem;border-radius:8px}
+.shipment .map-description {padding:1rem 1.4rem}
+.shipment .map-description p {margin:.25rem 0;line-height:1.45}
+.shipment .map-line {position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.shipment .shipment-title {padding-block:1.15rem}
+.shipment .shipment-steps li.active,.shipment .shipment-steps li.completed {color:var(--accent)}
+.shipment .shipment-steps li i {z-index:1}
+.shipment .shipment-steps ol {min-height:350px}
+@media(max-width:850px) {
+  .route-art {min-height:clamp(214px,52vw,325px)}
+  .route-origin,.route-destination {width:38px;height:38px;font-size:.92rem}
+  .route-caption {font-size:.72rem;bottom:7px;left:7px}
+  .shipment .shipment-steps ol {min-height:0}
+}
+@media(max-width:480px) {
+  .shipment header .order-nav {width:100%;justify-content:space-between;gap:.5rem}
+  .shipment header .order-nav .btn-primary {padding:.6rem .8rem;min-height:42px;font-size:.9rem}
 }

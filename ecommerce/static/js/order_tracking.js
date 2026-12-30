@@ -1,11 +1,12 @@
-// Customer orders use the order-scoped API. The local sample has no tracking URL.
+// Only authorized shipments have a location API. Keep the schematic visible until tiles load.
 (() => {
   'use strict';
   const panel = document.querySelector('[data-tracking-url]');
   if (!panel) return;
   const find = selector => panel.querySelector(selector);
   const surface = find('.map-surface');
-  const loading = find('.map-loading');
+  const art = find('.route-art');
+  const credit = find('.map-credit');
   const controls = find('.map-controls');
   const zoomIn = find('#zoom-in');
   const zoomOut = find('#zoom-out');
@@ -27,7 +28,7 @@
   function describe() {
     const title = fix ? (stale ? 'Last known courier position' : 'Courier location') : 'India overview';
     surface.setAttribute('aria-label', destination ? (fix ? title + ' and delivery destination' : 'Delivery destination') : title);
-    state.textContent = fix ? title : (destination ? 'Delivery destination' : 'India overview · Waiting for location');
+    state.textContent = fix ? title : (destination ? 'Delivery destination' : 'Delivery overview');
     if (!fix) {
       message.textContent = waiting;
       return;
@@ -36,6 +37,7 @@
       dateStyle: 'medium', timeStyle: 'medium', timeZone: 'Asia/Kolkata'
     });
     message.textContent = 'Last reported ' + date + ' IST.' + (stale ? ' This position may be out of date.' : '');
+    if (destination) message.textContent += ' The dotted line connects the locations and does not show driving directions.';
     find('.map-pin.fa-truck')?.classList.toggle('stale', stale);
   }
 
@@ -56,15 +58,43 @@
     surface.append(marker);
   }
 
+  function showArt() {
+    frameId++;
+    drawn = '';
+    controls.hidden = surface.hidden = credit.hidden = true;
+    surface.replaceChildren();
+    art.hidden = false;
+  }
+
+  function connect(a, b, size, left, top) {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('class', 'map-line');
+    svg.setAttribute('aria-hidden', 'true');
+    for (const color of ['white', '#b81745']) {
+      const line = document.createElementNS(ns, 'line');
+      line.setAttribute('x1', left + a.x * size);
+      line.setAttribute('x2', left + b.x * size);
+      line.setAttribute('y1', top + a.y * size);
+      line.setAttribute('y2', top + b.y * size);
+      line.setAttribute('stroke', color);
+      line.setAttribute('stroke-width', color === 'white' ? 7 : 4);
+      line.setAttribute('stroke-dasharray', '8 6');
+      svg.append(line);
+    }
+    surface.append(svg);
+  }
+
   // The existing Esri street layer uses Web Mercator, with row before column.
   function draw() {
-    const width = surface.clientWidth;
-    const height = surface.clientHeight;
+    if (!destination && !fix) return showArt();
+    const width = surface.hidden ? art.clientWidth : surface.clientWidth;
+    const height = surface.hidden ? art.clientHeight : surface.clientHeight;
     if (!width || !height) return;
     const courier = fix && project(fix);
     const home = destination && project(destination);
-    let center = courier || home || project({lat: 22, lng: 80});
-    let level = courier || home ? 12 : 3;
+    let center = courier || home;
+    let level = 12;
     if (courier && home) {
       center = {x: (courier.x + home.x) / 2, y: (courier.y + home.y) / 2};
       const scale = Math.max(Math.abs(courier.x - home.x) / Math.max(1, width - 144),
@@ -79,16 +109,11 @@
     if (key === drawn) return;
     drawn = key;
     const id = ++frameId;
-    controls.hidden = true;
-    surface.replaceChildren();
-    loading.hidden = false;
-    loading.textContent = 'Loading map…';
     function fail() {
       if (id !== frameId) return;
-      frameId++;
-      drawn = '';
-      surface.replaceChildren();
-      loading.textContent = 'Map unavailable. Select Refresh to retry. Your order status is shown below or alongside the map.';
+      showArt();
+      state.textContent = 'Location map unavailable';
+      message.textContent = 'Showing a route illustration. Select Refresh to retry.';
     }
     if (fix && Math.abs(fix.lat) > 85.05112878) return fail();
     const tiles = 2 ** level;
@@ -113,10 +138,13 @@
     const timeout = setTimeout(fail, 12000);
     Promise.all(images.map(image => image.decode())).then(() => {
       if (id !== frameId) return;
+      art.hidden = true;
+      credit.hidden = surface.hidden = false;
       surface.replaceChildren(...images);
       if (home || courier) {
         const size = tiles * 256;
         const together = home && courier && Math.hypot(home.x - courier.x, home.y - courier.y) * size < 46;
+        if (home && courier && !together) connect(home, courier, size, left, top);
         if (home && !together) pin('fa-house', home, size, left, top, 'Delivery destination');
         if (courier) pin('fa-truck' + (stale ? ' stale' : ''), courier, size, left, top, 'Courier');
         zoomIn.disabled = level >= 16;
@@ -125,7 +153,7 @@
         controls.dataset.level = level;
         controls.hidden = false;
       }
-      loading.hidden = true;
+      describe();
     }).catch(fail).finally(() => clearTimeout(timeout));
   }
 
@@ -195,29 +223,11 @@
     }
   }
 
-  find('.map-frame').hidden = false;
   refresh.hidden = false;
   zoomIn.addEventListener('click', () => { zoom = Math.min(16, Number(controls.dataset.level) + 1); draw(); });
   zoomOut.addEventListener('click', () => { zoom = Math.max(3, Number(controls.dataset.level) - 1); draw(); });
   find('#zoom-fit').addEventListener('click', () => { zoom = null; draw(); });
   new ResizeObserver(draw).observe(surface);
-  const demo = find('#demo-pins');
-  if (demo && !panel.dataset.trackingUrl) {
-    const pins = JSON.parse(demo.textContent);
-    fix = pins.courier;
-    destination = pins.destination;
-    surface.setAttribute('aria-label', fix ? 'Sample courier and destination' : 'Sample delivery destination');
-    state.textContent = 'Map preview';
-    refresh.addEventListener('click', () => { drawn = ''; zoom = null; draw(); });
-    draw();
-    return;
-  }
-  if (!panel.dataset.trackingUrl) {
-    // A guest receipt has no GPS access. Refresh the authorized receipt instead.
-    refresh.addEventListener('click', () => location.reload());
-    draw();
-    return;
-  }
   refresh.addEventListener('click', check);
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) clearTimeout(timer);

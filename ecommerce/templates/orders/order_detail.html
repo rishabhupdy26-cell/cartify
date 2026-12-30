@@ -1,18 +1,26 @@
 {% extends 'base.html' %}
-{% load i18n %}
+{% load i18n static %}
+{% block extra_css %}{% if steps %}<link rel="stylesheet" href="{% static 'css/order_tracking.css' %}">{% endif %}{% endblock %}
+{% block extra_js %}{% if show_map %}<script defer src="{% static 'js/order_tracking.js' %}"></script>{% endif %}{% endblock %}
 {% block title %}{% trans "Order" %} {{ order.order_number }}{% endblock %}
 {% block content %}
 {% if order.payment_method == 'upi' %}
   <div class="container pt-3"><a class="btn btn-primary btn-sm" href="{% url 'upi_payment' order.pk %}">View UPI payment</a></div>
 {% endif %}
-<div class="container page" style="max-width:700px;">
-  <div class="flex-between mb-3">
-    <h1 style="font-size:1.75rem;font-weight:800;">{{ order.order_number }}</h1>
-    <div style="display:flex;gap:8px;">
-      {% if order.payment_method != 'upi' or order.can_track %}<a href="{% url 'track_order' order.pk %}" class="btn btn-primary"><i class="fa-solid fa-truck-fast me-1"></i> {% trans "Track Order" %}</a>{% endif %}
-      <a href="/orders/my-orders/" class="btn btn-outline">{% trans "Back to Orders" %}</a>
+<div class="container page shipment">
+  <header>
+    <div>
+      <p class="eyebrow">{% trans "Order" %} {{ order.order_number }}</p>
+      <h1>{{ order.get_status_display }}</h1>
+      <p>Updated {{ order.updated_at|date:"j M Y, g:i A T" }}</p>
     </div>
-  </div>
+    <div class="order-nav">
+      {% if order.can_track %}<a href="{% url 'track_order' order.pk %}" class="btn btn-primary">{% trans "Track Order" %}</a>{% endif %}
+      <a href="{% url 'my_orders' %}" class="btn btn-outline">{% trans "Back to Orders" %}</a>
+    </div>
+  </header>
+  {% if steps %}{% include "order_tracking/_panel.html" %}{% endif %}
+  <div class="shipment-details">
   <div class="grid-2 mb-3">
     <div class="card" style="padding:1.5rem;">
       <h3 style="font-weight:700;margin-bottom:1rem;">{% trans "Order Info" %}</h3>
@@ -48,6 +56,7 @@
       <span style="font-size:.85rem;color:var(--text-light);">{% trans "Total:" %}</span>
       <span style="font-size:1.15rem;font-weight:800;color:var(--accent);">₹{{ order.total_amount }}</span>
     </div>
+  </div>
   </div>
 </div>
 {% endblock %}

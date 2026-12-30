@@ -52,7 +52,9 @@
 <div class="container pt-3"><a class="btn btn-outline btn-sm" href="{% url 'payment_history' %}">My Payments</a></div>
 <div class="container page">
   <h1 style="font-size:1.75rem;font-weight:800;margin-bottom:1.5rem;">{% trans "My Orders" %}</h1>
+  {% if latest_shipment %}<a class="btn btn-primary mb-3" href="{% url 'track_order' latest_shipment.pk %}"><i class="fa-solid fa-truck-fast" aria-hidden="true"></i> Track {{ latest_shipment.order_number }}</a>{% endif %}
   <a class="btn btn-outline mb-3" href="{% url 'returns' %}">My Returns &amp; Refunds</a>
+  <a class="btn btn-outline mb-3" href="{% url 'tracking_guide' %}">How tracking works</a>
   {% if orders %}
   <div class="card" style="padding:0;overflow:hidden;">
   <div style="overflow-x:auto;">

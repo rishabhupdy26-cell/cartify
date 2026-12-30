@@ -1,17 +1,20 @@
 import json
 import re
-from zoneinfo import ZoneInfo
+from datetime import datetime, time, timedelta
 from math import isfinite
+from statistics import median
+from zoneinfo import ZoneInfo
 
-from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.core.signing import BadSignature, TimestampSigner
+from django.db.models import F, Q
 from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_POST
 
+from orders.analytics_models import AnalyticsEvent
 from orders.models import Order
 from .models import DeliveryLocation, OrderTracking
 
@@ -80,35 +83,71 @@ def _delivery_summary(order, tracking, show_map):
     }
 
 
-def tracking_context(request, order, *, checkout=False):
-    """Presentation for an already authorized order. Guests only get a base map at checkout."""
+def _historical_date(order):
+    """A planning estimate only, based on recent completed orders in the same state."""
+    if not order.state.strip() or order.status not in ('confirmed', 'packed', 'shipped'):
+        return None
+    now = timezone.now()
+    durations = AnalyticsEvent.objects.filter(
+        kind=AnalyticsEvent.Kind.COMPLETE, order__status='delivered', order__payment_demo=False,
+        order__state__iexact=order.state.strip(), occurred_at__range=(now - timedelta(days=90), now),
+        occurred_at__gt=F('order__created_at'),
+    ).order_by('-occurred_at').values_list('occurred_at', 'order__created_at')[:50]
+    samples = [end - start for end, start in durations]
+    if len(samples) < 5:
+        return None
+    local = ZoneInfo('Asia/Kolkata')
+    date = timezone.localdate(order.created_at + median(samples), local)
+    return date if date >= timezone.localdate(now, local) else None
+
+
+def tracking_context(request, order):
+    """Only the authenticated customer or staff can access courier data."""
     show_map = _customer_map(request, order)
+    summary = _delivery_summary(order, _confirmed(order), show_map)
+    if not summary['arrival_end'] and show_map:
+        summary['expected_date'] = _historical_date(order)
     return {
         'order': order, 'steps': order.get_tracking_steps(), 'show_map': show_map,
-        'overview_only': checkout and not show_map and order.can_track and order.status != 'delivered',
-        **_delivery_summary(order, _confirmed(order), show_map),
+        'overview_only': not show_map and order.can_track and order.status != 'delivered',
+        'area': order.city if show_map else '',
+        **summary,
     }
 
 
 @never_cache
 @require_GET
-def tracking_preview(request):
-    """A standalone local design sample. Never load a customer's order or GPS."""
-    example = getattr(settings, 'CARTIFY_WINDOW_EXAMPLE', None)
-    if not settings.DEBUG or not example:
-        raise Http404
-    start, end = example
+def track_latest(request):
+    """Open the most recent active shipment belonging to this account or checkout session."""
+    owner = Q(user__isnull=True, checkout_id__isnull=False,
+              pk__in=request.session.get('guest_checkout_orders', []))
+    if request.user.is_authenticated:
+        owner |= Q(user=request.user)
+    pk = Order.objects.filter(
+        owner, payment_demo=False, status__in=('confirmed', 'packed', 'shipped', 'out_for_delivery'),
+    ).order_by('-created_at', '-pk').values_list('pk', flat=True).first()
+    if pk:
+        return redirect('track_order', order_id=pk)
+    if request.user.is_authenticated:
+        return redirect('my_orders')
+    return redirect('tracking_guide')
+
+
+@never_cache
+@require_GET
+def tracking_guide(request):
+    """Public explainer using an unsaved order, entirely separate from the location API."""
+    local = ZoneInfo('Asia/Kolkata')
+    today = timezone.localdate(timezone=local)
     checkout = request.GET.get('checkout') == '1'
     sample = Order(status='confirmed' if checkout else 'out_for_delivery')
-    template = 'orders/order_success.html' if checkout else 'order_tracking/track_order.html'
-    return render(request, template, {
+    date = today + timedelta(days=2) if checkout else today
+    return render(request, 'order_tracking/track_order.html', {
         'order': sample, 'steps': sample.get_tracking_steps(), 'show_map': True,
-        'arrival_start': start, 'arrival_end': end, 'preview': True,
-        'partner': None if checkout else {'name': 'Sample courier'},
-        'sample_map': {
-            'courier': None if checkout else {'lat': 19.100, 'lng': 72.869},
-            'destination': {'lat': 19.111, 'lng': 72.886},
-        },
+        'arrival_start': datetime.combine(date, time(9 if checkout else 15), local),
+        'arrival_end': datetime.combine(date, time(23 if checkout else 17), local),
+        'guide': True, 'area': 'Mumbai', 'checkout_stage': checkout,
+        'partner': None if checkout else {'name': 'Cartify courier'},
     })
 
 
@@ -129,7 +168,7 @@ def track_order_view(request, order_id):
 
 def _location(order):
     tracking = _confirmed(order)
-    if not tracking or not tracking.agent_id or order.status not in ('shipped', 'out_for_delivery'):
+    if not tracking or not tracking.agent_id or not tracking.agent.is_active or order.status not in ('shipped', 'out_for_delivery'):
         return None
     latest = DeliveryLocation.objects.filter(order=order, agent_id=tracking.agent_id).first()
     if (latest and -90 <= latest.latitude <= 90 and -180 <= latest.longitude <= 180

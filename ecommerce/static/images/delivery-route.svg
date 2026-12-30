@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 480" preserveAspectRatio="none">
+  <title>Illustrated delivery route</title>
+  <defs>
+    <linearGradient id="sea" x2="1" y2="1">
+      <stop stop-color="#bfeaff"/><stop offset="1" stop-color="#83cff2"/>
+    </linearGradient>
+    <pattern id="blocks" patternUnits="userSpaceOnUse" width="126" height="92" patternTransform="rotate(16)">
+      <rect width="126" height="92" fill="#eeece6"/>
+      <path d="M0 0H126V92H0ZM30 0V92M0 27H126M0 68H126M94 0V68M62 27V92" fill="none" stroke="#fff" stroke-width="3.6"/>
+      <path d="M5 6H25V21H5ZM67 33H88V47H67ZM35 74H55V87H35ZM101 34H121V62H101Z" fill="#e7e4df"/>
+      <path d="M35 0V26M32 12H64V0M64 13H96M94 51H62M30 50H0M85 68V92" fill="none" stroke="#fff" stroke-width="1.5"/>
+    </pattern>
+    <pattern id="district" patternUnits="userSpaceOnUse" width="87" height="81" patternTransform="rotate(-28)">
+      <rect width="87" height="81" fill="#edece8"/>
+      <path d="M0 0H87V81H0ZM0 31H87M0 56H87M26 0V56M60 31V81M45 0V31" fill="none" stroke="white" stroke-width="3"/>
+      <path d="M0 16H26M43 31V81M60 69H87M16 56V81" fill="none" stroke="white" stroke-width="1.4"/>
+    </pattern>
+    <path id="arteries" d="M80 354Q130 308 138 264T219 191L287 165Q331 146 376 160L475 190Q529 204 584 159L642 109Q695 70 771 93L960 42M152 481L240 298L320 225L376 160L405 84L496 -13M266 490L371 364L421 290L505 231L575 81L666 -15M397 493L524 414Q568 387 593 332L618 271Q624 254 661 238L750 214L847 181L973 155M977 310L765 269L681 293L635 397M664 -10L693 69L745 170L812 244L847 331M198 -20L241 64L322 94L447 101L575 81L659 109L765 126L898 99L977 108M79 166L183 124L256 132L322 94L347 -10M149 481L183 383L267 317L374 365L528 337L624 348L747 327M904 0L850 116L886 234L980 261"/>
+    <path id="highways" d="M91 465Q207 420 265 414T385 405Q426 400 453 361L525 231Q561 178 653 176L786 163Q832 153 861 108L923 -10M234 -10Q263 50 277 125L321 238Q360 314 361 351L345 498M964 237L825 248Q792 250 769 227L640 65L598 -15"/>
+    <path id="trip" d="M182 365L212 356Q220 354 239 355L303 355Q313 355 320 345L341 315Q348 303 361 303L458 303Q475 303 480 291L498 253Q502 241 517 241L600 241Q615 241 618 229L629 198Q634 187 645 187L681 187Q695 187 699 176L713 141Q717 130 731 130H778"/>
+  </defs>
+  <rect width="960" height="480" fill="url(#blocks)"/>
+  <path fill="url(#district)" d="M0 0H323L300 65L311 104L211 203L140 272L105 336L0 367ZM587 0H969V230L831 207L786 165L659 161L591 114ZM166 480L270 359L454 377L568 308L658 277L660 480Z"/>
+  <g fill="#cfeab8" stroke="#fff" stroke-width="3">
+    <path d="M99 41L140 5L206 12L224 51L194 99L135 90ZM349 98L394 35L451 12L397 96ZM453 164L497 112L532 110L516 162L493 180ZM616 15L681 18L696 47L671 71L651 55ZM862 7L882 11L855 72L824 88L796 102L773 82L810 48ZM278 261L320 236L343 280L310 311L272 290ZM189 322L228 248L207 232L174 264L154 304ZM493 373L521 318L603 308L584 352L544 382ZM346 413L393 415L448 390L457 403L386 449L348 459ZM798 227L824 183L904 178L866 213ZM635 271L686 262L705 284L668 296L642 320ZM921 113L943 78L963 94L963 136L934 141Z"/>
+  </g>
+  <g fill="none" stroke-linejoin="round">
+    <use href="#arteries" stroke="#ddd9d2" stroke-width="10"/><use href="#arteries" stroke="white" stroke-width="7"/>
+    <use href="#highways" stroke="white" stroke-width="14"/><use href="#highways" stroke="#ffe49b" stroke-width="9"/>
+    <use href="#highways" stroke="#fff2c2" stroke-width="3"/>
+  </g>
+  <path fill="url(#sea)" stroke="#fff" stroke-width="6" d="M-8 -8H149L111 45L92 60L80 108L74 141L52 186L55 223Q80 255 74 276L69 307L114 364L117 395L84 435L100 491H-8ZM474 490L548 444L572 404L623 383L679 343L712 324L724 302L754 306L783 331L762 360L734 353L696 399L737 412L778 377L812 383L846 328L859 301L913 288L971 238V490Z"/>
+  <path d="M770 428L795 418L834 380L855 393L813 433L818 447L793 453Z" fill="#f1efe9" stroke="white" stroke-width="4"/>
+  <g fill="none" stroke-linejoin="round" stroke-linecap="round">
+    <use href="#trip" stroke="#fff" stroke-width="11"/>
+    <use href="#trip" stroke="#ba1243" stroke-width="6.5"/>
+  </g>
+</svg>

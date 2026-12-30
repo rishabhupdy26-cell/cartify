@@ -4,7 +4,7 @@
     <div class="arrival-info">
       <span class="summary-symbol"><i class="fa-regular fa-calendar-days" aria-hidden="true"></i></span>
       <div>
-        <h2>Expected delivery {% if preview %}<span class="example-tag">Demo preview</span>{% endif %}</h2>
+        <h2>Expected delivery</h2>
         {% timezone "Asia/Kolkata" %}
         {% if arrival_late %}
           <strong>Awaiting a new estimate</strong>
@@ -16,8 +16,11 @@
             <strong class="arrival-hours">{% if arrival_start %}<time datetime="{{ arrival_start|date:'c' }}">{{ arrival_start|date:"g:i A" }}</time> – {% else %}By {% endif %}<time datetime="{{ arrival_end|date:'c' }}">{{ arrival_end|date:"g:i A" }}</time></strong>
             <p class="arrival-date">{{ arrival_end|date:"j M Y" }} · IST</p>
           {% endif %}
+        {% elif expected_date %}
+          <strong class="arrival-hours">Around {{ expected_date|date:"j M Y" }}</strong>
+          <p>Based on recent deliveries in your state. Time to be confirmed.</p>
         {% else %}
-          <strong>Awaiting a date</strong>
+          <strong>Scheduling delivery</strong>
           <p>No confirmed delivery estimate yet.</p>
         {% endif %}
         {% endtimezone %}
@@ -26,7 +29,21 @@
     {% if show_map or overview_only %}
     <div class="partner-info">
       <span class="partner-avatar" aria-hidden="true">
-        {% if partner.photo %}<img src="{{ partner.photo.url }}" alt="">
+        {% if guide and partner %}
+          <svg viewBox="0 0 80 80" width="100%" height="100%" aria-hidden="true">
+            <circle cx="40" cy="40" r="40" fill="#f3e3db"/>
+            <path fill="#a10f36" d="M3 81Q6 60 33 56H47Q74 60 77 81"/>
+            <path fill="#b76648" d="M32 48H48V61L40 69 32 61Z"/>
+            <path fill="#331f25" d="M22 37Q16 11 40 11T58 37Z"/>
+            <path fill="#da8862" d="M24 27H56V39Q55 55 40 56T24 39Z"/>
+            <path fill="#382028" d="M23 35Q26 43 31 45Q40 38 49 45Q54 42 57 35Q58 57 40 58T23 35"/>
+            <g fill="#251e25"><circle cx="33" cy="35" r="2"/><circle cx="47" cy="35" r="2"/></g>
+            <path fill="#fff" d="M34 46H46Q40 53 34 46"/>
+            <path fill="#c51b47" d="M20 27Q21 8 40 8T60 27Z"/>
+            <path fill="#8e1033" d="M17 27Q40 19 63 27L58 30Q40 26 22 30Z"/>
+            <path fill="#fa3862" d="M20 64L30 55L40 69L30 74ZM60 64L50 55L40 69L50 74Z"/>
+          </svg>
+        {% elif partner.photo %}<img src="{{ partner.photo.url }}" alt="">
         {% elif partner %}{{ partner.name|slice:":1"|upper }}
         {% else %}<i class="fa-solid fa-truck-fast"></i>{% endif %}
       </span>
@@ -35,7 +52,7 @@
         <strong>{% if overview_only %}Guest tracking{% else %}{{ partner.name|default:"Awaiting assignment" }}{% endif %}</strong>
         {% if contact %}<p>•••• ••{{ contact|slice:"-4:" }}</p>
         {% elif overview_only %}<p>Partner details are private.</p>
-        {% elif preview %}<p>Demo only</p>
+        {% elif guide %}<p>{% if partner %}Contact options appear when available.{% else %}Assigned before delivery{% endif %}</p>
         {% elif partner %}<p>Assigned to your order</p>
         {% else %}<p>Details will appear once confirmed.</p>{% endif %}
       </div>
@@ -47,33 +64,46 @@
   <div class="shipment-grid">
     {% if show_map or overview_only %}
     <section class="card shipment-map" aria-labelledby="map-heading"
-             data-tracking-url="{% if show_map and not preview %}{% url 'api_tracking_data' order.pk %}{% endif %}" data-order-status="{{ order.status }}"
-             data-revision="{{ revision }}">
+             {% if show_map and not guide %}data-tracking-url="{% url 'api_tracking_data' order.pk %}" data-order-status="{{ order.status }}" data-revision="{{ revision }}"{% endif %}>
       <div class="shipment-title">
-        <h2 id="map-heading">Delivery map{% if preview %} · Demo{% endif %}</h2>
-        {% if preview %}{{ sample_map|json_script:"demo-pins" }}{% endif %}
-        <button id="tracking-refresh" class="btn btn-outline btn-sm" type="button" hidden>
-          <i class="fa-solid fa-rotate" aria-hidden="true"></i> Refresh
-        </button>
+        <h2 id="map-heading">Delivery map</h2>
+        {% if guide %}
+          <span class="example-tag">Illustrated route</span>
+        {% elif overview_only %}
+          <a href="{% url 'track_order' order.pk %}" class="btn btn-outline btn-sm">Refresh</a>
+        {% else %}
+          <button id="tracking-refresh" class="btn btn-outline btn-sm" type="button" hidden>
+            <i class="fa-solid fa-rotate" aria-hidden="true"></i> Refresh
+          </button>
+        {% endif %}
       </div>
-      <div class="map-frame" hidden>
-        <div class="map-surface" role="img" aria-label="Map of India"></div>
+      <div class="map-frame">
+        <div class="route-art" role="img" aria-label="Illustration of delivery from dispatch to destination">
+          <span class="route-origin"><i class="fa-solid {% if order.status == 'out_for_delivery' or order.status == 'shipped' %}fa-truck-fast{% else %}fa-box{% endif %}"></i></span>
+          <span class="route-destination"><i class="fa-solid fa-house"></i></span>
+          {% if area %}<strong>{{ area }}</strong>{% endif %}
+          {% if not guide %}<span class="route-caption">Route illustration</span>{% endif %}
+        </div>
+        {% if show_map and not guide %}
+        <div class="map-surface" role="img" aria-label="Delivery locations" hidden></div>
         <div class="map-controls" hidden>
           <button type="button" aria-label="Zoom in" id="zoom-in">+</button>
           <button type="button" aria-label="Zoom out" id="zoom-out">−</button>
           <button type="button" aria-label="Fit map to delivery" id="zoom-fit" hidden><i class="fa-solid fa-expand" aria-hidden="true"></i></button>
         </div>
-        <p class="map-loading" hidden>Loading map…</p>
-        <small class="map-credit">Tiles © <a href="https://www.esri.com/" rel="noreferrer">Esri</a>, HERE, Garmin, USGS, Intermap, INCREMENT P, NRCan, Esri Japan, METI, Esri China (Hong Kong), Esri Korea, Esri (Thailand), <a href="https://www.openstreetmap.org/copyright" rel="noreferrer">OpenStreetMap</a> contributors and the GIS User Community</small>
+        <small class="map-credit" hidden>Tiles © <a href="https://www.esri.com/" rel="noreferrer">Esri</a>, HERE, Garmin, USGS, Intermap, INCREMENT P, NRCan, Esri Japan, METI, Esri China (Hong Kong), Esri Korea, Esri (Thailand), <a href="https://www.openstreetmap.org/copyright" rel="noreferrer">OpenStreetMap</a> contributors and the GIS User Community</small>
+        {% endif %}
       </div>
+      {% if not guide %}
       <div class="map-description">
         <div role="status" aria-live="polite">
-          <strong id="location-state">{% if overview_only %}India overview{% else %}Waiting for a location{% endif %}</strong>
-          <p id="location-text">{% if overview_only %}Guest tracking shows order progress only. Courier locations are private.{% elif preview %}Example locations only.{% elif order.status == 'confirmed' or order.status == 'packed' %}Your order hasn’t shipped yet. The courier will appear here once they share a verified location after dispatch.{% else %}The courier hasn’t shared a verified location for this order yet.{% endif %}</p>
+          <strong id="location-state">{% if overview_only %}Order updates{% else %}Delivery overview{% endif %}</strong>
+          <p id="location-text">{% if overview_only %}Guest tracking shows order progress only. Courier locations are private.{% elif order.status == 'confirmed' or order.status == 'packed' %}Your order hasn’t shipped yet. The courier will appear here once they share a verified location after dispatch.{% else %}The courier hasn’t shared a verified location for this order yet.{% endif %}</p>
         </div>
         <small id="tracking-sync"></small>
-        <noscript>Enable JavaScript to load the map and check for location updates.</noscript>
+        {% if show_map %}<noscript>Enable JavaScript to check for courier locations.</noscript>{% endif %}
       </div>
+      {% endif %}
     </section>
     {% endif %}
     <section class="card shipment-steps" aria-labelledby="progress-title">

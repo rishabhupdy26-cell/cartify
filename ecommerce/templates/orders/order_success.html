@@ -1,27 +1,24 @@
 {% extends "base.html" %}
 {% load i18n static %}
-{% block title %}{% if preview %}Checkout preview{% else %}{{ order.order_number }} · {{ order.get_status_display }}{% endif %} · Cartify{% endblock %}
+{% block title %}{{ order.order_number }} · {{ order.get_status_display }} · Cartify{% endblock %}
 {% block extra_css %}<link rel="stylesheet" href="{% static 'css/order_tracking.css' %}">{% endblock %}
 {% block content %}
 <div class="container page shipment">
   <header>
     <div>
-      <p class="eyebrow">{% if preview %}Demo order{% else %}{% trans "Order" %} {{ order.order_number }}{% endif %} · {{ order.get_status_display }}</p>
+      <p class="eyebrow">{% trans "Order" %} {{ order.order_number }}</p>
       {% if order.status == "confirmed" %}
         <h1><i class="fa-solid fa-circle-check order-tick" aria-hidden="true"></i> {% trans "Order confirmed" %}</h1>
       {% else %}
         <h1>{{ order.get_status_display }}</h1>
       {% endif %}
-      {% if preview %}<p>Checkout preview with a sample date and destination. No order was placed.</p>
-      {% elif order.payment_demo %}<p>Demo payment · No shipment will be sent.</p>
+      {% if order.payment_demo %}<p>Demo payment · No shipment will be sent.</p>
       {% elif order.status == "confirmed" %}<p>{% trans "Thank you for your order." %} {% if order.payment_method == "cod" and order.payment_status != "paid" %}₹{{ order.total_amount }} due on delivery.{% else %}Payment received · ₹{{ order.total_amount }}{% endif %}</p>
       {% else %}<p>Updated {{ order.updated_at|date:"j M Y, g:i A T" }}</p>{% endif %}
     </div>
-    {% if preview %}<a class="btn btn-outline" href="{% url 'tracking_preview' %}">Preview out for delivery</a>
-    {% else %}<a class="btn btn-outline" href="#receipt">{% trans "View receipt" %} <i class="fa-solid fa-arrow-down" aria-hidden="true"></i></a>{% endif %}
+    <a class="btn btn-outline" href="#receipt">{% trans "View receipt" %} <i class="fa-solid fa-arrow-down" aria-hidden="true"></i></a>
   </header>
   {% if order.can_track %}{% include "order_tracking/_panel.html" %}{% endif %}
-  {% if not preview %}
   <section class="receipt-grid" id="receipt" tabindex="-1" aria-label="Order receipt">
     <div class="card receipt-card">
       <h2>{% trans "Items Ordered" %} ({{ receipt_items|length }})</h2>
@@ -56,9 +53,8 @@
     {% if order.user_id %}<a href="{% url 'my_orders' %}" class="btn btn-outline">{% trans "My Orders" %}</a>{% endif %}
     <a href="{% url 'product_list' %}" class="btn btn-outline">{% trans "Continue Shopping" %}</a>
   </nav>
-  {% endif %}
 </div>
 {% endblock %}
 {% block extra_js %}
-{% if show_map or overview_only %}<script defer src="{% static 'js/order_tracking.js' %}"></script>{% endif %}
+{% if show_map %}<script defer src="{% static 'js/order_tracking.js' %}"></script>{% endif %}
 {% endblock %}

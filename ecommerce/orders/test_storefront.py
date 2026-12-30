@@ -101,7 +101,7 @@ class OrderAccessTests(TestCase):
         response = self.client.get(reverse("order_success", args=[self.guest.pk]))
         self.assertContains(response, "Order progress")
         self.assertContains(response, "Guest tracking")
-        self.assertContains(response, "India overview")
+        self.assertContains(response, "Route illustration")
         for marker in (agent.name, "19.123456", "/orders/track/api/", "tel:1234567890", "demo-pins"):
             self.assertNotContains(response, marker)
 
@@ -245,30 +245,71 @@ class OrderAccessTests(TestCase):
         tracking.save()
         self.assertContains(self.client.get(reverse("track_order", args=[self.order.pk])), "Awaiting a new estimate")
 
-    def test_window_preview_is_opt_in_and_never_a_real_estimate(self):
-        page = reverse("tracking_preview")
-        start = timezone.now() + timedelta(days=1)
-        sample = (start, start + timedelta(hours=2))
-        with self.settings(CARTIFY_WINDOW_EXAMPLE=None, DEBUG=True):
-            self.assertEqual(self.client.get(page).status_code, 404)
-        with self.settings(CARTIFY_WINDOW_EXAMPLE=sample, DEBUG=True):
-            response = self.client.get(page)
-            self.assertContains(response, "Demo preview")
-            self.assertContains(response, "demo-pins")
-            sample = self.client.get(page, {"checkout": "1"})
-            self.assertContains(sample, "Order confirmed")
-            self.assertContains(sample, "Demo preview")
-            self.assertNotContains(sample, "Sample courier")
-            self.assertNotContains(sample, "/orders/track/api/")
-            self.assertNotContains(response, self.order.order_number)
-            self.assertNotContains(response, "/orders/track/api/")
-            self.client.force_login(self.owner)
-            real = self.client.get(reverse("track_order", args=[self.order.pk]), {"preview": "1"})
-            self.assertNotContains(real, "Demo preview")
-            self.assertNotContains(real, "demo-pins")
+    def test_public_tracking_guide_is_separate_from_customer_locations(self):
+        with self.settings(DEBUG=False):
+            for name in ("tracking_guide", "tracking_preview"):
+                response = self.client.get(reverse(name))
+                for label in ("Example order", "Illustrated route", "Order progress", "Mumbai"):
+                    self.assertContains(response, label)
+                for label in ("Demo", "data-tracking-url", self.order.order_number, self.guest.address, 'href="tel:'):
+                    self.assertNotContains(response, label)
+            sample = self.client.get(reverse("tracking_guide"), {"checkout": "1"})
+            self.assertContains(sample, "Confirmed")
+            self.assertContains(sample, "9:00 AM")
+            self.assertContains(sample, "11:00 PM")
+            self.assertEqual(Order.objects.count(), 2)
             self.assertFalse(OrderTracking.objects.exists())
-        with self.settings(CARTIFY_WINDOW_EXAMPLE=sample, DEBUG=False):
-            self.assertEqual(self.client.get(page).status_code, 404)
+
+    def test_tracking_entry_scopes_active_orders_and_ignores_unpaid_and_test_orders(self):
+        entry = reverse("track_latest")
+        self.assertRedirects(self.client.get(entry), reverse("tracking_guide"))
+        session = self.client.session
+        session["guest_checkout_orders"] = [self.guest.pk]
+        session.save()
+        self.assertRedirects(self.client.get(entry), reverse("track_order", args=[self.guest.pk]))
+        self.client.force_login(self.owner)
+        Order.objects.create(user=self.owner, total_amount=100, status="confirmed", payment_demo=True)
+        Order.objects.create(user=self.owner, total_amount=100, status="pending")
+        self.assertRedirects(self.client.get(entry), reverse("track_order", args=[self.order.pk]))
+        self.assertContains(self.client.get(reverse("my_orders")), "Track " + self.order.order_number)
+        self.client.force_login(self.other)
+        self.assertRedirects(self.client.get(entry), reverse("my_orders"))
+
+    def test_order_details_and_tracking_show_route_without_simulating_gps(self):
+        detail = reverse("order_detail", args=[self.order.pk])
+        Order.objects.filter(pk=self.order.pk).update(city="Test City", status="confirmed")
+        self.client.force_login(self.other)
+        self.assertEqual(self.client.get(detail).status_code, 404)
+        self.client.force_login(self.owner)
+        for page in (detail, reverse("track_order", args=[self.order.pk]), reverse("order_success", args=[self.order.pk])):
+            response = self.client.get(page)
+            for marker in ("Test City", "Route illustration", "Order progress", "Awaiting assignment", "data-tracking-url"):
+                self.assertContains(response, marker)
+            for marker in ("Illustrated route", "Demo preview", "Example order", "Cartify courier"):
+                self.assertNotContains(response, marker)
+            self.assertIn("no-store", response["Cache-Control"])
+        self.assertIsNone(self.client.get(reverse("api_tracking_data", args=[self.order.pk])).json()["driver_location"])
+
+    def test_estimate_uses_recent_deliveries_only_when_supported(self):
+        from orders.analytics_models import AnalyticsEvent
+        self.client.force_login(self.owner)
+        page = reverse("track_order", args=[self.order.pk])
+        Order.objects.filter(pk=self.order.pk).update(state="Maharashtra")
+        now = timezone.now()
+        for i in range(6):
+            completed = Order.objects.create(status="delivered", total_amount=100,
+                                             state="Maharashtra", payment_demo=(i == 0))
+            Order.objects.filter(pk=completed.pk).update(created_at=now - timedelta(days=4))
+            AnalyticsEvent.objects.update_or_create(
+                order=completed, kind=AnalyticsEvent.Kind.COMPLETE,
+                defaults={"occurred_at": now - timedelta(days=1), "dedupe": str(i)},
+            )
+            if i == 4:
+                self.assertNotContains(self.client.get(page), "Based on recent deliveries")
+        self.assertContains(self.client.get(page), "Based on recent deliveries")
+        OrderTracking.objects.create(order=self.order, estimated_delivery_time=now + timedelta(days=2),
+                                     details_confirmed=True)
+        self.assertNotContains(self.client.get(page), "Based on recent deliveries")
 
     def test_returns_empty_search_and_sign_in(self):
         url = reverse("returns")

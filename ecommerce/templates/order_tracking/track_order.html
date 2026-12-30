@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% load i18n static tz %}
-{% block title %}Order status · Cartify{% endblock %}
+{% block title %}{% if guide %}How tracking works{% else %}Order status{% endif %} · Cartify{% endblock %}
 {% block extra_css %}
 <link rel="stylesheet" href="{% static 'css/order_tracking.css' %}">
 {% endblock %}
@@ -8,11 +8,16 @@
 <div class="container page shipment">
   <header>
     <div>
-      <p class="eyebrow">{% if preview %}Demo order{% else %}{% trans "Order" %} {{ order.order_number }}{% endif %}</p>
+      <p class="eyebrow">{% if guide %}How tracking works · Example order{% else %}{% trans "Order" %} {{ order.order_number }}{% endif %}</p>
       <h1>{{ order.get_status_display }}</h1>
-      <p>{% if preview %}Sample delivery window, courier and map locations{% else %}Order updated {{ order.updated_at|date:"j M Y, g:i A T" }}{% endif %}</p>
+      <p>{% if guide %}{% if checkout_stage %}After checkout, you can follow each step here.{% else %}The courier and delivery window below illustrate an order in Mumbai.{% endif %}{% else %}Order updated {{ order.updated_at|date:"j M Y, g:i A T" }}{% endif %}</p>
     </div>
-    {% if order.user_id and request.user.pk == order.user_id %}
+    {% if guide %}
+      <div class="order-nav">
+        <a class="btn btn-outline" href="{% url 'tracking_guide' %}{% if not checkout_stage %}?checkout=1{% endif %}">{% if checkout_stage %}See delivery day{% else %}See after checkout{% endif %}</a>
+        <a class="btn btn-primary" href="{% url 'my_orders' %}">{% if request.user.is_authenticated %}My orders{% else %}Sign in to track{% endif %}</a>
+      </div>
+    {% elif order.user_id and request.user.pk == order.user_id %}
       <a href="{% url 'order_detail' order.pk %}" class="btn btn-outline">View order details</a>
     {% else %}<a href="{% url 'home' %}" class="btn btn-outline">Continue shopping</a>{% endif %}
   </header>
@@ -20,5 +25,5 @@
 </div>
 {% endblock %}
 {% block extra_js %}
-{% if show_map %}<script defer src="{% static 'js/order_tracking.js' %}"></script>{% endif %}
+{% if show_map and not guide %}<script defer src="{% static 'js/order_tracking.js' %}"></script>{% endif %}
 {% endblock %}
