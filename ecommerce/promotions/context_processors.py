@@ -1,5 +1,6 @@
 from .models import FlashSale
 from django.utils import timezone
+from django.utils.functional import SimpleLazyObject
 
 
 def compare_count_processor(request):
@@ -14,7 +15,8 @@ def active_flash_sale_processor(request):
     # Admin pages don't render the storefront nav — skip the query there.
     if request.path.startswith('/admin/'):
         return {'live_flash_sales_count': 0}
-    return {'live_flash_sales_count': FlashSale.objects.live(timezone.now()).count()}
+    # Most templates have no badge. Only count deals when one is rendered.
+    return {'live_flash_sales_count': SimpleLazyObject(lambda: FlashSale.objects.live(timezone.now()).count())}
 
 
 # ============================================================

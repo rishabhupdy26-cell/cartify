@@ -1,8 +1,7 @@
 {% extends 'base.html' %}
-{% load static i18n %}
+{% load static i18n humanize %}
 {% block title %}{{ product.name }} - Cartify{% endblock %}
 {% block extra_css %}
-<link rel="stylesheet" href="{% static 'css/promotions.css' %}">
 <link rel="stylesheet" href="{% static 'css/recommendations.css' %}">
 {% endblock %}
 {% block content %}
@@ -22,9 +21,14 @@
       {% with images=product.store_images %}
         <div class="glass-card" style="padding:8px;overflow:hidden;background:var(--bg0);">
           {% if images %}
-            <img id="mainProductImage" src="{{ images.0.url }}" alt="{{ product.name }}"
-                 style="width:100%;border-radius:var(--radius-sm);object-fit:contain;max-height:500px;transition:transform .4s ease;cursor:zoom-in;"
-                 onmouseover="this.style.transform='scale(1.03)'" onmouseout="this.style.transform='scale(1)'">
+            <button class="zoom-photo" aria-label="{% trans 'Enlarge photo' %}">
+              <img id="mainProductImage" src="{{ images.0.url }}" alt="{{ product.name }}" fetchpriority="high">
+              <i class="fa-solid fa-magnifying-glass-plus" aria-hidden="true"></i>
+            </button>
+            <dialog id="photo-viewer" class="shop-dialog" aria-label="{{ product.name }}">
+              <form method="dialog"><button class="bb-modal-close" aria-label="{% trans 'Close' %}">×</button></form>
+              <img alt="{{ product.name }}">
+            </dialog>
           {% else %}
             <div class="photo-missing"><i class="fa-regular fa-image" aria-hidden="true"></i>{% trans "Photo unavailable" %}</div>
           {% endif %}
@@ -33,9 +37,8 @@
           <div style="display:flex;gap:.75rem;flex-wrap:wrap;margin-top:1rem;">
             {% for img in images %}
               {% if img %}
-                <button type="button" style="width:68px;height:68px;border-radius:var(--radius-xs);overflow:hidden;border:2px solid transparent;padding:0;cursor:pointer;transition:all .2s;background:var(--bg0);flex-shrink:0;"
-                        onmouseover="this.style.borderColor='var(--accent)'" onmouseout="this.style.borderColor='transparent'"
-                        onclick="document.getElementById('mainProductImage').src='{{ img.url }}';this.style.borderColor='var(--accent)';">
+                <button type="button" data-gallery aria-label="{% trans 'Photo' %} {{ forloop.counter }}"
+                        aria-pressed="{{ forloop.first|yesno:'true,false' }}">
                   <img src="{{ img.url }}" alt="{{ product.name }}" style="width:100%;height:100%;object-fit:contain;">
                 </button>
               {% endif %}
@@ -49,7 +52,7 @@
     <div>
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
         {% if product.category %}<span class="tag tag-accent">{{ product.category.name }}</span>{% endif %}
-        {% if product.discount_percent > 0 %}<span class="badge badge-accent">-{{ product.discount_percent }}% {% trans "OFF" %}</span>{% endif %}
+        {% if purchase_discount > 0 %}<span class="badge badge-accent">{{ purchase_discount }}% {% trans "off" %}</span>{% endif %}
         {% if not product.in_stock %}<span class="badge badge-danger">{% trans "Out of Stock" %}</span>{% endif %}
         {% if purchase_sale %}<span class="badge" style="background:#ff2d55;color:#fff;"><i class="fa-solid fa-bolt me-1"></i>{% trans "Flash Sale" %}</span>{% endif %}
       </div>
@@ -65,11 +68,11 @@
 
       <div style="margin-bottom:1rem;">
         {% with dp=purchase_price %}
-          <span style="font-size:1.8rem;font-weight:700;color:var(--text);">₹{{ dp }}</span>
+          <span style="font-size:1.8rem;font-weight:700;color:var(--text);">₹{{ dp|intcomma }}</span>
           {% if dp != product.price %}
-            <span style="font-size:1rem;color:var(--text-light);text-decoration:line-through;margin-left:.75rem;">₹{{ product.price }}</span>
-          {% elif product.compare_price %}
-            <span style="font-size:1rem;color:var(--text-light);text-decoration:line-through;margin-left:.75rem;">₹{{ product.compare_price }}</span>
+            <span style="font-size:1rem;color:var(--text-light);text-decoration:line-through;margin-left:.75rem;">₹{{ product.price|intcomma }}</span>
+          {% elif product.discount_percent %}
+            <span style="font-size:1rem;color:var(--text-light);text-decoration:line-through;margin-left:.75rem;">₹{{ product.compare_price|intcomma }}</span>
           {% endif %}
         {% endwith %}
       </div>
@@ -92,15 +95,15 @@
       {% endif %}
 
       <!-- FEATURE 2: Compare Button -->
-      <div style="margin-bottom:1.25rem;">
+      <div class="detail-tools">
         <button
-          class="bb-compare-toggle {% if in_compare %}active{% endif %}"
+          aria-pressed="{{ in_compare|yesno:'true,false' }}" class="bb-compare-toggle {% if in_compare %}active{% endif %}"
           data-compare-toggle="{{ product.id }}"
           data-compare-name="{{ product.name }}"
           data-compare-img="{% if product.store_image %}{{ product.store_image.url }}{% endif %}"
-          {% if compare_full and not in_compare %}disabled title="Compare list is full (max 4)"{% endif %}>
+          >
           <i class="fa-solid fa-code-compare"></i>
-          <span>{% if in_compare %}{% trans "Added to Compare" %}{% else %}{% trans "Add to Compare" %}{% endif %}</span>
+          <span>{% trans "Compare" %}</span>
         </button>
         <a class="bb-compare-toggle" href="{% url 'market_compare' product.slug %}">
           <i class="fa-solid fa-chart-line" aria-hidden="true"></i>
@@ -161,7 +164,11 @@
       <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:1rem;">
         <form method="post" action="/wishlist/toggle/{{ product.id }}/" style="margin:0;">
           {% csrf_token %}
-          <button type="submit" class="btn btn-outline"><i class="fa-regular fa-heart me-1"></i> {% trans "Wishlist" %}</button>
+          {% with key=product.pk|stringformat:"s" %}
+          <button type="submit" class="btn btn-outline" aria-pressed="{% if key in request.session.wishlist %}true{% else %}false{% endif %}">
+            <i class="{% if key in request.session.wishlist %}fa-solid{% else %}fa-regular{% endif %} fa-heart me-1"></i> {% trans "Wishlist" %}
+          </button>
+          {% endwith %}
         </form>
         <a href="/products/" class="btn btn-outline"><i class="fa-solid fa-arrow-left me-1"></i> {% trans "Continue Shopping" %}</a>
       </div>
@@ -179,7 +186,7 @@
     <div class="bb-price-stats">
       <div class="bb-price-stat-item">
         <div class="label">{% trans "Current" %}</div>
-        <div class="value" id="priceStatCurrent">₹{{ product.price }}</div>
+        <div class="value" id="priceStatCurrent">₹{{ product.price|intcomma }}</div>
       </div>
       <div class="bb-price-stat-item">
         <div class="label">{% trans "Highest" %}</div>

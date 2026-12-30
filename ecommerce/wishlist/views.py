@@ -3,22 +3,26 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.translation import gettext as _
 
 from catalog.models import Product
-from cart.cart import Cart
+from promotions.pricing import with_store_prices
+from cart.cart import Cart, CartError
+from django.views.decorators.http import require_POST
+from django.utils.http import url_has_allowed_host_and_scheme
 
 from .utils import (
-    add_to_wishlist,
     get_wishlist_products,
     remove_from_wishlist,
     toggle_wishlist,
-    wishlist_count,
 )
 
 
 def wishlist_view(request):
-    products = get_wishlist_products(request)
+    products = with_store_prices(get_wishlist_products(request))
+    for product in products:
+        product.store_price = product.effective_price
     return render(request, 'wishlist/wishlist.html', {'products': products})
 
 
+@require_POST
 def wishlist_toggle(request, product_id: int):
     product = get_object_or_404(Product, id=product_id, is_active=True)
     is_wished = toggle_wishlist(request, product.id)
@@ -36,9 +40,13 @@ def wishlist_toggle(request, product_id: int):
                 pass
     else:
         messages.info(request, _('Removed "{name}" from wishlist.').format(name=product.name))
-    return redirect(request.META.get('HTTP_REFERER', 'wishlist'))
+    previous = request.META.get('HTTP_REFERER', '')
+    if url_has_allowed_host_and_scheme(previous, {request.get_host()}, require_https=request.is_secure()):
+        return redirect(previous)
+    return redirect('wishlist')
 
 
+@require_POST
 def wishlist_remove(request, product_id: int):
     product = get_object_or_404(Product, id=product_id, is_active=True)
     remove_from_wishlist(request, product.id)
@@ -46,13 +54,15 @@ def wishlist_remove(request, product_id: int):
     return redirect('wishlist')
 
 
+@require_POST
 def wishlist_move_to_cart(request, product_id: int):
     product = get_object_or_404(Product, id=product_id, is_active=True)
-    # Remove from wishlist first to keep UI consistent
+    try:
+        Cart(request).add_validated(product, quantity=1)
+    except CartError as exc:
+        messages.error(request, str(exc))
+        return redirect('wishlist')
     remove_from_wishlist(request, product.id)
-
-    cart = Cart(request)
-    cart.add(product, quantity=1)
     from orders.analytics.events import Kind, record
 
     record(request, Kind.CART, product=product)

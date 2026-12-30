@@ -1,10 +1,14 @@
 import json
+import re
+from zoneinfo import ZoneInfo
 from math import isfinite
 
+from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.core.signing import BadSignature, TimestampSigner
 from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_POST
 
@@ -17,7 +21,7 @@ def receipt_signer(order):
 
 
 def _get_owned_order(request, order_id, *, allow_receipt=False):
-    order = get_object_or_404(Order.objects.select_related('tracking'), pk=order_id)
+    order = get_object_or_404(Order.objects.select_related('tracking__agent'), pk=order_id)
     if order.payment_demo or (order.payment_method == 'upi' and not order.can_track):
         raise Http404
     if request.user.is_staff or (order.user_id and order.user_id == request.user.pk):
@@ -44,6 +48,70 @@ def _confirmed(order):
     return None
 
 
+def _customer_map(request, order):
+    return (request.user.is_authenticated and (request.user.is_staff or order.user_id == request.user.pk)
+            and order.status in ('confirmed', 'packed', 'shipped', 'out_for_delivery'))
+
+
+def _tracking_revision(tracking):
+    if not tracking:
+        return ''
+    expired = bool(tracking.estimated_delivery_time and tracking.estimated_delivery_time <= timezone.now())
+    return f"{tracking.updated_at.isoformat()}:{int(expired)}"
+
+
+def _delivery_summary(order, tracking, show_map):
+    end = tracking.estimated_delivery_time if tracking else None
+    start = tracking.window_start if tracking else None
+    late = bool(end and end <= timezone.now())
+    partner = None
+    if show_map and tracking and tracking.agent and tracking.agent.is_active:
+        partner = tracking.agent
+    contact = ''
+    if partner and order.status == 'out_for_delivery' and re.fullmatch(r'\+?[0-9]{7,15}', partner.dispatch_phone):
+        contact = partner.dispatch_phone
+
+    local = ZoneInfo('Asia/Kolkata')
+    return {
+        'arrival_start': timezone.localtime(start, local) if start else None,
+        'arrival_end': timezone.localtime(end, local) if end else None,
+        'arrival_late': late,
+        'partner': partner, 'contact': contact, 'revision': _tracking_revision(tracking),
+    }
+
+
+def tracking_context(request, order, *, checkout=False):
+    """Presentation for an already authorized order. Guests only get a base map at checkout."""
+    show_map = _customer_map(request, order)
+    return {
+        'order': order, 'steps': order.get_tracking_steps(), 'show_map': show_map,
+        'overview_only': checkout and not show_map and order.can_track and order.status != 'delivered',
+        **_delivery_summary(order, _confirmed(order), show_map),
+    }
+
+
+@never_cache
+@require_GET
+def tracking_preview(request):
+    """A standalone local design sample. Never load a customer's order or GPS."""
+    example = getattr(settings, 'CARTIFY_WINDOW_EXAMPLE', None)
+    if not settings.DEBUG or not example:
+        raise Http404
+    start, end = example
+    checkout = request.GET.get('checkout') == '1'
+    sample = Order(status='confirmed' if checkout else 'out_for_delivery')
+    template = 'orders/order_success.html' if checkout else 'order_tracking/track_order.html'
+    return render(request, template, {
+        'order': sample, 'steps': sample.get_tracking_steps(), 'show_map': True,
+        'arrival_start': start, 'arrival_end': end, 'preview': True,
+        'partner': None if checkout else {'name': 'Sample courier'},
+        'sample_map': {
+            'courier': None if checkout else {'lat': 19.100, 'lng': 72.869},
+            'destination': {'lat': 19.111, 'lng': 72.886},
+        },
+    })
+
+
 @never_cache
 @require_GET
 def track_order_view(request, order_id):
@@ -53,11 +121,7 @@ def track_order_view(request, order_id):
         response = redirect('track_order', order_id=order.pk)
         response['Referrer-Policy'] = 'no-referrer'
         return response
-    confirmed = _confirmed(order)
-    response = render(request, 'order_tracking/track_order.html', {
-        'order': order, 'steps': order.get_tracking_steps(),
-        'estimate': confirmed.estimated_delivery_time if confirmed else None,
-    })
+    response = render(request, 'order_tracking/track_order.html', tracking_context(request, order))
     response['Referrer-Policy'] = 'no-referrer'
     response['X-Robots-Tag'] = 'noindex'
     return response
@@ -68,7 +132,8 @@ def _location(order):
     if not tracking or not tracking.agent_id or order.status not in ('shipped', 'out_for_delivery'):
         return None
     latest = DeliveryLocation.objects.filter(order=order, agent_id=tracking.agent_id).first()
-    if latest:
+    if (latest and -90 <= latest.latitude <= 90 and -180 <= latest.longitude <= 180
+            and latest.timestamp <= timezone.now()):
         return {'lat': latest.latitude, 'lng': latest.longitude, 'speed': latest.speed,
                 'timestamp': latest.timestamp.isoformat()}
     return None
@@ -80,11 +145,17 @@ def _location(order):
 def api_tracking_data(request, order_id):
     order = _get_owned_order(request, order_id)
     tracking = _confirmed(order)
+    destination = None
+    if (_customer_map(request, order) and tracking and tracking.destination_confirmed
+            and tracking.valid_destination):
+        destination = {'lat': tracking.delivery_latitude, 'lng': tracking.delivery_longitude}
     return JsonResponse({
+        'tracking_revision': _tracking_revision(tracking),
+        'destination': destination,
         'status': order.status, 'status_display': order.get_status_display(),
         'estimated_delivery_time': tracking.estimated_delivery_time if tracking else None,
         'driver_location': _location(order),
-        'updated_at': order.updated_at,
+        'updated_at': order.updated_at, 'checked_at': timezone.now(),
     })
 
 

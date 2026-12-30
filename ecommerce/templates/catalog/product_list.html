@@ -2,100 +2,75 @@
 {% load static i18n %}
 {% block title %}{% if price_comparison %}{% trans "AI Price Comparison" %}{% else %}{% trans "Products" %}{% endif %} - Cartify{% endblock %}
 {% block extra_css %}
-<link rel="stylesheet" href="{% static 'css/promotions.css' %}">
+
 {% if price_comparison %}<link rel="stylesheet" href="{% static 'css/market-compare.css' %}">{% endif %}
 {% endblock %}
 {% block content %}
 {% if price_comparison %}{% url 'market_catalog' as catalog_url %}{% else %}{% url 'product_list' as catalog_url %}{% endif %}
-<div class="container page">
-  <div style="display:flex;gap:2rem;align-items:flex-start;flex-wrap:wrap;">
-    <!-- Sidebar -->
-    <details open id="catalog-filters" class="sidebar-filter{% if price_comparison %} market-picker-sidebar{% endif %}">
+<div class="container page catalog">
+  <div class="collection-head">
+    <div>
+      <p class="eyebrow">{% if price_comparison %}{% trans "Price explorer" %}{% elif search %}{% trans "Search results" %}{% else %}{% trans "Shop Cartify" %}{% endif %}</p>
+      <h1>{% if price_comparison %}{% trans "AI Price Comparison" %}{% elif search %}“{{ search }}”{% elif active_category %}{{ active_category.name }}{% elif sort == 'featured' %}{% trans "Featured products" %}{% else %}{% trans "All Products" %}{% endif %}</h1>
+      {% if price_comparison %}<p>{% trans "Choose a product to see its available offers and price history." %}</p>{% endif %}
+    </div>
+    <div class="collection-count">
+      {% if not filter_error %}{% blocktranslate count count=products|length %}{{ count }} product{% plural %}{{ count }} products{% endblocktranslate %}{% endif %}
+      {% if can_reset %}<a href="{{ catalog_url }}">{% trans "Clear all" %}</a>{% endif %}
+    </div>
+  </div>
+  <div class="catalog-layout">
+    <details open id="catalog-filters" class="sidebar-filter">
       <summary class="catalog-summary">{% trans "Filter and sort" %}</summary>
-      <div class="card" style="padding:1.25rem;">
-        <div class="filter-section">
-          <h3 class="filter-title"><i class="fa-solid fa-list me-2" style="color:var(--accent);"></i>{% trans "Categories" %}</h3>
-          <a href="{{ catalog_url }}" class="filter-link {% if not active_category %}active{% endif %}">
-            <i class="fa-solid fa-border-all me-1" style="font-size:.7rem;"></i>{% trans "All Products" %}
-          </a>
+      <form class="filter-panel" method="get" action="{{ catalog_url }}">
+        {% if search %}<input type="hidden" name="q" value="{{ search }}">{% endif %}
+        {% if brand %}<input type="hidden" name="brand" value="{{ brand }}">{% endif %}
+        {% if active_category %}<input type="hidden" name="category" value="{{ active_category.slug }}">{% endif %}
+        <label for="catalog-sort">{% trans "Sort by" %}</label>
+        <select class="form-select" id="catalog-sort" name="sort">
+          <option value="newest" {% if sort == 'newest' %}selected{% endif %}>{% trans "Newest first" %}</option>
+          <option value="price_asc" {% if sort == 'price_asc' %}selected{% endif %}>{% trans "List price: low to high" %}</option>
+          <option value="price_desc" {% if sort == 'price_desc' %}selected{% endif %}>{% trans "List price: high to low" %}</option>
+          <option value="featured" {% if sort == 'featured' %}selected{% endif %}>{% trans "Featured only" %}</option>
+        </select>
+        <nav aria-label="{% trans 'Categories' %}">
+          <strong>{% trans "Categories" %}</strong>
+          <a {% if not active_category %}aria-current="page"{% endif %} href="{% querystring category=None %}">{% trans "All categories" %}</a>
           {% for cat in categories %}
-          <a href="{{ catalog_url }}?category={{ cat.slug|urlencode }}" class="filter-link {% if active_category.slug == cat.slug %}active{% endif %}">
-            <i class="fa-solid fa-chevron-right me-1" style="font-size:.55rem;"></i>{{ cat.name }}
-          </a>
+          <a {% if active_category.pk == cat.pk %}aria-current="page"{% endif %} href="{% querystring category=cat.slug %}">{{ cat.name }}</a>
           {% endfor %}
-        </div>
-        <div class="filter-section">
-          <h3 class="filter-title"><i class="fa-solid fa-arrow-down-wide-short me-2" style="color:var(--accent);"></i>{% trans "Sort By" %}</h3>
-          <form method="get" id="sortForm">
-            {% if active_category %}<input type="hidden" name="category" value="{{ active_category.slug }}">{% endif %}
-            {% if search %}<input type="hidden" name="q" value="{{ search }}">{% endif %}
-            {% if price_min %}<input type="hidden" name="price_min" value="{{ price_min }}">{% endif %}
-            {% if price_max %}<input type="hidden" name="price_max" value="{{ price_max }}">{% endif %}
-            {% if brand %}<input type="hidden" name="brand" value="{{ brand }}">{% endif %}
-            <div class="d-flex flex-column gap-2">
-              <button type="submit" name="sort" value="newest" class="btn btn-sm {% if sort == 'newest' %}btn-primary{% else %}btn-outline{% endif %} btn-block">{% trans "Newest First" %}</button>
-              <button type="submit" name="sort" value="price_asc" class="btn btn-sm {% if sort == 'price_asc' %}btn-primary{% else %}btn-outline{% endif %} btn-block">{% trans "Price: Low to High" %}</button>
-              <button type="submit" name="sort" value="price_desc" class="btn btn-sm {% if sort == 'price_desc' %}btn-primary{% else %}btn-outline{% endif %} btn-block">{% trans "Price: High to Low" %}</button>
-            </div>
-          </form>
-        </div>
-        <div class="filter-section" style="border-bottom:none;margin-bottom:0;padding-bottom:0;">
-          <h3 class="filter-title"><i class="fa-solid fa-link me-2" style="color:var(--accent);"></i>{% trans "Quick Links" %}</h3>
-          <a href="{{ catalog_url }}?sort=newest" class="filter-link"><i class="fa-regular fa-clock me-1" style="font-size:.7rem;"></i>{% trans "New Arrivals" %}</a>
-          {% if not price_comparison %}
-            <a href="{% url 'market_catalog' %}" class="filter-link"><i class="fa-solid fa-chart-line me-1" aria-hidden="true"></i>{% trans "AI Price Comparison" %}</a>
-          {% endif %}
-          <a href="/wishlist/" class="filter-link"><i class="fa-regular fa-heart me-1" style="font-size:.7rem;"></i>{% trans "Wishlist" %}</a>
-        </div>
-      </div>
+        </nav>
+        <fieldset>
+          <legend>{% trans "List price" %} (₹)</legend>
+          <div class="price-range">
+            <label>{% trans "Min" %}<input type="number" inputmode="decimal" name="price_min" value="{{ price_min }}" min="0" max="99999999.99" step="0.01"></label>
+            <label>{% trans "Max" %}<input type="number" inputmode="decimal" name="price_max" value="{{ price_max }}" min="0" max="99999999.99" step="0.01"></label>
+          </div>
+        </fieldset>
+        <label class="stock-filter"><input type="checkbox" name="in_stock" value="1" {% if in_stock %}checked{% endif %}> {% trans "In stock only" %}</label>
+        <button class="btn btn-primary btn-block">{% trans "Apply filters" %}</button>
+      </form>
     </details>
     <script>
-      if (window.matchMedia('(max-width: 768px)').matches) {
-        document.getElementById('catalog-filters').open = false;
-      }
+      const compactFilters = matchMedia('(max-width: 800px)');
+      function sizeFilters() { document.getElementById('catalog-filters').open = !compactFilters.matches; }
+      sizeFilters();
+      compactFilters.addEventListener('change', sizeFilters);
     </script>
-
-    <!-- Main -->
-    <div {% if price_comparison %}class="market-picker-main"{% else %}style="flex:1;min-width:0;"{% endif %}>
-      <div class="flex-between" style="margin-bottom:1.5rem;flex-wrap:wrap;gap:1rem;">
-        <div{% if not price_comparison %} data-aos="fade-up"{% endif %}>
-          <h1 style="font-size:1.4rem;font-weight:700;margin:0;letter-spacing:-.3px;">
-            {% if price_comparison %}{% trans "AI Price Comparison" %}{% elif active_category %}{{ active_category.name }}{% elif search %}{% blocktranslate with q=search %}Results for "{{ q }}"{% endblocktranslate %}{% else %}{% trans "All Products" %}{% endif %}
-          </h1>
-          {% if price_comparison %}
-            <p class="small mt-2 mb-1">{% trans "Choose a product to see its available offers and price history." %}</p>
-          {% endif %}
-          <p style="font-size:.85rem;color:var(--text-light);margin:4px 0 0;">
-            {{ products|length }} {% trans "products found" %}
-            {% if active_category %}in {{ active_category.name }}{% endif %}
-          </p>
-          {% if price_min or price_max or brand %}
-          <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:6px;">
-            {% if brand %}<span class="tag tag-accent" style="font-size:.72rem;"><i class="fa-solid fa-microphone me-1"></i>{% trans "Brand" %}: {{ brand }}</span>{% endif %}
-            {% if price_min %}<span class="tag tag-accent" style="font-size:.72rem;">{% trans "Min" %} ₹{{ price_min }}</span>{% endif %}
-            {% if price_max %}<span class="tag tag-accent" style="font-size:.72rem;">{% trans "Max" %} ₹{{ price_max }}</span>{% endif %}
-            <a href="{{ catalog_url }}{% if search %}?q={{ search|urlencode }}{% endif %}" style="font-size:.72rem;font-weight:600;color:var(--error);text-decoration:none;display:inline-flex;align-items:center;gap:3px;"><i class="fa-solid fa-xmark"></i>{% trans "Clear filters" %}</a>
-          </div>
-          {% endif %}
-        </div>
-
-        <div style="display:flex;gap:.75rem;align-items:center;position:relative;z-index:60;"{% if not price_comparison %} data-aos="fade-up"{% endif %}>
-          <form method="get" style="display:flex;gap:.5rem;" id="searchForm">
-            {% if active_category %}<input type="hidden" name="category" value="{{ active_category.slug }}">{% endif %}
-            <div class="search-bar" style="max-width:240px;">
-              <i class="fa-solid fa-search search-icon"></i>
-              <input type="text" name="q" id="productSearchInput" aria-label="{% trans 'Find a product' %}" value="{{ search }}" placeholder="{% trans 'Search products...' %}" style="padding-left:2.5rem;" autocomplete="off">
-              <div id="suggestionsBox" data-result-base="{% if price_comparison %}{{ catalog_url }}{% else %}/product/{% endif %}"
-                   data-result-label="{% if price_comparison %}{% trans 'Compare Prices' %}{% else %}{% trans 'View product' %}{% endif %}"
-                   style="position:absolute;top:calc(100% + 6px);left:0;right:0;background:var(--bg1);border:1px solid var(--border);border-radius:var(--radius-sm);box-shadow:var(--shadow-hover);display:none;z-index:50;max-height:280px;overflow:auto;"></div>
-            </div>
-            <button type="submit" class="btn btn-primary btn-sm" aria-label="{% trans 'Search' %}"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></button>
-          </form>
-        </div>
+    <div class="catalog-results">
+      {% if filters_active %}
+      <div class="applied">
+        {% if search %}<a href="{% querystring q=None %}">{{ search }} ×</a>{% endif %}
+        {% if active_category %}<a href="{% querystring category=None %}">{{ active_category.name }} ×</a>{% endif %}
+        {% if price_min %}<a href="{% querystring price_min=None %}">{% trans "From" %} ₹{{ price_min }} ×</a>{% endif %}
+        {% if price_max %}<a href="{% querystring price_max=None %}">{% trans "Up to" %} ₹{{ price_max }} ×</a>{% endif %}
+        {% if brand %}<a href="{% querystring brand=None %}">{{ brand }} ×</a>{% endif %}
+        {% if in_stock %}<a href="{% querystring in_stock=None %}">{% trans "In stock" %} ×</a>{% endif %}
+        {% if sort == 'featured' %}<a href="{% querystring sort=None %}">{% trans "Featured" %} ×</a>{% endif %}
       </div>
-
+      {% endif %}
       {% if products %}
-      <div class="grid-3 catalog-grid">
+      <div class="catalog-grid{% if products|length == 1 and not price_comparison %} single-match{% endif %}">
         {% for p in products %}
         {% if price_comparison %}
         <a href="{% url 'market_compare' p.slug %}" class="product-card market-product-choice">
@@ -111,127 +86,19 @@
           </div>
         </a>
         {% else %}
-        <div class="product-card">
-          <div class="product-media">
-            {% with pimg=p.store_image %}
-              <a href="/product/{{ p.slug }}/">
-                {% if pimg %}<img src="{{ pimg.url }}" alt="{{ p.name }}" loading="lazy">
-                {% else %}<div class="no-img"><small>{% trans "Photo unavailable" %}</small></div>{% endif %}
-              </a>
-            {% endwith %}
-            {% if p.discount_percent > 0 %}
-              <span class="bb-discount">-{{ p.discount_percent }}%</span>
-            {% endif %}
-            <form method="post" action="/wishlist/toggle/{{ p.id }}/" style="margin:0;">
-              {% csrf_token %}
-              <button type="submit" class="bb-wishlist-btn" title="Toggle wishlist">
-                <i class="fa-regular fa-heart"></i>
-              </button>
-            </form>
-            <div class="bb-quick-view">
-              <button class="btn btn-sm btn-primary" data-quick-view="{{ p.id }}" data-name="{{ p.name }}" data-price="{{ p.price }}" data-img="{% with pimg=p.store_image %}{% if pimg %}{{ pimg.url }}{% endif %}{% endwith %}" data-slug="{{ p.slug }}">
-                <i class="fa-solid fa-eye"></i> {% trans "Quick View" %}
-              </button>
-            </div>
-            {% if not p.in_stock %}
-              <div class="bb-oos-overlay"><span>{% trans "Out of Stock" %}</span></div>
-            {% endif %}
-          </div>
-          <div class="product-card-body">
-            <div class="product-card-title"><a href="/product/{{ p.slug }}/">{{ p.name }}</a></div>
-            <div style="margin-top:4px;">
-              <span class="product-card-price">₹{{ p.price }}</span>
-              {% if p.compare_price %}<span class="product-card-compare">₹{{ p.compare_price }}</span>{% endif %}
-            </div>
-          </div>
-          <div class="product-card-footer">
-            {% if p.in_stock %}
-            <form method="post" action="/cart/add/{{ p.id }}/" style="flex:1;">{% csrf_token %}<input type="hidden" name="quantity" value="1">
-              <button type="submit" class="btn btn-primary btn-sm btn-block"><i class="fa-solid fa-cart-plus me-1"></i>{% trans "Add to Cart" %}</button>
-            </form>
-            <a href="/cart/buy-now/{{ p.id }}/" class="bb-buy-now">{% trans "Buy Now" %}</a>
-            {% endif %}
-            <a href="/product/{{ p.slug }}/" class="btn btn-outline btn-sm btn-icon" aria-label="View {{ p.name }}"><i class="fa-solid fa-eye"></i></a>
-            <button class="bb-compare-toggle" data-compare-toggle="{{ p.id }}" data-compare-name="{{ p.name }}" data-compare-img="{% with pimg=p.store_image %}{% if pimg %}{{ pimg.url }}{% endif %}{% endwith %}" style="padding:6px 10px;" title="Add to Compare">
-              <i class="fa-solid fa-code-compare"></i>
-            </button>
-          </div>
-        </div>
+          {% include 'catalog/_product_card.html' with product=p single=products|length %}
         {% endif %}
         {% endfor %}
       </div>
       {% else %}
-      <div class="empty-state" data-aos="scale-in">
-        <span class="empty-state-icon"><i class="fa-solid fa-search"></i></span>
-        <h3>{% trans "No products found" %}</h3>
-        <p>{% trans "Try a different search or category." %}</p>
-        <a href="{{ catalog_url }}" class="btn btn-primary"><i class="fa-solid fa-arrow-left me-1"></i>{% trans "View All Products" %}</a>
+      <div class="empty-state">
+        <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+        {% if filter_error %}<h2>{% trans "Check your price range" %}</h2><p role="alert">{{ filter_error }}</p>
+        {% else %}<h2>{% trans "No products found" %}</h2><p>{% trans "Try a different search or clear your filters." %}</p>{% endif %}
+        <a href="{{ catalog_url }}" class="btn btn-primary">{% trans "View All Products" %}</a>
       </div>
       {% endif %}
     </div>
   </div>
 </div>
-
-<script>
-  (function () {
-    const input = document.getElementById('productSearchInput');
-    const box = document.getElementById('suggestionsBox');
-    if (!input || !box) return;
-
-    let timer = null;
-    let lastQuery = '';
-
-    function escapeText(value) {
-      const span = document.createElement('span');
-      span.textContent = value;
-      return span.innerHTML;
-    }
-
-    function hideBox() {
-      box.style.display = 'none';
-      box.innerHTML = '';
-    }
-
-    function renderSuggestions(items) {
-      if (!items || !items.length) {
-        box.style.display = 'block';
-        box.innerHTML = '<div style="padding:12px 14px;color:var(--text-light);font-size:.85rem;">No suggestions</div>';
-        return;
-      }
-      box.style.display = 'block';
-      box.innerHTML = items.map((it) => {
-        const label = escapeText(it.name || it.slug || '');
-        const href = box.dataset.resultBase + encodeURIComponent(it.slug) + '/';
-        return '<a href="' + href + '" style="display:flex;align-items:center;gap:12px;padding:10px 14px;color:var(--text);text-decoration:none;border-bottom:1px solid var(--border);transition:background .2s;" onmouseover="this.style.background=\'rgba(255,45,85,.04)\'" onmouseout="this.style.background=\'\'">' +
-          '<span style="width:32px;height:32px;border-radius:8px;background:rgba(255,45,85,.08);display:flex;align-items:center;justify-content:center;"><i class="fa-solid fa-box" style="color:var(--accent);font-size:.8rem;"></i></span>' +
-          '<div><div style="font-size:.88rem;font-weight:500;">' + label + '</div><div style="font-size:.72rem;color:var(--text-light);">' + escapeText(box.dataset.resultLabel) + '</div></div>' +
-          '</a>';
-      }).join('');
-    }
-
-    input.addEventListener('input', function () {
-      const q = (input.value || '').trim();
-      lastQuery = q;
-      if (timer) clearTimeout(timer);
-      if (q.length < 2) { hideBox(); return; }
-      timer = setTimeout(() => {
-        const params = new URLSearchParams(new FormData(input.form));
-        params.set('suggest', '1');
-        fetch('/products/?' + params, {
-          headers: { 'X-Requested-With': 'XMLHttpRequest' }
-        })
-          .then((r) => r.json())
-          .then((data) => {
-            if (lastQuery !== q) return;
-            renderSuggestions(data && data.results ? data.results : []);
-          })
-          .catch(() => { hideBox(); });
-      }, 250);
-    });
-
-    document.addEventListener('click', function (e) {
-      if (!box.contains(e.target) && e.target !== input) { hideBox(); }
-    });
-  })();
-</script>
 {% endblock %}

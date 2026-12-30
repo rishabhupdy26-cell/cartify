@@ -1,60 +1,54 @@
-{% load i18n %}
-<div class="ec-product-card">
-  <div class="ec-product-media">
-    {% with pimg=product.store_image %}
-    {% if pimg %}
-      <img src="{{ pimg.url }}" alt="{{ product.name }}" loading="lazy">
-    {% else %}
-      <div class="ec-product-no-img"><small>{% trans "Photo unavailable" %}</small></div>
-    {% endif %}
-    {% endwith %}
-
-    {% if flash_sale %}
-      <span class="ec-product-badge"><i class="fa-solid fa-bolt"></i> -{{ flash_sale.effective_discount_percent }}%</span>
-    {% elif product.discount_percent %}
-      <span class="ec-product-badge">-{{ product.discount_percent }}%</span>
-    {% elif show_new %}
-      <span class="ec-product-badge ec-product-badge-new">{% trans "New" %}</span>
-    {% endif %}
-
-    <a href="/wishlist/toggle/{{ product.id }}/" class="ec-product-wishlist-btn" data-wishlist-toggle title="{% trans 'Add to wishlist' %}">
-      <i class="fa-regular fa-heart"></i>
+{% load i18n humanize %}
+{% with p=product photo=product.store_image key=product.pk|stringformat:"s" deal=product.store_price %}
+<article class="product-card shop-card">
+  <div class="product-media">
+    <a href="{% url 'product_detail' p.slug %}" aria-label="{{ p.name }}">
+      {% if photo %}<img src="{{ photo.url }}" alt="{{ p.name }}" loading="lazy" decoding="async">
+      {% else %}<div class="no-img missing-photo"><i class="fa-regular fa-image" aria-hidden="true"></i><small>{% trans "Photo unavailable" %}</small></div>{% endif %}
     </a>
-
-    {% if not product.in_stock %}
-      <div class="ec-product-oos"><span>{% trans "Out of Stock" %}</span></div>
+    {% if not p.in_stock %}<span class="bb-discount sold">{% trans "Out of stock" %}</span>
+    {% elif flash_sale %}<span class="bb-discount">{{ flash_sale.effective_discount_percent }}% {% trans "off" %}</span>
+    {% elif deal.is_discounted %}<span class="bb-discount">{{ deal.discount_percent }}% {% trans "off" %}</span>
+    {% elif p.discount_percent %}<span class="bb-discount">{{ p.discount_percent }}% {% trans "off" %}</span>
+    {% elif show_new %}<span class="bb-discount">{% trans "New" %}</span>{% endif %}
+    <form method="post" action="{% url 'wishlist_toggle' p.pk %}">
+      {% csrf_token %}
+      <button type="submit" class="bb-wishlist-btn" aria-label="{% trans 'Wishlist' %} · {{ p.name }}" aria-pressed="{% if key in request.session.wishlist %}true{% else %}false{% endif %}" title="{% trans 'Toggle wishlist' %}">
+        <i class="{% if key in request.session.wishlist %}fa-solid{% else %}fa-regular{% endif %} fa-heart"></i>
+      </button>
+    </form>
+  </div>
+  <div class="product-card-body">
+    {% if p.category %}<a class="card-category" href="{% url 'product_list' %}?category={{ p.category.slug }}">{{ p.category.name }}</a>{% endif %}
+    <h3 class="product-card-title"><a href="{% url 'product_detail' p.slug %}">{{ p.name }}</a></h3>
+    <div class="card-amount">
+      {% if flash_sale %}<strong>₹{{ flash_sale.sale_price|intcomma }}</strong><del>₹{{ p.price|intcomma }}</del>
+      {% elif deal.is_discounted %}<strong>₹{{ deal.unit_price|intcomma }}</strong><del>₹{{ p.price|intcomma }}</del>
+      {% else %}<strong>₹{{ p.price|intcomma }}</strong>{% if p.discount_percent %}<del>₹{{ p.compare_price|intcomma }}</del>{% endif %}{% endif %}
+    </div>
+    {% if single == 1 %}
+      {% if p.in_stock %}<p class="stock-label"><i class="fa-solid fa-check"></i> {% trans "In stock" %}</p>{% endif %}
+      {% if p.store_description %}<p>{{ p.store_description|truncatewords:32 }}</p>{% endif %}
+      <a class="more-detail" href="{% url 'product_detail' p.slug %}">{% trans "View product details" %} →</a>
     {% endif %}
   </div>
-
-  <div class="ec-product-body">
-    <div class="ec-product-name"><a href="/product/{{ product.slug }}/">{{ product.name }}</a></div>
-    <div style="margin-top:4px">
-      {% if flash_sale %}
-        <span class="ec-product-price">&#8377;{{ flash_sale.sale_price }}</span>
-        <span class="ec-product-compare-price">&#8377;{{ product.price }}</span>
-        <span class="ec-product-discount">{{ flash_sale.effective_discount_percent }}% {% trans "off" %}</span>
-      {% else %}
-        <span class="ec-product-price">&#8377;{{ product.price }}</span>
-        {% if product.compare_price %}
-          <span class="ec-product-compare-price">&#8377;{{ product.compare_price }}</span>
-          {% if product.discount_percent %}
-            <span class="ec-product-discount">{{ product.discount_percent }}% {% trans "off" %}</span>
-          {% endif %}
-        {% endif %}
-      {% endif %}
+  <div class="product-card-footer">
+    {% if p.in_stock %}
+    <form method="post" action="{% url 'cart_add' p.pk %}">{% csrf_token %}
+      <input type="hidden" name="quantity" value="1">
+      {% if flash_sale %}<input type="hidden" name="flash_sale" value="{{ flash_sale.pk }}">{% endif %}
+      <button type="submit" class="btn btn-primary">{% trans "Add to Cart" %}</button>
+    </form>
+    <a href="{% url 'buy_now' p.pk %}{% if flash_sale %}?flash_sale={{ flash_sale.pk }}{% endif %}" class="bb-buy-now">{% trans "Buy Now" %}</a>
+    {% else %}<a href="{% url 'product_detail' p.slug %}" class="btn btn-outline">{% trans "View product" %}</a>{% endif %}
+    <div class="card-tools">
+      <button type="button" data-quick-view="{{ p.pk }}" data-name="{{ p.name }}" data-price="{% if flash_sale %}{{ flash_sale.sale_price|intcomma }}{% else %}{{ deal.unit_price|intcomma }}{% endif %}" data-img="{% if photo %}{{ photo.url }}{% endif %}" data-slug="{{ p.slug }}" aria-haspopup="dialog">
+        <i class="fa-regular fa-eye"></i> {% trans "Quick View" %}
+      </button>
+      <button type="button" data-compare-toggle="{{ p.pk }}" data-compare-name="{{ p.name }}" data-compare-img="{% if photo %}{{ photo.url }}{% endif %}">
+        <i class="fa-solid fa-code-compare"></i> <span>{% trans "Compare" %}</span>
+      </button>
     </div>
   </div>
-
-  <div class="ec-product-footer">
-    {% if product.in_stock %}
-      <form method="post" action="/cart/add/{{ product.id }}/" style="flex:1">
-        {% csrf_token %}
-        <input type="hidden" name="quantity" value="1">
-        <button type="submit" class="btn btn-primary btn-sm btn-block"><i class="fa-solid fa-cart-plus me-1"></i> {% trans "Add to Cart" %}</button>
-      </form>
-      <a href="/cart/buy-now/{{ product.id }}/" class="bb-buy-now">{% trans "Buy Now" %}</a>
-    {% else %}
-      <a href="/product/{{ product.slug }}/" class="btn btn-outline btn-sm btn-block"><i class="fa-solid fa-eye me-1"></i> {% trans "View" %}</a>
-    {% endif %}
-  </div>
-</div>
+</article>
+{% endwith %}

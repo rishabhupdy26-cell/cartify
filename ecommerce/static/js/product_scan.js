@@ -1,95 +1,70 @@
+// Camera access stays on device. Search only after the shopper submits the code.
 (() => {
-  const $ = (sel, root = document) => root.querySelector(sel);
-
-  // If you haven't placed the UI markup yet, exit quietly.
-  const btn = $('#bb-scan-products-btn');
-  const modal = $('#bb-scan-modal');
-  const closeBtn = $('#bb-scan-modal-close');
-  const video = $('#bb-scan-video');
-  const canvas = $('#bb-scan-canvas');
-  const status = $('#bb-scan-status');
-
-  if (!btn || !modal || !video || !canvas || !status) return;
-
-  let stream = null;
-  let scanning = false;
-
-  const setStatus = (txt, kind = 'info') => {
-    status.textContent = txt;
-    status.dataset.kind = kind;
-  };
-
-  const stopStream = async () => {
-    try {
-      if (stream) {
-        stream.getTracks().forEach(t => t.stop());
-      }
-    } catch (_) {}
-    stream = null;
-    scanning = false;
-  };
-
-  const startStream = async () => {
-    if (scanning) return;
-    scanning = true;
-
-    setStatus('Requesting camera permissions…', 'info');
-
-    try {
-      stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: 'environment' },
-        audio: false
-      });
-      video.srcObject = stream;
-      await video.play();
-      setStatus('Camera ready. Point at a product barcode.', 'success');
-    } catch (e) {
-      scanning = false;
-      setStatus('Camera access denied or unavailable.', 'error');
+  const button = document.getElementById('bb-scan-products-btn');
+  const modal = document.getElementById('bb-scan-modal');
+  if (!button || !modal) return;
+  const video = modal.querySelector('video');
+  const status = modal.querySelector('[role=status]');
+  const query = modal.querySelector('#scan-query');
+  let version = 0;
+  let timer;
+  function stop() {
+    version++;
+    clearTimeout(timer);
+    video.srcObject?.getTracks().forEach(track => track.stop());
+    video.srcObject = null;
+    video.hidden = true;
+  }
+  modal.addEventListener('close', stop);
+  window.addEventListener('pagehide', stop);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && modal.open) modal.close();
+  });
+  button.addEventListener('click', async () => {
+    modal.showModal();
+    query.value = '';
+    if (!window.BarcodeDetector || !navigator.mediaDevices?.getUserMedia) {
+      status.textContent = 'Camera scanning is unavailable in this browser. Enter the code or name below.';
+      query.focus();
+      return;
     }
-  };
-
-  const takeSnapshot = () => {
-    const ctx = canvas.getContext('2d');
-    const w = video.videoWidth || 640;
-    const h = video.videoHeight || 480;
-    canvas.width = w;
-    canvas.height = h;
-    ctx.drawImage(video, 0, 0, w, h);
-
-    setStatus('Frame captured. Processing...', 'info');
-  };
-
-  const showModal = () => {
-    modal.style.display = 'flex';
-    modal.classList.add('show');
-    document.body.style.overflow = 'hidden';
-    startStream();
-  };
-
-  const hideModal = () => {
-    modal.style.display = 'none';
-    modal.classList.remove('show');
-    document.body.style.overflow = '';
-    stopStream();
-  };
-
-  btn.addEventListener('click', (e) => {
-    e.preventDefault();
-    showModal();
+    const session = ++version;
+    const failed = () => {
+      if (version !== session) return;
+      stop();
+      status.textContent = 'Could not scan. Enter the code or product name below.';
+    };
+    status.textContent = 'Allow camera access to read a product barcode.';
+    try {
+      const detector = new BarcodeDetector();
+      const stream = await navigator.mediaDevices.getUserMedia({video: {facingMode: 'environment'}});
+      if (session !== version || !modal.open) {
+        stream.getTracks().forEach(track => track.stop());
+        return;
+      }
+      video.srcObject = stream;
+      video.hidden = false;
+      await video.play();
+      if (session !== version) return;
+      status.textContent = 'Hold the barcode in view or enter it below.';
+      async function detect() {
+        const codes = await detector.detect(video);
+        if (session !== version) return;
+        const code = codes.find(c => /^[a-z0-9._-]{1,120}$/i.test(c.rawValue));
+        if (!code) {
+          timer = setTimeout(() => detect().catch(failed), 350);
+          return;
+        }
+        stop();
+        query.value = code.rawValue;
+        status.textContent = 'Check the code, then select Search.';
+        query.focus();
+      }
+      await detect();
+    } catch { failed(); }
   });
-
-  closeBtn && closeBtn.addEventListener('click', hideModal);
-  modal.addEventListener('click', (e) => {
-    if (e.target === modal) hideModal();
+  query.addEventListener('input', () => {
+    stop();
+    status.textContent = 'Search the Cartify catalogue.';
   });
-
-  // Optional capture button (if you add it to markup later)
-  const snapBtn = $('#bb-scan-snapshot-btn');
-  snapBtn && snapBtn.addEventListener('click', (e) => {
-    e.preventDefault();
-    takeSnapshot();
-  });
-
 })();
-

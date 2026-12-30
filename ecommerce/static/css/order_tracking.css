@@ -1,160 +1,106 @@
-/* ==========================================================================
-   Order Tracking — Live Map Page Styles
-   Extracted from templates/order_tracking/track_order.html so styles live
-   in static/css per project structure conventions.
-   ========================================================================== */
+.shipment {max-width:1220px}
+.shipment header,.shipment-title {display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.8rem}
+.shipment header {margin-bottom:1.35rem}
+.shipment h1 {font-weight:650;font-size:clamp(1.8rem,4vw,2.4rem);letter-spacing:-.04em;margin:.35rem 0}
+.shipment h2 {font-size:1.15rem;font-weight:650;margin:0}
+.shipment p {font-size:.92rem;color:var(--text-light);margin:0}
+.shipment .eyebrow {font-size:.8rem;color:var(--accent)}
+.shipment-grid {display:grid;gap:1.5rem}
+.shipment-steps:only-child {grid-column:1/-1;max-width:680px;width:100%}
+.shipment-steps,.shipment-title,.map-description {padding:clamp(1rem,2vw,1.5rem)}
+.shipment-summary {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:1.35rem 0;margin-bottom:1.5rem}
+.arrival-info,.partner-info {display:flex;align-items:center;gap:clamp(.85rem,1.55vw,1.35rem);padding:.2rem clamp(1rem,2.5vw,2rem)}
+.arrival-info:only-child {grid-column:1/-1}
+.partner-info {border-inline-start:1px solid var(--border)}
+.shipment-summary h2 {font-size:.96rem;font-weight:500;color:var(--text-light);margin-bottom:.4rem}
+.shipment-summary strong {display:block;font-size:clamp(1.12rem,1.7vw,1.45rem);line-height:1.25;letter-spacing:-.03em}
+.shipment-summary p {margin-top:.32rem;line-height:1.45}
+.shipment-summary .arrival-hours {font-size:clamp(1.32rem,2.35vw,1.95rem);letter-spacing:-.035em}
+.shipment-summary .arrival-date {font-size:1rem;font-weight:500}
+.arrival-hours time {white-space:nowrap}
+.shipment-summary .overnight {font-size:1.1rem}
+.partner-avatar,.summary-symbol {display:grid;place-items:center;flex-shrink:0;background:var(--tint);color:var(--accent);width:3.7rem;height:3.7rem;border-radius:14px;font-size:1.8rem}
+.partner-avatar {border-radius:50%;height:4.35rem;width:4.35rem;overflow:hidden;font-weight:700}
+.partner-avatar img {width:100%;height:100%;object-fit:cover}
+.partner-call {margin-left:auto;white-space:nowrap;flex-shrink:0;gap:.6rem}
+.example-tag {display:inline-block;font-size:.74rem;font-weight:600;padding:.2rem .58rem;background:var(--tint);color:var(--accent);border-radius:99px;margin-left:.25rem}
+.shipment-grid {grid-template-columns:minmax(0,2fr) minmax(305px,1fr);align-items:stretch}
+.shipment-steps h2 {padding-block:.25rem 1.15rem;border-bottom:1px solid var(--border)}
+.shipment-steps ol {display:grid;grid-template-rows:repeat(5,minmax(65px,1fr));list-style:none;padding:0;margin:0;flex:1}
+.shipment-steps li {position:relative;display:flex;gap:1.1rem;align-items:center;font-size:1rem;font-weight:600}
+.shipment-steps li:not(:last-child)::before {content:"";position:absolute;top:50%;left:calc(1.1rem - 1.5px);height:100%;width:3px;background:var(--border)}
+.shipment-steps li.completed::before {background:var(--accent)}
+.shipment-steps li i {position:relative;flex:none;border-radius:50%;background:var(--bg0);display:grid;place-items:center;width:2.2rem;height:2.2rem;color:var(--text-light)}
+.shipment-steps li span {align-self:stretch;flex:1;display:flex;align-items:center}
+.shipment-steps li+li span {border-top:1px solid var(--border)}
+.shipment-steps li.active,.shipment-steps li.completed {color:var(--accent)}
+.shipment-steps .completed i {background:var(--action);color:white}
+.shipment-steps .active i {color:var(--accent);background:var(--tint);box-shadow:0 0 0 .35rem var(--tint)}
+.shipment-steps li.pending,.map-description small {color:var(--text-light)}
+.shipment-steps>p {margin-top:1rem}
+.shipment-title {padding-block:1rem}
+.shipment #tracking-refresh {font-size:.86rem;min-height:38px;padding:.5rem .7rem}
+.shipment [hidden] {display:none!important}
+.map-frame {position:relative;isolation:isolate;background:var(--bg0);border-block:1px solid var(--border)}
+.map-surface {position:relative;height:clamp(310px,38vh,430px);overflow:hidden}
+.map-surface img {position:absolute;width:256px;height:256px;max-width:none}
+.map-credit {display:block;background:var(--bg1);font-size:.68rem;color:var(--text-light);padding:.35rem .8rem;line-height:1.35}
+.map-controls {display:grid;position:absolute;top:12px;right:12px;border-radius:10px;background:var(--bg1);box-shadow:0 2px 8px #0003}
+.map-controls button {width:42px;height:42px;background:none;border:0;font:500 1.4rem var(--font);color:var(--text)}
+.map-controls button+button {border-top:1px solid var(--border)}
+.map-controls button:disabled {opacity:.4}
+.map-loading {position:absolute;inset:0;display:grid;place-items:center;text-align:center;background:var(--bg0);padding:2rem}
+.map-pin {position:absolute;display:grid;place-items:center;left:50%;top:50%;width:42px;height:42px;transform:translate(-50%,-50%);border-radius:50%;background:#b81745;color:white;border:3px solid white;box-shadow:0 2px 8px #0006}
+.map-pin.fa-house {background:#fff;color:#b81745;border-color:#b81745}
+.map-pin.stale {background:#525461}
+.map-description p {margin:.3rem 0}
+.map-description small {font-size:.8rem}
+@media(max-width:960px){
+  .partner-avatar,.summary-symbol {height:3rem;width:3rem;font-size:1.4rem}
+  .shipment-summary .partner-call {padding-inline:.85rem}
+}
+@media(max-width:850px){
+  .shipment-summary {grid-template-columns:minmax(0,1fr);padding:0;margin-bottom:1rem}
+  .arrival-info,.partner-info {padding:1.15rem}
+  .partner-info {border-inline-start:0;border-top:1px solid var(--border)}
+  .shipment-steps ol {grid-template-rows:repeat(5,65px)}
 
-/* --- Map container ------------------------------------------------------ */
-#tracking-map {
-  height: 550px !important;
-  min-height: 550px !important;
-  width: 100% !important;
-  border-radius: 12px;
-  z-index: 1;
-  background: #e5e7eb; /* neutral base visible only if tiles are unavailable */
-}
-.leaflet-container {
-  height: 550px !important;
-  width: 100% !important;
-  border-radius: 12px;
-  font-family: var(--font);
-}
-
-/* Live "refreshing" pulse badge shown over the map while polling */
-.live-badge {
-  position: absolute;
-  top: 14px;
-  right: 14px;
-  z-index: 500;
-  background: rgba(0, 0, 0, .65);
-  color: #fff;
-  font-size: .72rem;
-  font-weight: 600;
-  padding: 5px 12px;
-  border-radius: 999px;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  backdrop-filter: blur(6px);
-}
-.live-badge .live-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #00e676;
-  animation: live-pulse 1.4s infinite;
-}
-@keyframes live-pulse {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(0,230,118,.6); }
-  70% { box-shadow: 0 0 0 6px rgba(0,230,118,0); }
-}
-
-/* Map wrapper needs relative positioning so the live badge can overlay it */
-.map-wrapper { position: relative; }
-
-/* Fullscreen toggle button (top-left corner of the map) */
-.map-fullscreen-btn {
-  position: absolute;
-  top: 14px;
-  left: 14px;
-  z-index: 500;
-  background: #fff;
-  color: #1d1d1f;
-  border: none;
-  border-radius: 8px;
-  width: 36px;
-  height: 36px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 2px 8px rgba(0,0,0,.25);
-  cursor: pointer;
-}
-.map-wrapper.map-fullscreen #tracking-map,
-.map-wrapper.map-fullscreen .leaflet-container {
-  height: 100vh !important;
-  min-height: 100vh !important;
-  border-radius: 0;
-}
-.map-wrapper.map-fullscreen {
-  position: fixed;
-  inset: 0;
-  z-index: 2000;
-  background: #000;
+  .shipment-grid {grid-template-columns:100%;gap:1rem}
+  .shipment header {margin-bottom:1rem}
+  .shipment .map-surface {height:clamp(225px,32vh,320px)}
 }
 
-/* Clean fallback card shown inside the map area ONLY when the basemap
-   provider cannot serve tiles (or Leaflet itself failed to load). It sits
-   above the map (which forms its own stacking context at z-index 1) but
-   below the LIVE badge / fullscreen button (z-index 500), and ignores
-   pointer events so the map can still be dragged and zoomed. */
-.map-fallback {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  z-index: 450;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  max-width: calc(100% - 32px);
-  padding: 12px 16px;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, .95);
-  color: #1d1d1f;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, .18);
-  font-size: .85rem;
-  text-align: left;
-  pointer-events: none;
-}
-.map-fallback[hidden] { display: none !important; }
-.map-fallback i { font-size: 1.4rem; color: var(--accent); flex-shrink: 0; }
-.map-fallback strong { display: block; font-weight: 600; }
-.map-fallback span { display: block; color: var(--text-light); font-size: .78rem; margin-top: 2px; }
-
-/* --- Order status timeline ------------------------------------------------ */
-.status-timeline { position: relative; padding: 0; margin: 0; list-style: none; }
-.status-timeline li { display: flex; align-items: flex-start; gap: 14px; padding: 10px 0; position: relative; }
-.status-timeline li:not(:last-child)::before { content: ''; position: absolute; left: 15px; top: 38px; bottom: -10px; width: 2px; background: var(--border); }
-.status-timeline li.completed:not(:last-child)::before { background: var(--success); }
-.status-timeline .status-icon { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: .8rem; flex-shrink: 0; background: var(--bg0); color: var(--text-light); border: 2px solid var(--border); transition: all .3s; }
-.status-timeline li.completed .status-icon { background: var(--success); color: #fff; border-color: var(--success); }
-.status-timeline li.active .status-icon { background: var(--accent); color: #fff; border-color: var(--accent); box-shadow: 0 0 0 4px rgba(255,45,85,.15); animation: pulse-dot 2s infinite; }
-.status-timeline .status-text { flex: 1; }
-.status-timeline .status-text h4 { margin: 0; font-size: .9rem; font-weight: 600; }
-.status-timeline .status-text p { margin: 2px 0 0; font-size: .78rem; color: var(--text-light); }
-
-@keyframes pulse-dot { 0%, 100% { box-shadow: 0 0 0 4px rgba(255,45,85,.15); } 50% { box-shadow: 0 0 0 8px rgba(255,45,85,.08); } }
-
-/* --- Driver card ---------------------------------------------------------- */
-.driver-card { background: var(--bg1); border-radius: var(--radius-sm); padding: 1rem; display: flex; align-items: center; gap: 14px; }
-.driver-avatar { width: 52px; height: 52px; border-radius: 50%; background: linear-gradient(135deg, var(--accent), #ff6b8a); display: flex; align-items: center; justify-content: center; color: #fff; font-size: 1.2rem; flex-shrink: 0; overflow: hidden; }
-.driver-info h4 { margin: 0; font-size: .92rem; font-weight: 600; }
-.driver-info p { margin: 2px 0 0; font-size: .8rem; color: var(--text-light); }
-
-/* --- ETA / distance / speed cards ----------------------------------------- */
-.eta-card { background: linear-gradient(135deg, rgba(255,45,85,.08), rgba(255,45,85,.02)); border: 1px solid rgba(255,45,85,.12); border-radius: var(--radius-sm); padding: 1rem; text-align: center; }
-.eta-card .eta-value { font-size: 1.6rem; font-weight: 800; color: var(--accent); }
-.eta-card .eta-label { font-size: .78rem; color: var(--text-light); margin-top: 2px; }
-
-/* --- Progress bar ---------------------------------------------------------- */
-.progress-track { height: 6px; border-radius: 3px; background: var(--bg0); overflow: hidden; }
-.progress-track .progress-fill { height: 100%; border-radius: 3px; background: linear-gradient(90deg, var(--accent), #ff6b8a); transition: width .8s ease; }
-
-.delivery-truck { font-size: 1.8rem; animation: truck-bounce 1s ease infinite; display: inline-block; }
-@keyframes truck-bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
-
-.info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.info-item { background: var(--bg1); border-radius: var(--radius-xs); padding: 10px 12px; }
-.info-item .info-label { font-size: .72rem; color: var(--text-light); text-transform: uppercase; letter-spacing: .5px; }
-.info-item .info-value { font-size: .9rem; font-weight: 600; margin-top: 2px; }
-
-@media (max-width: 992px) {
-  .tracking-grid { grid-template-columns: 1fr !important; }
+@media(max-width:480px) {
+  .shipment header {gap:.5rem}
+  .shipment header h1 {font-size:1.7rem}
+  .shipment header .btn {min-height:36px;padding:.35rem 0;background:none;border:0;text-decoration:underline;text-underline-offset:4px}
+  .partner-info {display:grid;grid-template-columns:auto minmax(0,1fr);gap:.65rem .85rem}
+  .shipment-summary .partner-call {grid-column:2;justify-self:start;margin-left:0}
+  .partner-avatar,.summary-symbol {height:2.5rem;width:2.5rem;font-size:1.15rem}
+  .arrival-info,.partner-info {padding:1rem}
+  .shipment-summary h2 {font-size:.85rem}
+  .shipment-summary .arrival-hours {font-size:clamp(1rem,5vw,1.35rem)}
+  .shipment-summary .arrival-date {font-size:.9rem}
+  .shipment-summary strong {font-size:1.04rem}
+  .shipment-summary .example-tag {margin:0}
+  .shipment-summary p {font-size:.85rem}
 }
 
-@media (max-width: 768px) {
-  #tracking-map { height: 350px !important; min-height: 350px !important; }
-  .leaflet-container { height: 350px !important; }
-  .info-grid { grid-template-columns: 1fr; }
+.shipment .order-tick {color:var(--success);font-size:.78em;vertical-align:.06em}
+.receipt-grid {display:grid;grid-template-columns:minmax(0,2fr) minmax(305px,1fr);gap:1.5rem;margin:1.5rem 0 1rem;scroll-margin-top:11rem}
+.receipt-card {min-width:0;padding:clamp(1rem,2vw,1.5rem);overflow-wrap:anywhere}
+.receipt-card h2 {margin-bottom:1rem}
+.receipt-card h2:not(:first-child) {margin-top:1.4rem}
+.receipt-card p {margin-top:.3rem}
+.receipt-line {display:grid;grid-template-columns:52px minmax(0,1fr) auto;align-items:center;gap:1rem;padding:1rem 0;border-top:1px solid var(--border)}
+.receipt-line img,.receipt-line>i {display:grid;place-items:center;width:52px;height:52px;object-fit:contain;border-radius:.6rem;background:var(--bg0);color:var(--text-light)}
+.receipt-total,.receipt-actions {display:flex;align-items:center;gap:.75rem;flex-wrap:wrap;margin-top:1rem}
+.receipt-total {border-top:1px solid var(--border);padding-top:1rem;justify-content:space-between;font-size:1.1rem}
+@media(max-width:850px) {
+  .receipt-grid {grid-template-columns:minmax(0,1fr);gap:1rem;margin-top:1rem}
+  .receipt-actions .btn {flex:1 1 150px}
+}
+@media(max-width:480px) {
+  .receipt-line {grid-template-columns:52px minmax(0,1fr);gap:.4rem .9rem}
+  .receipt-line>strong {grid-column:2}
 }

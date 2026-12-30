@@ -1,8 +1,8 @@
 {% extends "base.html" %}
 {% load static %}
 {% block title %}UPI Payment · {{ order.order_number }} · Cartify{% endblock %}
-{% block extra_css %}<link rel="stylesheet" href="{% static 'css/upi-payment.css' %}">{% endblock %}
-{% block extra_js %}<script src="{% static 'js/upi-payment.js' %}" defer></script>{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/upi-payment.css' %}">{% if steps %}<link rel="stylesheet" href="{% static 'css/order_tracking.css' %}">{% endif %}{% endblock %}
+{% block extra_js %}<script src="{% static 'js/upi-payment.js' %}" defer></script>{% if show_map %}<script defer src="{% static 'js/order_tracking.js' %}"></script>{% endif %}{% endblock %}
 {% block content %}
 <div class="container page upi-page">
   <nav class="upi-actions" aria-label="Payment navigation"><a href="{% url 'payment_history' %}">My Payments</a><a href="{% url 'order_detail' order.pk %}">Order details</a></nav>
@@ -11,8 +11,22 @@
     <p>{{ order.order_number }}{% if order.payment_demo %} · <strong>Demo Mode</strong>{% endif %}</p>
     {% if payment.customer_message %}<p class="upi-notice" role="status">{{ payment.customer_message }}</p>{% endif %}
     {% if error %}<p class="upi-notice" role="alert">{{ error }}</p>{% endif %}
+    {% if watch_review %}
+    <p data-review-url="{% url 'upi_review_state' order.pk %}" role="status">
+      <span>Checking for payment updates automatically.</span> <a href="{% url 'upi_payment' order.pk %}">Refresh payment status</a>
+    </p>
+    {% endif %}
   </header>
-  <div class="upi-grid">
+  {% if steps %}
+  <div class="shipment">
+    <header>
+      <h2>Order {{ order.order_number }} · {{ order.get_status_display }}</h2>
+      <a href="#payment-details" class="btn btn-outline">View payment details</a>
+    </header>
+    {% include "order_tracking/_panel.html" %}
+  </div>
+  {% endif %}
+  <div class="upi-grid" id="payment-details" style="scroll-margin-top:11rem">
     <div class="upi-stack">
       <section class="card upi-panel">
         <h2>{% if active %}Scan &amp; Pay{% else %}Payment status{% endif %}</h2>

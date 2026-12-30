@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% load i18n %}
+{% load i18n humanize %}
 {% block title %}{% trans "My Wishlist" %} - Cartify{% endblock %}
 {% block content %}
 <div class="container page">
@@ -9,29 +9,27 @@
         <i class="fa-solid fa-heart me-2" style="color:var(--accent);"></i>{% trans "My Wishlist" %}
       </h1>
       <p style="color:var(--text-light);margin:4px 0 0;font-size:.85rem;">
-        {{ products|length }} {% trans "items saved" %}
+        {% blocktrans count quantity=products|length %}{{ quantity }} item saved{% plural %}{{ quantity }} items saved{% endblocktrans %}
       </p>
     </div>
     <a href="/products/" class="btn btn-outline"><i class="fa-solid fa-store me-1"></i> {% trans "Browse Products" %}</a>
   </div>
 
   {% if products and products|length > 0 %}
-    <div class="grid-3" data-aos="fade-up">
+    <div class="grid-3 saved-grid" data-aos="fade-up">
       {% for p in products %}
         <div class="product-card">
           <div class="product-media">
             {% with pimg=p.store_image %}
               <a href="/product/{{ p.slug }}/">
-                {% if pimg %}<img src="{{ pimg.url }}" alt="{{ p.name }}">
-                {% else %}<div class="no-img"><i class="fa-solid fa-box-open"></i></div>{% endif %}
+                {% if pimg %}<img loading="lazy" src="{{ pimg.url }}" alt="{{ p.name }}">
+                {% else %}<div class="no-img missing-photo"><i class="fa-regular fa-image"></i><small>{% trans "Photo unavailable" %}</small></div>{% endif %}
               </a>
             {% endwith %}
-            {% if p.discount_percent > 0 %}
+            {% if p.store_price.is_discounted %}<span class="bb-discount">{{ p.store_price.discount_percent }}% {% trans "off" %}</span>
+            {% elif p.discount_percent > 0 %}
               <span class="bb-discount">-{{ p.discount_percent }}%</span>
             {% endif %}
-            <div class="bb-wishlist-btn active">
-              <i class="fa-solid fa-heart"></i>
-            </div>
             {% if not p.in_stock %}
               <div class="bb-oos-overlay"><span>{% trans "Out of Stock" %}</span></div>
             {% endif %}
@@ -39,20 +37,21 @@
           <div class="product-card-body">
             <div class="product-card-title"><a href="/product/{{ p.slug }}/">{{ p.name }}</a></div>
             <div style="margin-top:4px;">
-              <span class="product-card-price">₹{{ p.price }}</span>
-              {% if p.compare_price %}
-                <span class="product-card-compare">₹{{ p.compare_price }}</span>
+              <span class="product-card-price">₹{{ p.store_price.unit_price|intcomma }}</span>
+              {% if p.store_price.is_discounted %}<del>₹{{ p.price|intcomma }}</del>
+              {% elif p.discount_percent %}
+                <span class="product-card-compare">₹{{ p.compare_price|intcomma }}</span>
               {% endif %}
             </div>
           </div>
           <div class="product-card-footer">
-            <a href="/wishlist/remove/{{ p.id }}/" class="btn btn-outline btn-sm" style="flex:1;">
-              <i class="fa-regular fa-trash-can me-1"></i> {% trans "Remove" %}
-            </a>
-            <a href="/wishlist/move-to-cart/{{ p.id }}/" class="btn btn-primary btn-sm" style="flex:1;">
-              <i class="fa-solid fa-cart-plus me-1"></i> {% trans "Move to Cart" %}
-            </a>
+            <form method="post" action="{% url 'wishlist_remove' p.pk %}">{% csrf_token %}
+              <button class="btn btn-outline btn-sm">{% trans "Remove" %}</button>
+            </form>
             {% if p.in_stock %}
+            <form method="post" action="{% url 'wishlist_move_to_cart' p.pk %}">{% csrf_token %}
+              <button class="btn btn-primary btn-sm">{% trans "Move to Cart" %}</button>
+            </form>
             <a href="/cart/buy-now/{{ p.id }}/" class="bb-buy-now">{% trans "Buy Now" %}</a>
             {% endif %}
           </div>

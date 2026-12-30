@@ -35,6 +35,10 @@
       if (!shopLinks.contains(event.target) && !shopToggle.contains(event.target)) setShopMenu(false);
       if (!languageDropdown.contains(event.target) && !languageToggle.contains(event.target)) setLanguages(false);
     });
+    document.addEventListener('focusin', e => {
+      if (!shopLinks.contains(e.target) && e.target !== shopToggle) setShopMenu(false);
+      if (!languageDropdown.contains(e.target) && e.target !== languageToggle) setLanguages(false);
+    });
     nav.addEventListener('keydown', (event) => {
       if (event.key !== 'Escape') return;
       if (languageDropdown.classList.contains('show')) {
@@ -51,6 +55,7 @@
   const toggle = $('#bb-theme-toggle');
   const root = document.documentElement;
   const applyTheme = (t) => {
+    toggle?.setAttribute('aria-pressed', String(t === 'dark'));
     if (t === 'dark') {
       root.setAttribute('data-theme', 'dark');
       if (toggle) toggle.innerHTML = '<i class="fa-solid fa-sun"></i>';
@@ -140,7 +145,7 @@
         <div class="bb-toast-title">
           <i class="fa-solid ${toastIconByTag(tag)}"></i>
           <span>${toastTitleByTag(tag)}</span>
-          <button class="bb-toast-close" onclick="this.parentElement.parentElement.remove()"><i class="fa-solid fa-xmark"></i></button>
+          <button class="bb-toast-close" aria-label="Dismiss" onclick="this.parentElement.parentElement.remove()"><i class="fa-solid fa-xmark"></i></button>
         </div>
         <div class="bb-toast-body"></div>
       `;
@@ -168,7 +173,7 @@
       <div class="bb-toast-title">
         <i class="fa-solid ${toastIconByTag(type)}"></i>
         <span>${toastTitleByTag(type)}</span>
-        <button class="bb-toast-close" onclick="this.parentElement.parentElement.remove()"><i class="fa-solid fa-xmark"></i></button>
+        <button class="bb-toast-close" aria-label="Dismiss" onclick="this.parentElement.parentElement.remove()"><i class="fa-solid fa-xmark"></i></button>
       </div>
       <div class="bb-toast-body"></div>
     `;
@@ -182,24 +187,28 @@
     }, duration);
   };
 
-  // === QUICK VIEW MODAL ===
-  const modal = $('.bb-modal');
-  if (modal) {
-    const closeBtn = modal.querySelector('.bb-modal-close');
-    const hide = () => { modal.style.display = 'none'; document.body.style.overflow = ''; };
-    if (closeBtn) closeBtn.addEventListener('click', hide);
-    modal.addEventListener('click', (e) => { if (e.target === modal) hide(); });
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && modal.style.display !== 'none') hide();
+  for (const dialog of $$('dialog.shop-dialog')) {
+    dialog.addEventListener('click', event => {
+      if (event.target !== dialog) return;
+      const box = dialog.getBoundingClientRect();
+      if (event.clientX < box.left || event.clientX > box.right ||
+          event.clientY < box.top || event.clientY > box.bottom) dialog.close();
     });
   }
-
-  // === WISHLIST TOGGLE UI ===
-  document.addEventListener('click', function(e) {
-    const toggleBtn = e.target.closest('[data-wishlist-toggle]');
-    if (!toggleBtn) return;
-    toggleBtn.classList.toggle('active');
-  });
+  const mainImage = $('#mainProductImage');
+  if (mainImage) {
+    const viewer = $('#photo-viewer');
+    mainImage.closest('button').addEventListener('click', () => {
+      $('img', viewer).src = mainImage.src;
+      viewer.showModal();
+    });
+    for (const thumb of $$('[data-gallery]')) {
+      thumb.addEventListener('click', () => {
+        mainImage.src = $('img', thumb).src;
+        $$('[data-gallery]').forEach(item => item.setAttribute('aria-pressed', String(item === thumb)));
+      });
+    }
+  }
 
   // === PRODUCT QUICK VIEW DATA-ATTRIB ===
   document.addEventListener('click', function(e) {
@@ -210,12 +219,10 @@
     const price = qvBtn.getAttribute('data-price') || '';
     const img = qvBtn.getAttribute('data-img') || '';
     
-    const qvModal = document.querySelector('#bb-scan-modal');
+    const qvModal = document.querySelector('#quick-view');
     if (!qvModal) return;
     
-    const titleEl = qvModal.querySelector('.bb-modal-title');
     const bodyEl = qvModal.querySelector('.bb-modal-body');
-    if (titleEl) titleEl.textContent = 'Quick View';
     if (bodyEl) {
       const panel = document.createElement('div');
       panel.className = 'quick-product';
@@ -247,7 +254,6 @@
       bodyEl.replaceChildren(panel);
     }
 
-    qvModal.style.display = 'flex';
-    document.body.style.overflow = 'hidden';
+    qvModal.showModal();
   });
 })();

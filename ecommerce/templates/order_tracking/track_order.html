@@ -1,42 +1,24 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n static tz %}
 {% block title %}Order status · Cartify{% endblock %}
 {% block extra_css %}
-<style>
-.status-sheet{max-width:680px;margin:clamp(1rem,5vw,4rem) auto;padding:clamp(1rem,4vw,2rem);color:var(--text)}
-.status-sheet h1{font-size:clamp(1.6rem,4vw,2.2rem);margin:.6rem 0;font-weight:800}
-.status-sheet ol{list-style:none;padding:0;margin:1.6rem 0}
-.status-sheet li{display:flex;gap:1rem;align-items:center;padding:.85rem 0;border-top:1px solid var(--border)}
-.status-sheet li i{border-radius:50%;background:var(--bg0);display:grid;place-items:center;width:2.4rem;height:2.4rem}
-.status-sheet li[aria-current] i{color:white;background:#b51949}
-.status-sheet small{margin-left:auto}
-</style>
+<link rel="stylesheet" href="{% static 'css/order_tracking.css' %}">
 {% endblock %}
 {% block content %}
-<div class="container page">
-  <section class="card status-sheet">
-    <strong>{{ order.order_number }}</strong>
-    <h1>{{ order.get_status_display }}</h1>
-    <p>Order updated {{ order.updated_at|date:"j M Y, g:i A T" }}</p>
-    {% if order.status == 'cancelled' %}
-      <p>This order was cancelled.</p>
-    {% else %}
-      <ol aria-label="Order progress">
-        {% for step in steps %}
-        <li {% if step.state == 'active' %}aria-current="step"{% endif %}>
-          <i class="fa-solid {{ step.icon }}" aria-hidden="true"></i>
-          {{ step.label }} <small>{{ step.state|capfirst }}</small>
-        </li>
-        {% endfor %}
-      </ol>
-      {% if order.status != 'delivered' %}
-        <p>{% if estimate %}Estimated delivery {{ estimate|date:"j M Y, g:i A T" }}{% else %}No confirmed delivery estimate yet.{% endif %}</p>
-      {% endif %}
-    {% endif %}
-    <p>Refresh this page to check for new order updates.</p>
+<div class="container page shipment">
+  <header>
+    <div>
+      <p class="eyebrow">{% if preview %}Demo order{% else %}{% trans "Order" %} {{ order.order_number }}{% endif %}</p>
+      <h1>{{ order.get_status_display }}</h1>
+      <p>{% if preview %}Sample delivery window, courier and map locations{% else %}Order updated {{ order.updated_at|date:"j M Y, g:i A T" }}{% endif %}</p>
+    </div>
     {% if order.user_id and request.user.pk == order.user_id %}
       <a href="{% url 'order_detail' order.pk %}" class="btn btn-outline">View order details</a>
     {% else %}<a href="{% url 'home' %}" class="btn btn-outline">Continue shopping</a>{% endif %}
-  </section>
+  </header>
+  {% include "order_tracking/_panel.html" %}
 </div>
+{% endblock %}
+{% block extra_js %}
+{% if show_map %}<script defer src="{% static 'js/order_tracking.js' %}"></script>{% endif %}
 {% endblock %}

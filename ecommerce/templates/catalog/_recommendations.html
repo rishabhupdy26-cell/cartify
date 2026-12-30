@@ -1,4 +1,4 @@
-{% load i18n %}
+{% load i18n humanize %}
 {% if recommendations.products %}
 <section class="store-picks" aria-labelledby="picks-title">
   <header>
@@ -37,8 +37,8 @@
         </div>
       </a>
       <div class="pick-price">
-        <strong>₹{{ item.store_price.unit_price }}</strong>
-        {% if item.store_price.is_discounted %}<del>₹{{ item.price }}</del>{% endif %}
+        <strong>₹{{ item.store_price.unit_price|intcomma }}</strong>
+        {% if item.store_price.is_discounted %}<del>₹{{ item.price|intcomma }}</del>{% endif %}
       </div>
       <div class="pick-actions">
         <form method="post" action="{% url 'cart_add' item.pk %}">

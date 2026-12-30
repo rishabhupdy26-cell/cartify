@@ -1,3 +1,5 @@
+from django.core.exceptions import ValidationError
+from django.core.validators import RegexValidator
 from django.db import models
 from orders.models import Order
 
@@ -5,6 +7,11 @@ from orders.models import Order
 class DeliveryAgent(models.Model): 
     name = models.CharField(max_length=200)
     phone = models.CharField(max_length=20)
+    dispatch_phone = models.CharField(
+        "Customer-facing phone", max_length=16, blank=True,
+        validators=[RegexValidator(r"^\+?[0-9]{7,15}$", "Use 7–15 digits, optionally prefixed with +.")],
+        help_text="Optional approved contact or relay number for customers during delivery. Leave private numbers out.",
+    )
     email = models.EmailField(blank=True)
     vehicle_number = models.CharField(max_length=50, blank=True, help_text="Delivery vehicle registration number")
     vehicle_type = models.CharField(max_length=50, default='Bike', choices=[
@@ -74,7 +81,14 @@ class OrderTracking(models.Model):
     delivery_longitude = models.FloatField(null=True, blank=True)
     
     details_confirmed = models.BooleanField(default=False, help_text='Only enable after checking the assigned agent and delivery estimate.')
+    window_start = models.DateTimeField(
+        "Delivery window start", null=True, blank=True,
+        help_text="Optional. Set the estimated delivery time below to the end of this window.",
+    )
     estimated_delivery_time = models.DateTimeField(null=True, blank=True)
+    destination_confirmed = models.BooleanField(
+        default=False, help_text="Show the destination pin only after verifying both coordinates for this order.",
+    )
     driver_notes = models.TextField(blank=True)
     
     created_at = models.DateTimeField(auto_now_add=True)
@@ -82,6 +96,26 @@ class OrderTracking(models.Model):
 
     class Meta:
         ordering = ['-created_at']
+        constraints = [
+            models.CheckConstraint(
+                condition=(models.Q(window_start__isnull=True)
+                           | (models.Q(estimated_delivery_time__isnull=False)
+                              & models.Q(window_start__lt=models.F("estimated_delivery_time")))),
+                name="tracking_window_in_order",
+            )
+        ]
+
+    def clean(self):
+        super().clean()
+        if self.window_start and (not self.estimated_delivery_time or self.window_start >= self.estimated_delivery_time):
+            raise ValidationError("A delivery window needs an end time after its start.")
+        if self.destination_confirmed and not self.valid_destination:
+            raise ValidationError("Enter valid delivery coordinates before confirming the destination.")
+
+    @property
+    def valid_destination(self):
+        return (self.delivery_latitude is not None and -85 <= self.delivery_latitude <= 85
+                and self.delivery_longitude is not None and -180 <= self.delivery_longitude <= 180)
 
     def __str__(self):
         return f"Tracking for Order #{self.order.id} - {self.get_status_display()}"

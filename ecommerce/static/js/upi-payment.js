@@ -32,3 +32,39 @@
     }
   });
 })();
+
+// Verification happens in the staff dashboard. Keep the receipt in sync without
+// resubmitting the evidence form or interrupting an edit.
+(() => {
+  const notice = document.querySelector('[data-review-url]');
+  if (!notice) return;
+  const label = notice.querySelector('span');
+  const form = document.querySelector('.upi-form');
+  let changed = false;
+  form?.addEventListener('input', () => { changed = true; });
+  async function poll() {
+    if (!document.hidden) {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 8000);
+      try {
+        const response = await fetch(notice.dataset.reviewUrl, {
+          cache: 'no-store', signal: controller.signal, redirect: 'error'
+        });
+        if (!response.ok) throw Error();
+        const state = await response.json();
+        if (state.reviewing === false) {
+          label.textContent = 'Your payment status has changed.';
+          if (!changed) location.replace(notice.querySelector('a').href);
+          return;
+        }
+        label.textContent = 'Checking for payment updates automatically.';
+      } catch {
+        label.textContent = 'Could not check payment status. Retrying shortly.';
+      } finally {
+        clearTimeout(timeout);
+      }
+    }
+    setTimeout(poll, 15000);
+  }
+  setTimeout(poll, 15000);
+})();

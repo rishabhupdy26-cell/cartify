@@ -116,3 +116,87 @@ class CatalogIntegrityTests(TestCase):
         self.assertEqual(summary['lowest'], 900)
         self.assertIsNone(summary['best'])
         self.assertIsNone(summary['savings'])
+
+
+class ShoppingJourneyTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.category = Category.objects.create(name='Studio')
+        cls.item = Product.objects.create(
+            category=cls.category, name='Travel Bag', stock=1, price='1250.50',
+            comparison_attributes={'gtin': '0123456789012', 'sku': 'BAG-08'},
+        )
+        cls.empty = Product.objects.create(category=cls.category, name='Large Bag', stock=0, price=1300)
+
+    def test_single_search_filters_and_invalid_bounds(self):
+        page = self.client.get(reverse('product_list'), {
+            'q': 'Bag', 'category': self.category.slug, 'price_min': '1250.50',
+            'price_max': '1400', 'in_stock': '1',
+        })
+        self.assertEqual(list(page.context['products']), [self.item])
+        self.assertContains(page, 'role="search"', count=1)
+        self.assertContains(page, 'id="quick-view"')
+        self.assertContains(page, 'id="bb-scan-modal"')
+        self.assertContains(page, '1 product')
+        for low, high in [('9', '3'), ('abc', '1'), ('-1', '0')]:
+            page = self.client.get(reverse('product_list'), {'price_min': low, 'price_max': high})
+            self.assertContains(page, 'Check your price range')
+            self.assertNotContains(page, 'data-quick-view=')
+
+    def test_identifier_search_and_suggestions_agree(self):
+        for query in ['0123456789012', 'BAG-08']:
+            params = {'q': query}
+            page = self.client.get(reverse('product_list'), params)
+            self.assertEqual(list(page.context['products']), [self.item])
+            suggestions = self.client.get(reverse('product_list'), dict(params, suggest='1'),
+                                          HTTP_X_REQUESTED_WITH='XMLHttpRequest')
+            self.assertEqual([row['id'] for row in suggestions.json()['results']], [self.item.pk])
+
+    def test_promotion_price_on_product_card_and_saved_list(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        from promotions.models import Offer
+
+        Offer.objects.create(product=self.item, discount_percent=20, end_date=timezone.now() + timedelta(days=1))
+        self.client.post(reverse('wishlist_toggle', args=[self.item.pk]))
+        for route in ('home', 'product_list', 'wishlist'):
+            self.assertContains(self.client.get(reverse(route)), '₹1,000.40')
+
+    def test_saved_items_are_kept_when_unavailable_or_already_at_limit(self):
+        for item in (self.empty, self.item):
+            self.client.post(reverse('wishlist_toggle', args=[item.pk]))
+            move = reverse('wishlist_move_to_cart', args=[item.pk])
+            self.assertEqual(self.client.get(move).status_code, 405)
+            if item.in_stock:
+                self.client.post(reverse('cart_add', args=[item.pk]))
+            self.assertRedirects(self.client.post(move), reverse('wishlist'))
+            self.assertIn(str(item.pk), self.client.session['wishlist'])
+        self.assertNotIn(str(self.empty.pk), self.client.session['cart'])
+        self.assertEqual(self.client.session['cart'][str(self.item.pk)]['quantity'], 1)
+
+    def test_successful_move_and_checkout_controls(self):
+        self.client.post(reverse('wishlist_toggle', args=[self.item.pk]))
+        self.assertRedirects(self.client.post(reverse('wishlist_move_to_cart', args=[self.item.pk])), reverse('cart'))
+        self.assertNotIn(str(self.item.pk), self.client.session['wishlist'])
+        page = self.client.get('/orders/checkout/')
+        self.assertContains(page, 'form="checkoutForm" id="place-order"', count=1)
+        self.assertContains(page, 'for="checkout-address"')
+        self.assertLess(page.content.index(b'id="checkoutTotal"'), page.content.index(b'id="place-order"'))
+
+    def test_empty_sale_page_has_no_active_offer_banner(self):
+        page = self.client.get(reverse('flash_sales'))
+        self.assertContains(page, 'No active flash sales right now')
+        self.assertNotContains(page, 'class="fs-hero"')
+        self.assertNotContains(page, 'class="fs-category-bar"')
+
+    def test_wrong_legacy_photo_does_not_hide_correct_gallery_or_replacement(self):
+        from .models import MISASSIGNED_PHOTOS
+
+        slug = 'blender-1000w'
+        product = Product.objects.create(name='Blender 1000W', slug=slug, stock=2, price='800',
+                                         image=MISASSIGNED_PHOTOS[slug])
+        self.assertIsNone(product.store_image)
+        ProductImage.objects.create(product=product, image='products/verified-photo.jpg')
+        self.assertEqual(product.store_image.name, 'products/verified-photo.jpg')
+        product.image = 'products/updated-photo.jpg'
+        self.assertEqual(len(product.store_images), 2)

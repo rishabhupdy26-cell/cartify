@@ -12,6 +12,7 @@ from django.utils.translation import gettext as _
 from cart.cart import Cart
 from catalog.models import Product
 from payments.razorpay import configured as razorpay_configured
+from order_tracking.views import tracking_context
 from payments import upi
 from payments.models import UPIConfiguration
 from .models import Order, OrderItem
@@ -35,8 +36,10 @@ def _order_destination(order):
     return redirect('order_success', order_id=order.pk)
 
 
-def customer_order(request, order_id, *, lock=False):
+def customer_order(request, order_id, *, lock=False, with_tracking=False):
     orders = Order.objects.select_for_update() if lock else Order.objects
+    if with_tracking:
+        orders = orders.select_related('tracking__agent')
     order = get_object_or_404(orders, id=order_id)
     owned = order.user_id is not None and order.user_id == request.user.pk
     guest = order.user_id is None and (
@@ -298,15 +301,17 @@ def checkout_view(request):
 
 @never_cache
 def order_success_view(request, order_id):
-    order = customer_order(request, order_id)
+    order = customer_order(request, order_id, with_tracking=True)
     if order.payment_method != 'cod' and order.payment_status != 'paid':
         return redirect('upi_payment' if order.payment_method == 'upi' else 'payment', order_id=order.pk)
-    tracking = getattr(order, 'tracking', None)
-    return render(request, 'orders/order_success.html', {
+    response = render(request, 'orders/order_success.html', {
         'order': order,
         'receipt_items': order.items.select_related('product').prefetch_related('product__images'),
-        'estimated_delivery': tracking.estimated_delivery_time if tracking and tracking.details_confirmed else None,
+        **(tracking_context(request, order, checkout=True) if order.can_track else {}),
     })
+    response['Referrer-Policy'] = 'no-referrer'
+    response['X-Robots-Tag'] = 'noindex'
+    return response
 
 @login_required
 def my_orders_view(request):

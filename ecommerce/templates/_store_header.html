@@ -5,13 +5,17 @@
       <i class="fa-solid fa-bag-shopping" aria-hidden="true"></i> Cartify
     </a>
 
-    <form class="nav-search" role="search" action="{% url 'product_list' %}" method="get">
+    <form class="nav-search" role="search" action="{% if price_comparison %}{% url 'market_catalog' %}{% else %}{% url 'product_list' %}{% endif %}"  method="get">
       <button class="bb-search-submit" type="submit" aria-label="{% trans 'Submit product search' %}">
         <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
       </button>
-      <input type="text" name="q" id="navSearchInput" aria-label="{% trans 'Search products' %}"
+      <input type="search" name="q" id="navSearchInput" value="{{ search|default:'' }}" autocomplete="off"
+             role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="suggestionsBox"  aria-label="{% trans 'Search products' %}"
              placeholder="{% trans 'Search products...' %}" data-search-prefix="{% trans 'Search for' %}"
              data-search-prompts="{% url 'search_prompts' %}">
+      <div id="suggestionsBox" role="listbox" aria-label="{% trans 'Product suggestions' %}" hidden
+           data-result-base="{% if price_comparison %}{% url 'market_catalog' %}{% else %}/product/{% endif %}"></div>
+      <span class="visually-hidden" id="search-status" role="status"></span>
     </form>
 
     <div class="bb-nav-right">
@@ -30,7 +34,7 @@
             <form method="post" action="{% url 'set_language' %}" class="bb-lang-form">
               {% csrf_token %}
               <input type="hidden" name="language" value="{{ lang_code }}">
-              <input type="hidden" name="next" value="{{ request.path }}">
+              <input type="hidden" name="next" value="{{ request.get_full_path }}">
               <button type="submit" class="bb-lang-option{% if lang_code == current_lang %} active{% endif %}">
                 <span class="bb-lang-name">{{ lang_name }}</span>
                 <span class="bb-lang-code">{{ lang_code|upper }}</span>
@@ -44,7 +48,7 @@
         <i class="fa-regular fa-heart" aria-hidden="true"></i>
         <span class="bb-badge" aria-hidden="true">{% if wishlist_count %}{{ wishlist_count }}{% endif %}</span>
       </a>
-      <a href="{% url 'cart' %}" aria-label="{% trans 'Cart' %}" title="{% trans 'Cart' %}">
+      <a href="{% url 'cart' %}" aria-label="{% trans 'Cart' %}{% if cart_count %} ({{ cart_count }}){% endif %}" title="{% trans 'Cart' %}">
         <i class="fa-solid fa-bag-shopping" aria-hidden="true"></i>
         <span class="bb-badge" id="bbCartBadge" aria-hidden="true">{% if cart_count %}{{ cart_count }}{% endif %}</span>
       </a>
@@ -73,7 +77,7 @@
           <a href="{% url 'product_list' %}"{% if request.resolver_match.url_name == 'product_list' %} aria-current="page"{% endif %}><i class="fa-solid fa-store" aria-hidden="true"></i> {% trans "Products" %}</a>
           <a href="{% url 'flash_sales' %}"{% if request.resolver_match.url_name == 'flash_sales' %} aria-current="page"{% endif %}><i class="fa-solid fa-bolt" aria-hidden="true"></i> {% trans "Flash Sales" %}</a>
           <a href="{% url 'offers' %}"{% if request.resolver_match.url_name == 'offers' %} aria-current="page"{% endif %}><i class="fa-solid fa-tags" aria-hidden="true"></i> {% trans "Offers" %}</a>
-          <a href="{% url 'compare' %}"{% if request.resolver_match.url_name == 'compare' %} aria-current="page"{% endif %}><i class="fa-solid fa-code-compare" aria-hidden="true"></i> {% trans "Compare" %}</a>
+          <a href="{% url 'compare' %}"{% if request.resolver_match.url_name == 'compare' %} aria-current="page"{% endif %}><i class="fa-solid fa-code-compare" aria-hidden="true"></i> {% trans "Compare" %}<span class="compare-total"></span></a>
         </div>
         <div class="bb-shop-member" role="group" aria-label="{% trans 'My Cartify' %}">
           <a href="{% url 'spin_win' %}"{% if request.resolver_match.url_name == 'spin_win' %} aria-current="page"{% endif %}><i class="fa-solid fa-dharmachakra" aria-hidden="true"></i> {% trans "Spin & Win" %}</a>
@@ -82,9 +86,12 @@
           <a href="{% url 'gamification_dashboard' %}"{% if request.resolver_match.url_name == 'gamification_dashboard' %} aria-current="page"{% endif %}><i class="fa-solid fa-gift" aria-hidden="true"></i> {% trans "Rewards" %}{% if gam_points %}<span class="bb-reward-points">{{ gam_points }}</span>{% endif %}</a>
         </div>
       </div>
-      <a href="{% url 'market_catalog' %}" class="bb-market-link"{% if request.resolver_match.url_name == 'market_catalog' %} aria-current="page"{% endif %}>
+      <div class="shop-tools">
+        <a href="{% url 'market_catalog' %}" class="bb-market-link" {% if request.resolver_match.url_name == 'market_catalog' %} aria-current="page"{% endif %}>
         <i class="fa-solid fa-chart-line" aria-hidden="true"></i> {% trans "AI Price Comparison" %}
-      </a>
+        </a>
+        {% if assistant_enabled %}<div id="chat-slot"></div>{% endif %}
+      </div>
     </div>
   </nav>
 </header>

@@ -2,16 +2,18 @@ from django import forms
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import render, get_object_or_404, redirect
-from django.db.models import Avg, Q, Count, Max, Min
+from django.db.models import Avg, Count, Max, Min, OuterRef, Q, Subquery, prefetch_related_objects
 from django.http import JsonResponse
 from django.utils import timezone
+from django.utils.translation import gettext as _
 from django.views.decorators.cache import cache_control
 from django.views.decorators.http import require_GET, require_POST
 
 from orders.analytics.events import activity_allowed, record_product_view
 from orders.models import OrderItem
+from promotions.pricing import get_effective_price, store_price_lookups, with_store_prices
 
-from .models import Category, Product, ProductReview
+from .models import Category, MISASSIGNED_PHOTOS, Product, ProductReview, SEED_ARTWORK
 from .recommendations import available, popular_ids, suggest
 
 
@@ -80,7 +82,14 @@ def home_view(request):
     now = timezone.now()
 
     # All active root categories (for category shortcuts)
-    all_categories = Category.objects.filter(is_active=True, parent=None).order_by('name')
+    cover = (Product.objects.filter(category_id=OuterRef('pk'), is_active=True, stock__gt=0)
+             .exclude(image__in=SEED_ARTWORK | set(MISASSIGNED_PHOTOS.values()) | {''}).exclude(image__isnull=True)
+             .order_by('-is_featured', 'pk').values('image')[:1])
+    all_categories = list(Category.objects.filter(is_active=True, parent=None, products__is_active=True)
+                          .annotate(cover=Subquery(cover)).distinct().order_by('name'))
+    for category in all_categories:
+        if not category.image and category.cover:
+            category.cover_url = Product._meta.get_field('image').storage.url(category.cover)
 
     # Share the sales ranking and keep the adjacent featured grid distinct.
     leaderboard = popular_ids()
@@ -90,7 +99,6 @@ def home_view(request):
         Product.objects.filter(is_active=True, is_featured=True)
         .exclude(pk__in=displayed)
         .select_related('category')
-        .prefetch_related('images')
         .order_by('-created_at')[:12]
     )
 
@@ -98,14 +106,13 @@ def home_view(request):
     new_arrivals = (
         Product.objects.filter(is_active=True)
         .select_related('category')
-        .prefetch_related('images')
         .order_by('-created_at')[:12]
     )
 
     best_seller_ids = [pk for pk in leaderboard if pk not in displayed][:12]
     best_sellers = list(
         available().filter(id__in=best_seller_ids)
-        .select_related('category').prefetch_related('images')
+        .select_related('category')
     )
     bs_order = {pid: i for i, pid in enumerate(best_seller_ids)}
     best_sellers.sort(key=lambda p: bs_order.get(p.id, 999))
@@ -134,7 +141,7 @@ def home_view(request):
     if rv_ids:
         recently_viewed = list(
             Product.objects.filter(id__in=rv_ids[:8], is_active=True)
-            .select_related('category').prefetch_related('images')
+            .select_related('category')
         )
         rv_map = {pid: i for i, pid in enumerate(rv_ids)}
         recently_viewed.sort(key=lambda p: rv_map.get(p.id, 999))
@@ -145,8 +152,14 @@ def home_view(request):
     if wl_ids:
         wishlist_products = list(
             Product.objects.filter(id__in=[int(x) for x in wl_ids[:8]], is_active=True)
-            .select_related('category').prefetch_related('images')
+            .select_related('category')
         )
+
+    # Load galleries and promotions together for all visible homepage rows.
+    cards = [*featured, *new_arrivals, *best_sellers, *recently_viewed, *wishlist_products]
+    prefetch_related_objects(cards, 'images', *store_price_lookups(now))
+    for card in cards:
+        card.store_price = get_effective_price(card, now)
 
     hero_categories = set(Category.objects.filter(
         slug__in=('electronics', 'fashion', 'home-kitchen', 'beauty', 'sports-outdoors'),
@@ -188,6 +201,7 @@ def product_list_view(request, price_comparison=False):
         products = products.filter(
             Q(name__icontains=term) | Q(slug__icontains=term) | Q(description__icontains=term)
             | Q(category__name__icontains=search) | Q(brand__icontains=search)
+            | Q(comparison_attributes__gtin=search) | Q(comparison_attributes__sku=search)
         )
 
     # ---- Voice Search smart filters (price, brand) ----
@@ -195,16 +209,24 @@ def product_list_view(request, price_comparison=False):
     price_max = request.GET.get('price_max', '').strip()
     brand = request.GET.get('brand', '').strip()
 
-    if price_min:
-        try:
-            products = products.filter(price__gte=int(price_min))
-        except (ValueError, TypeError):
-            pass
-    if price_max:
-        try:
-            products = products.filter(price__lte=int(price_max))
-        except (ValueError, TypeError):
-            pass
+    in_stock = request.GET.get('in_stock') == '1'
+    if in_stock:
+        products = products.filter(stock__gt=0)
+    filter_error = ''
+    bounds = forms.DecimalField(min_value=0, max_digits=10, decimal_places=2, required=False)
+    try:
+        low, high = bounds.clean(price_min), bounds.clean(price_max)
+        if low is not None and high is not None and low > high:
+            filter_error = _('The minimum price must not exceed the maximum.')
+        else:
+            if low is not None:
+                products = products.filter(price__gte=low)
+            if high is not None:
+                products = products.filter(price__lte=high)
+    except forms.ValidationError:
+        filter_error = _('Use positive prices with up to two decimal places.')
+    if filter_error:
+        products = products.none()
     if brand:
         products = products.filter(brand__icontains=brand)
 
@@ -230,13 +252,19 @@ def product_list_view(request, price_comparison=False):
         suggestion_qs = products.values('id', 'name', 'slug')[:8]
         return JsonResponse({'results': list(suggestion_qs)})
 
-    products = products.prefetch_related('images')
+    if price_comparison:
+        products = products.select_related('category').prefetch_related('images')
+    else:
+        products = with_store_prices(products)
+        for item in products:
+            item.store_price = item.effective_price
 
     if search and request.method == 'GET' and not wants_suggestions:
         from orders.analytics.events import Kind, record
 
-        record(request, Kind.SEARCH, term=search, has_results=products.exists())
+        record(request, Kind.SEARCH, term=search, has_results=bool(products))
 
+    has_filters = any((active_category, price_min, price_max, brand, in_stock, sort == 'featured'))
     return render(
         request,
         'catalog/product_list.html',
@@ -250,6 +278,10 @@ def product_list_view(request, price_comparison=False):
             'price_max': price_max,
             'brand': brand,
             'price_comparison': price_comparison,
+            'in_stock': in_stock,
+            'filter_error': filter_error,
+            'filters_active': has_filters,
+            'can_reset': has_filters or bool(search),
         },
     )
 
@@ -259,7 +291,6 @@ def product_detail_view(request, slug):
                                 slug=slug, is_active=True)
 
     from cart.cart import Cart
-    from promotions.pricing import get_effective_price
 
     price = get_effective_price(product)
     record_product_view(request, product)
@@ -287,6 +318,7 @@ def product_detail_view(request, slug):
         'product': product,
         'purchase_limit': Cart.quantity_limit(price),
         'purchase_price': price.unit_price,
+        'purchase_discount': price.discount_percent if price.is_discounted else product.discount_percent,
         'purchase_sale': price.flash_sale,
         'history': product.price_history.aggregate(count=Count('pk'), high=Max('price'),
                                                    low=Min('price'), average=Avg('price')),

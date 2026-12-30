@@ -101,11 +101,15 @@
       if (bar) bar.style.animationPlayState = 'paused';
     });
     toast.addEventListener('mouseleave', function () {
-      autoTimer = setTimeout(dismiss, 2000);
+      if (!toast.matches(":focus-within")) autoTimer = setTimeout(dismiss, 2000);
       var bar = toast.querySelector('.ec-toast-bar');
       if (bar) bar.style.animationPlayState = 'running';
     });
 
+    toast.addEventListener('focusin', () => clearTimeout(autoTimer));
+    toast.addEventListener('focusout', e => {
+      if (!toast.contains(e.relatedTarget)) autoTimer = setTimeout(dismiss, 4000);
+    });
     /* limit to 3 visible toasts */
     while (w.children.length >= 3) {
       w.firstChild.remove();
@@ -118,6 +122,7 @@
     var badge = document.getElementById('bbCartBadge');
     if (!badge) return;
     badge.textContent = count;
+    badge.closest('a')?.setAttribute('aria-label', 'Cart (' + count + ')');
     badge.classList.remove('ec-badge-bump');
     /* force reflow to restart animation */
     void badge.offsetWidth;

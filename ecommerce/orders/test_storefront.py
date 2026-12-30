@@ -1,5 +1,8 @@
 """Synthetic records only. No checkout or external mail delivery."""
 import uuid
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
+from django.core.exceptions import ValidationError
 from unittest.mock import patch
 
 from django.test import Client, RequestFactory, TestCase
@@ -68,6 +71,59 @@ class OrderAccessTests(TestCase):
             self.assertEqual(Client().get(path).status_code, 404)
             self.assertEqual(self.client.get(status).status_code, 404)
 
+    def test_receipt_shows_tracking_on_first_view_without_creating_tracking_data(self):
+        url = reverse("order_success", args=[self.order.pk])
+        self.client.force_login(self.other)
+        self.assertEqual(self.client.get(url).status_code, 404)
+        self.client.force_login(self.owner)
+        Order.objects.filter(pk=self.order.pk).update(status="confirmed", payment_method="cod")
+        response = self.client.get(url)
+        self.assertContains(response, "Order confirmed")
+        self.assertContains(response, "No confirmed delivery estimate")
+        self.assertContains(response, "Awaiting assignment")
+        self.assertContains(response, "Order progress", count=1)
+        self.assertContains(response, 'aria-current="step"', count=1)
+        self.assertContains(response, reverse("api_tracking_data", args=[self.order.pk]))
+        self.assertNotContains(response, "demo-pins")
+        self.assertNotContains(response, 'href="tel:')
+        self.assertLess(response.content.index(b"Delivery map"), response.content.index(b'id="receipt"'))
+        self.assertEqual(response["Referrer-Policy"], "no-referrer")
+        self.assertIn("no-store", response["Cache-Control"])
+        self.assertFalse(OrderTracking.objects.exists())
+
+    def test_guest_receipt_has_progress_without_courier_or_tracking_api(self):
+        session = self.client.session
+        session["guest_checkout_orders"] = [self.guest.pk]
+        session.save()
+        agent = DeliveryAgent.objects.create(name="Restricted courier", dispatch_phone="1234567890")
+        OrderTracking.objects.create(order=self.guest, agent=agent, details_confirmed=True,
+                                     destination_confirmed=True, delivery_latitude=19.123456, delivery_longitude=72)
+        response = self.client.get(reverse("order_success", args=[self.guest.pk]))
+        self.assertContains(response, "Order progress")
+        self.assertContains(response, "Guest tracking")
+        self.assertContains(response, "India overview")
+        for marker in (agent.name, "19.123456", "/orders/track/api/", "tel:1234567890", "demo-pins"):
+            self.assertNotContains(response, marker)
+
+    def test_paid_confirmation_reuses_window_and_clears_map_for_terminal_orders(self):
+        self.client.force_login(self.owner)
+        url = reverse("order_success", args=[self.order.pk])
+        Order.objects.filter(pk=self.order.pk).update(payment_method="card", payment_status="paid")
+        start = datetime(2037, 1, 1, 9, tzinfo=ZoneInfo("Asia/Kolkata"))
+        record = OrderTracking.objects.create(order=self.order, window_start=start,
+                                             estimated_delivery_time=start + timedelta(hours=14))
+        self.assertNotContains(self.client.get(url), "1 Jan 2037")
+        record.details_confirmed = True
+        record.save()
+        response = self.client.get(url)
+        for label in ("1 Jan 2037", "9:00 AM", "11:00 PM", "Order progress", "Delivery map"):
+            self.assertContains(response, label)
+        for status in ("delivered", "cancelled"):
+            Order.objects.filter(pk=self.order.pk).update(status=status)
+            response = self.client.get(url)
+            self.assertNotContains(response, "data-tracking-url")
+            self.assertNotContains(response, "1 Jan 2037")
+
     def test_unpaid_card_cannot_show_confirmation(self):
         self.client.force_login(self.owner)
         Order.objects.filter(pk=self.order.pk).update(payment_method="card", status="pending")
@@ -94,6 +150,125 @@ class OrderAccessTests(TestCase):
         self.assertIsNone(self.client.get(api).json()["driver_location"])
         DeliveryLocation.objects.create(agent=agent, order=self.order, latitude=3, longitude=4)
         self.assertEqual(float(self.client.get(api).json()["driver_location"]["lat"]), 3)
+
+    def test_map_waits_for_dispatch_and_hides_after_delivery(self):
+        self.client.force_login(self.owner)
+        page = reverse("track_order", args=[self.order.pk])
+        api = reverse("api_tracking_data", args=[self.order.pk])
+        agent = DeliveryAgent.objects.create(name="Courier")
+        OrderTracking.objects.create(order=self.order, agent=agent, details_confirmed=True)
+        DeliveryLocation.objects.create(order=self.order, agent=agent, latitude=20, longitude=75)
+        for status in ("confirmed", "packed", "shipped", "out_for_delivery", "delivered", "cancelled"):
+            Order.objects.filter(pk=self.order.pk).update(status=status)
+            response = self.client.get(page)
+            data = self.client.get(api).json()
+            self.assertEqual(data["driver_location"] is not None, status in ("shipped", "out_for_delivery"))
+            if status in ("cancelled", "delivered"):
+                self.assertNotContains(response, "data-tracking-url")
+            else:
+                self.assertContains(response, f'data-tracking-url="{api}"')
+                self.assertContains(response, "js/order_tracking.js")
+                self.assertContains(response, "css/order_tracking.css")
+                self.assertEqual(response["Referrer-Policy"], "no-referrer")
+
+    def test_map_never_embeds_legacy_or_receipt_coordinates(self):
+        agent = DeliveryAgent.objects.create(name="Courier")
+        for order in (self.order, self.guest):
+            OrderTracking.objects.create(order=order, agent=agent, delivery_latitude=19.123456,
+                                         delivery_longitude=72.123456, details_confirmed=False)
+        DeliveryLocation.objects.create(agent=agent, latitude=19.123456, longitude=72.123456)
+        self.client.force_login(self.owner)
+        self.assertNotContains(self.client.get(reverse("track_order", args=[self.order.pk])), "19.123456")
+        self.assertIsNone(self.client.get(reverse("api_tracking_data", args=[self.order.pk])).json()["driver_location"])
+        browser = Client()
+        session = browser.session
+        session["guest_checkout_orders"] = [self.guest.pk]
+        session.save()
+        guest_page = browser.get(reverse("track_order", args=[self.guest.pk]))
+        self.assertNotContains(guest_page, "data-tracking-url")
+        self.assertNotContains(guest_page, "19.123456")
+
+    def test_map_rejects_invalid_coordinates_and_other_agents(self):
+        self.client.force_login(self.owner)
+        agent = DeliveryAgent.objects.create(name="Courier")
+        other = DeliveryAgent.objects.create(name="Different courier")
+        OrderTracking.objects.create(order=self.order, agent=agent, details_confirmed=True)
+        api = reverse("api_tracking_data", args=[self.order.pk])
+        DeliveryLocation.objects.create(order=self.order, agent=other, latitude=12, longitude=77)
+        self.assertIsNone(self.client.get(api).json()["driver_location"])
+        DeliveryLocation.objects.create(order=self.order, agent=agent, latitude=91, longitude=77)
+        self.assertIsNone(self.client.get(api).json()["driver_location"])
+
+    def test_window_display_contact_and_destination_privacy(self):
+        self.client.force_login(self.owner)
+        page = reverse("track_order", args=[self.order.pk])
+        api = reverse("api_tracking_data", args=[self.order.pk])
+        agent = DeliveryAgent.objects.create(name="Parcel Partner", phone="private_number",
+                                             dispatch_phone="+910000000000")
+        start = datetime(2037, 1, 1, 9, tzinfo=ZoneInfo("Asia/Kolkata"))
+        tracking = OrderTracking.objects.create(
+            order=self.order, agent=agent, window_start=start,
+            estimated_delivery_time=start + timedelta(hours=14), delivery_latitude=19, delivery_longitude=73,
+        )
+        response = self.client.get(page)
+        self.assertNotContains(response, "Parcel Partner")
+        self.assertNotContains(response, "1 Jan 2037")
+        self.assertIsNone(self.client.get(api).json()["destination"])
+        tracking.details_confirmed = True
+        tracking.save()
+        response = self.client.get(page)
+        for label in ("9:00 AM", "11:00 PM", "1 Jan 2037", "Parcel Partner"):
+            self.assertContains(response, label)
+        self.assertNotContains(response, 'href="tel:')
+        self.assertIsNone(self.client.get(api).json()["destination"])
+        tracking.destination_confirmed = True
+        tracking.save()
+        Order.objects.filter(pk=self.order.pk).update(status="out_for_delivery")
+        self.assertEqual(self.client.get(api).json()["destination"], {"lat": 19, "lng": 73})
+        response = self.client.get(page)
+        self.assertContains(response, 'href="tel:+910000000000"')
+        self.assertNotContains(response, agent.phone)
+        Order.objects.filter(pk=self.order.pk).update(status="delivered")
+        self.assertNotContains(self.client.get(page), agent.name)
+        self.assertIsNone(self.client.get(api).json()["destination"])
+
+    def test_window_validation_and_overdue_estimate(self):
+        self.client.force_login(self.owner)
+        start = timezone.now() - timedelta(days=2)
+        tracking = OrderTracking(order=self.order, details_confirmed=True, window_start=start)
+        with self.assertRaises(ValidationError):
+            tracking.full_clean()
+        tracking.estimated_delivery_time = start - timedelta(minutes=10)
+        with self.assertRaises(ValidationError):
+            tracking.full_clean()
+        tracking.estimated_delivery_time = start + timedelta(hours=1)
+        tracking.save()
+        self.assertContains(self.client.get(reverse("track_order", args=[self.order.pk])), "Awaiting a new estimate")
+
+    def test_window_preview_is_opt_in_and_never_a_real_estimate(self):
+        page = reverse("tracking_preview")
+        start = timezone.now() + timedelta(days=1)
+        sample = (start, start + timedelta(hours=2))
+        with self.settings(CARTIFY_WINDOW_EXAMPLE=None, DEBUG=True):
+            self.assertEqual(self.client.get(page).status_code, 404)
+        with self.settings(CARTIFY_WINDOW_EXAMPLE=sample, DEBUG=True):
+            response = self.client.get(page)
+            self.assertContains(response, "Demo preview")
+            self.assertContains(response, "demo-pins")
+            sample = self.client.get(page, {"checkout": "1"})
+            self.assertContains(sample, "Order confirmed")
+            self.assertContains(sample, "Demo preview")
+            self.assertNotContains(sample, "Sample courier")
+            self.assertNotContains(sample, "/orders/track/api/")
+            self.assertNotContains(response, self.order.order_number)
+            self.assertNotContains(response, "/orders/track/api/")
+            self.client.force_login(self.owner)
+            real = self.client.get(reverse("track_order", args=[self.order.pk]), {"preview": "1"})
+            self.assertNotContains(real, "Demo preview")
+            self.assertNotContains(real, "demo-pins")
+            self.assertFalse(OrderTracking.objects.exists())
+        with self.settings(CARTIFY_WINDOW_EXAMPLE=sample, DEBUG=False):
+            self.assertEqual(self.client.get(page).status_code, 404)
 
     def test_returns_empty_search_and_sign_in(self):
         url = reverse("returns")

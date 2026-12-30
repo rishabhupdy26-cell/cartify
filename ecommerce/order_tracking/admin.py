@@ -28,15 +28,15 @@ class DeliveryLocationAdmin(admin.ModelAdmin):
 
 @admin.register(OrderTracking)
 class OrderTrackingAdmin(admin.ModelAdmin):
-    list_display = ['order', 'status', 'agent', 'estimated_delivery_time', 'details_confirmed', 'progress_percentage', 'updated_at']
+    list_display = ['order', 'status', 'agent', 'window_start', 'estimated_delivery_time', 'details_confirmed', 'progress_percentage', 'updated_at']
     list_filter = ['status', 'agent']
-    list_editable = ['status', 'agent', 'estimated_delivery_time']
+    list_editable = ['status', 'agent', 'window_start', 'estimated_delivery_time']
     search_fields = ['order__full_name', 'order__email', 'order__phone', 'order__id__exact']
     readonly_fields = ['created_at', 'updated_at', 'progress_percentage', 'distance_remaining_km']
     fieldsets = [
         ('Order Info', {'fields': ['order', 'status', 'agent']}),
-        ('Location', {'fields': ['delivery_latitude', 'delivery_longitude']}),
-        ('Delivery Info', {'fields': ['estimated_delivery_time', 'details_confirmed', 'driver_notes']}),
+        ('Location', {'fields': ['delivery_latitude', 'delivery_longitude', 'destination_confirmed']}),
+        ('Delivery Info', {'fields': ['window_start', 'estimated_delivery_time', 'details_confirmed', 'driver_notes']}),
         ('Computed', {'fields': ['progress_percentage', 'distance_remaining_km']}),
         ('Timestamps', {'fields': ['created_at', 'updated_at']}),
     ]

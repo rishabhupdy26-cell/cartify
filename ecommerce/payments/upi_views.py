@@ -5,7 +5,7 @@ from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
 from django.db import OperationalError
 from django.db.models import Count, Exists, OuterRef, Q, Subquery, Sum
-from django.http import Http404, HttpResponse
+from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
@@ -13,6 +13,7 @@ from django.views.decorators.http import require_GET, require_http_methods
 
 from cart.cart import Cart
 from orders.models import Order
+from order_tracking.views import tracking_context
 from shopping_assistant.history import ChatLimit, enforce_rate
 
 from . import upi
@@ -95,7 +96,11 @@ def detail(request, order_id):
         (action.replace('_', ' ').capitalize(), when)
         for action, when in payment.audit.exclude(action='duplicate_reference').values_list('action', 'created_at')[:12]
     ]
-    return render(request, 'payments/upi.html', {
+    confirmed = (payment.status == 'completed' and payment.order.payment_status == 'paid'
+                 and payment.order.can_track)
+    response = render(request, 'payments/upi.html', {
+        'watch_review': payment.status in upi.REVIEW and not payment.order.payment_demo,
+        **(tracking_context(request, payment.order) if confirmed else {}),
         'payment': payment, 'order': payment.order, 'active': active, 'form': form, 'lines': lines,
         'error': error,
         'promo_discount': original_discount, 'uri': upi.intent_uri(payment) if active else '',
@@ -107,6 +112,21 @@ def detail(request, order_id):
         and Payment.objects.filter(pk=payment.pk, receipt_pdf__isnull=False).exists(),
         'submissions': payment.upi_submissions.values('reference', 'created_at', 'late')[:8],
     })
+    response['Referrer-Policy'] = 'no-referrer'
+    response['X-Robots-Tag'] = 'noindex'
+    return response
+
+
+@login_required
+@never_cache
+@require_GET
+def review_state(request, order_id):
+    # A read-only check. Never process evidence or change a payment from a poll.
+    payment = get_object_or_404(
+        Payment.objects.only('status'), order_id=order_id, payment_method='upi',
+        order__user=request.user, order__payment_demo=False,
+    )
+    return JsonResponse({'reviewing': payment.status in upi.REVIEW})
 
 
 @login_required

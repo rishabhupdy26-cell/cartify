@@ -10,16 +10,20 @@
     <span class="sep" aria-hidden="true"><i class="fa-solid fa-chevron-right"></i></span>
     <span aria-current="page">{% trans "Flash Sales" %}</span>
   </nav>
-  {% include 'promotions/flash/hero.html' %}
-  {% include 'promotions/flash/filters.html' %}
+  {% if banner_end or next_start %}
+    {% include 'promotions/flash/hero.html' %}
+  {% else %}
+    <h1>{% trans "Electronics flash sales" %}</h1>
+  {% endif %}
+  {% if sales %}{% include 'promotions/flash/filters.html' %}{% endif %}
   <section class="fs-section" id="electronics-deals" aria-labelledby="deals-heading">
-    <header class="fs-heading">
+    {% if sales %}<header class="fs-heading">
       <div>
-        <span class="fs-eyebrow">{% trans "Limited Time Only" %}</span>
+
         <h2 id="deals-heading"><i class="fa-solid fa-bolt" aria-hidden="true"></i> {% trans "Active Electronics Flash Sales" %}</h2>
       </div>
-      <a class="fs-text-link" href="{% url 'product_list' %}?category=electronics">{% trans "View All Electronics Deals" %} <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
-    </header>
+      <a class="fs-text-link" href="{% url 'product_list' %}?category=electronics">{% trans "Browse electronics" %} <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+    </header>{% else %}<h2 id="deals-heading" class="visually-hidden">{% trans "Current sales" %}</h2>{% endif %}
     {% if load_error %}
       <div class="fs-state" role="alert">
         <i class="fa-solid fa-triangle-exclamation fs-state-icon" aria-hidden="true"></i>
@@ -43,7 +47,7 @@
   </section>
   {% include 'promotions/flash/upcoming.html' %}
   {% include 'promotions/flash/notifications.html' %}
-  {% include 'promotions/flash/benefits.html' %}
+
   <dialog id="fsPreview" class="fs-preview" aria-labelledby="fsPreviewName">
     <form method="dialog"><button type="submit" class="fs-button fs-outline" aria-label="{% trans 'Close preview' %}"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></form>
     <img alt="" id="fsPreviewImage" decoding="async" hidden>

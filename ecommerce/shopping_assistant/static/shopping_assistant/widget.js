@@ -7,6 +7,7 @@
   const find = (selector) => widget.querySelector(selector);
   const panel = find('.ca-panel');
   const launch = find('.ca-launch');
+  document.getElementById('chat-slot')?.append(launch);
   const form = find('.ca-form');
   const textarea = find('textarea');
   const upload = find('.ca-image');

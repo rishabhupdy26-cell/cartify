@@ -44,6 +44,18 @@ SEED_ARTWORK = frozenset({
     'products/wool-winter-jacket.png',
 })
 
+
+# Audited legacy pairings only. Keep records intact and accept replacement uploads.
+MISASSIGNED_PHOTOS = {
+    'hdmi-21-cable-2m': 'products/WhatsApp_Image_2026-07-16_at_12.49.38_PM_3.jpeg',
+    'casual-sneakers-white': 'products/WhatsApp_Image_2026-07-11_at_2.37.02_AM_2.jpeg',
+    'chinos-trousers-beige': 'products/WhatsApp_Image_2026-07-11_at_2.37.02_AM.jpeg',
+    'blender-1000w': 'products/WhatsApp_Image_2026-07-11_at_2.36.59_AM_2.jpeg',
+    'glass-food-storage-containers': 'products/WhatsApp_Image_2026-07-11_at_2.36.59_AM.jpeg',
+    'yoga-mat-premium-6mm': 'products/WhatsApp_Image_2026-07-11_at_2.36.58_AM_kRbAocC.jpeg',
+}
+
+
 class Product(models.Model):
     name = models.CharField(max_length=300)
     slug = models.SlugField(unique=True)
@@ -94,7 +106,10 @@ class Product(models.Model):
     def store_images(self):
         photos = [entry.image for entry in self.images.all()]
         photos.append(self.image)
-        return list(dict.fromkeys(photo for photo in photos if photo and photo.name not in SEED_ARTWORK))
+        excluded = MISASSIGNED_PHOTOS.get(self.slug)
+        return list(dict.fromkeys(
+            photo for photo in photos if photo and photo.name not in SEED_ARTWORK and photo.name != excluded
+        ))
 
     @property
     def store_image(self):

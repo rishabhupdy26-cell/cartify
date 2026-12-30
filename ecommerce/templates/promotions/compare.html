@@ -29,7 +29,7 @@
   </div>
 
   {% if products %}
-  <div class="bb-compare-table-wrap card" style="padding:0;" data-aos="fade-up">
+  <div class="bb-compare-table-wrap card" role="region" aria-label="Product comparison" tabindex="0" style="padding:0;" data-aos="fade-up">
     <table class="bb-compare-table">
       <thead>
         <tr>
@@ -145,27 +145,4 @@
   {% endif %}
 </div>
 
-<!-- Floating Compare Bar (also present globally via base.html, but harmless here) -->
 {% endblock %}
-{% block extra_js %}
-<script>
-document.addEventListener('DOMContentLoaded', function () {
-  const clearBtn = document.getElementById('bbClearCompareBtn');
-  if (clearBtn) {
-    clearBtn.addEventListener('click', function () {
-      fetch('/promo/compare/clear/', { method: 'POST', headers: { 'X-CSRFToken': BB_CSRF } })
-        .then(r => r.json()).then(() => location.reload());
-    });
-  }
-  // Removing a product from the comparison table itself
-  document.querySelectorAll('.bb-compare-remove-btn').forEach(btn => {
-    btn.addEventListener('click', function () {
-      const id = btn.getAttribute('data-compare-toggle');
-      fetch(`/promo/compare/remove/${id}/`, { method: 'POST', headers: { 'X-CSRFToken': BB_CSRF } })
-        .then(r => r.json()).then(() => location.reload());
-    });
-  });
-});
-</script>
-{% endblock %}
-

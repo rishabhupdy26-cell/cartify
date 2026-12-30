@@ -90,3 +90,84 @@
   window.addEventListener('pageshow', update);
   update();
 })();
+
+// A single catalogue search works on every storefront page.
+(() => {
+  const input = document.querySelector('#navSearchInput');
+  const list = document.querySelector('#suggestionsBox');
+  const status = document.querySelector('#search-status');
+  if (!input || !list) return;
+  let timer, request;
+  let selected = -1;
+  function close() {
+    clearTimeout(timer);
+    request?.abort();
+    list.hidden = true;
+    list.replaceChildren();
+    selected = -1;
+    input.removeAttribute('aria-activedescendant');
+    input.setAttribute('aria-expanded', 'false');
+    status.textContent = '';
+  }
+  function choose(index) {
+    const options = [...list.children];
+    selected = (index + options.length) % options.length;
+    options.forEach((item, i) => item.setAttribute('aria-selected', String(i === selected)));
+    input.setAttribute('aria-activedescendant', options[selected].id);
+    options[selected].scrollIntoView({block: 'nearest'});
+  }
+  input.addEventListener('input', () => {
+    close();
+    const q = input.value.trim();
+    if (q.length < 2) return;
+    timer = setTimeout(async () => {
+      request = new AbortController();
+      const signal = request.signal;
+      status.textContent = 'Looking for products…';
+      try {
+        const url = new URL('/products/', location.origin);
+        url.search = new URLSearchParams({suggest: '1', q});
+        const response = await fetch(url, {signal, headers: {'X-Requested-With': 'XMLHttpRequest'}});
+        if (!response.ok) throw Error();
+        const {results} = await response.json();
+        if (signal.aborted) return;
+        results.forEach(({slug, name}, i) => {
+          const link = document.createElement('a');
+          link.href = list.dataset.resultBase + encodeURIComponent(slug) + '/';
+          link.textContent = name;
+          link.id = 'suggestion-' + i;
+          link.tabIndex = -1;
+          link.setAttribute('role', 'option');
+          link.setAttribute('aria-selected', 'false');
+          list.append(link);
+        });
+        list.hidden = !results.length;
+        input.setAttribute('aria-expanded', String(!list.hidden));
+        status.textContent = results.length ? results.length + ' suggestions. Use up and down arrows.' : 'No suggestions. Press Enter to search.';
+      } catch {
+        if (!signal.aborted) status.textContent = 'Suggestions unavailable. Press Enter to search.';
+      }
+    }, 220);
+  });
+  input.addEventListener('keydown', event => {
+    if (event.isComposing) return;
+    if (event.key === 'Escape') {
+      if (!list.hidden) event.preventDefault();
+      close();
+    }
+    if (list.hidden) return;
+    if (['ArrowDown', 'ArrowUp'].includes(event.key)) {
+      event.preventDefault();
+      choose(event.key === 'ArrowDown' ? selected + 1 : selected < 0 ? -1 : selected - 1);
+    } else if (event.key === 'Enter' && selected >= 0) {
+      event.preventDefault();
+      list.children[selected].click();
+    }
+  });
+  list.addEventListener('mousedown', event => event.preventDefault());
+  input.form.addEventListener('focusout', e => {
+    if (!input.form.contains(e.relatedTarget)) close();
+  });
+  document.addEventListener('click', e => { if (!input.form.contains(e.target)) close(); });
+  window.addEventListener('pagehide', close);
+})();

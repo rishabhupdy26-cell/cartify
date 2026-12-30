@@ -2,9 +2,9 @@
 <section class="fs-hero" aria-labelledby="fs-hero-title">
   <div class="fs-hero-copy">
     <span class="fs-hero-badge"><i class="fa-solid fa-bolt" aria-hidden="true"></i> {% trans "Flash Sale" %}</span>
-    <h1 id="fs-hero-title">{% trans "Electronics Flash" %} <span>{% trans "SALE" %}</span></h1>
-    <p>{% trans "Limited-time deals on top electronics. Grab the best tech at unbeatable prices!" %}</p>
-    <a class="fs-button fs-white" href="#electronics-deals">{% trans "Shop Now" %} <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+    <h1 id="fs-hero-title">{% trans "Electronics flash" %} <span>{% trans "sales" %}</span></h1>
+    <p>{% trans "Check prices, stock and the time remaining on each offer." %}</p>
+    <a class="fs-button fs-white" href="{% if banner_end %}#electronics-deals{% else %}#upcoming-sales{% endif %}">{% if banner_end %}{% trans "See deals" %}{% else %}{% trans "Upcoming sales" %}{% endif %} <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
   </div>
   <div class="fs-hero-art">
     <img src="{% static 'images/electronics-flash-hero.webp' %}" alt="" width="880" height="660" decoding="async" fetchpriority="high">

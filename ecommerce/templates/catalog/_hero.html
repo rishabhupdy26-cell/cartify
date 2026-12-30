@@ -1,63 +1,68 @@
 {% load i18n static %}
-<section class="ec-hero">
+<section class="ec-hero" aria-label="{% trans 'Collections' %}" aria-roledescription="carousel">
 <div class="ec-hero-track" id="ecHeroTrack">
 
 <div class="ec-hero-slide ec-hero-slide--main"><div class="ec-hero-inner ec-hero-inner--main"><div>
-<div class="ec-hero-label"><i class="fa-solid fa-sparkles"></i> {% trans "New Season Arrivals" %}</div>
-<h1 class="ec-hero-title">{% trans "Discover Your" %}<br><span>{% trans "Perfect Style" %}</span></h1>
-<p class="ec-hero-desc">{% trans "Shop from a wide range of high-quality products at the best prices. Fast delivery, secure payments, and a better shopping experience." %}</p>
-<div class="ec-hero-actions"><a href="{% url 'product_list' %}" class="btn btn-primary btn-lg"><i class="fa-solid fa-bag-shopping"></i> {% trans "Shop Now" %} &rarr;</a>
-<a href="{% url 'product_list' %}" class="btn btn-outline btn-lg"><i class="fa-solid fa-th-large"></i> {% trans "Explore Categories" %}</a></div>
-</div><div class="ec-hero-visual ec-hero-visual--main"><img src="{% static 'images/hero-fashion-model.jpg' %}" alt="{% trans 'Stylish woman with shopping bags' %}" loading="eager"></div></div></div>
+<div class="ec-hero-label">{% trans "The Cartify edit" %}</div>
+<h1 class="ec-hero-title">{% trans "Find your" %}<br><span>{% trans "signature style." %}</span></h1>
+<p class="ec-hero-desc">{% trans "Explore everyday fashion, tech and home essentials in one place." %}</p>
+<div class="ec-hero-actions"><a href="{% url 'product_list' %}" class="btn btn-primary btn-lg">{% trans "Shop now" %} &rarr;</a>
+<a href="#departments" class="btn btn-outline btn-lg">{% trans "Browse categories" %}</a></div>
+</div><div class="ec-hero-visual ec-hero-visual--main"><img src="{% static 'images/hero-fashion-slide.jpg' %}" alt="{% trans 'Stylish woman with shopping bags' %}" loading="eager" fetchpriority="high"></div></div></div>
 
 {% if 'electronics' in hero_categories %}
 <div class="ec-hero-slide ec-hero-slide--tech"><div class="ec-hero-inner ec-hero-inner--tech"><div>
-<div class="ec-hero-label" style="background:rgba(59,130,246,.1);color:#3b82f6"><i class="fa-solid fa-microchip"></i> {% trans "Smart Technology" %}</div>
-<h1 class="ec-hero-title">{% trans "Upgrade Your" %}<br><span style="color:#3b82f6">{% trans "Digital Lifestyle" %}</span></h1>
-<p class="ec-hero-desc">{% trans "Discover the latest technology and smart devices designed to make your everyday life easier, faster, and better." %}</p>
-<div class="ec-hero-actions"><a href="{% url 'product_list' %}?category=electronics" class="btn btn-primary btn-lg" style="background:#3b82f6"><i class="fa-solid fa-laptop"></i> {% trans "Shop Electronics" %} &rarr;</a>
-<a href="{% url 'product_list' %}" class="btn btn-outline btn-lg"><i class="fa-solid fa-th-large"></i> {% trans "Explore Categories" %}</a></div>
+<div class="ec-hero-label">{% trans "Smart Technology" %}</div>
+<h2 class="ec-hero-title">{% trans "Upgrade your" %}<br><span>{% trans "digital life." %}</span></h2>
+<p class="ec-hero-desc">{% trans "Explore electronics for work, music and everything in between." %}</p>
+<div class="ec-hero-actions"><a href="{% url 'product_list' %}?category=electronics" class="btn btn-primary btn-lg">{% trans "Shop Electronics" %} &rarr;</a>
+<a href="#departments" class="btn btn-outline btn-lg">{% trans "Browse categories" %}</a></div>
 </div><div class="ec-hero-visual ec-hero-visual--tech"><img src="{% static 'images/technology-hero.png' %}" alt="{% trans 'Modern technology devices - laptop, smartphone, smartwatch and earbuds' %}" loading="lazy"></div></div></div>
 {% endif %}
 
 {% if 'fashion' in hero_categories %}
 <div class="ec-hero-slide ec-hero-slide--fashion"><div class="ec-hero-inner ec-hero-inner--fashion"><div>
-<div class="ec-hero-label"><i class="fa-solid fa-shirt"></i> {% trans "Fashion" %}</div>
-<h1 class="ec-hero-title">{% trans "Fashion" %}<br><span>{% trans "For Every You" %}</span></h1>
+<div class="ec-hero-label">{% trans "Fashion" %}</div>
+<h2 class="ec-hero-title">{% trans "Fashion" %}<br><span>{% trans "for every day." %}</span></h2>
 <p class="ec-hero-desc">{% trans "Trendy styles for every mood, occasion, and personality." %}</p>
-<div class="ec-hero-actions"><a href="{% url 'product_list' %}?category=fashion" class="btn btn-primary btn-lg"><i class="fa-solid fa-shirt"></i> {% trans "Shop Fashion" %} &rarr;</a></div>
-</div><div class="ec-hero-visual ec-hero-visual--fashion"><img src="{% static 'images/hero-fashion-slide.jpg' %}" alt="{% trans 'Stylish fashion model in trendy outfit' %}" loading="lazy"></div></div></div>
+<div class="ec-hero-actions"><a href="{% url 'product_list' %}?category=fashion" class="btn btn-primary btn-lg">{% trans "Shop Fashion" %} &rarr;</a></div>
+</div><div class="ec-hero-visual ec-hero-visual--fashion"><img src="{% static 'images/hero-fashion-model.jpg' %}" alt="{% trans 'Stylish fashion model in trendy outfit' %}" loading="lazy"></div></div></div>
 {% endif %}
 
 {% if 'home-kitchen' in hero_categories %}
 <div class="ec-hero-slide ec-hero-slide--home"><div class="ec-hero-inner ec-hero-inner--home"><div>
-<div class="ec-hero-label" style="background:rgba(16,185,129,.1);color:#10b981"><i class="fa-solid fa-couch"></i> {% trans "Home & Living" %}</div>
-<h1 class="ec-hero-title">{% trans "Make Your" %}<br><span style="color:#10b981">{% trans "Home Better" %}</span></h1>
+<div class="ec-hero-label">{% trans "Home & Living" %}</div>
+<h2 class="ec-hero-title">{% trans "Make your" %}<br><span>{% trans "home yours." %}</span></h2>
 <p class="ec-hero-desc">{% trans "Stylish, comfortable and affordable essentials for every home." %}</p>
-<div class="ec-hero-actions"><a href="{% url 'product_list' %}?category=home-kitchen" class="btn btn-primary btn-lg" style="background:#10b981"><i class="fa-solid fa-couch"></i> {% trans "Shop Home & Living" %} &rarr;</a></div>
+<div class="ec-hero-actions"><a href="{% url 'product_list' %}?category=home-kitchen" class="btn btn-primary btn-lg">{% trans "Shop Home & Living" %} &rarr;</a></div>
 </div><div class="ec-hero-visual ec-hero-visual--home"><img src="{% static 'images/hero-home-living.jpg' %}" alt="{% trans 'Modern luxury living room with stylish sofa and elegant decor' %}" loading="lazy"></div></div></div>
 {% endif %}
 
 {% if 'beauty' in hero_categories %}
 <div class="ec-hero-slide ec-hero-slide--beauty"><div class="ec-hero-inner ec-hero-inner--beauty"><div>
-<div class="ec-hero-label" style="background:rgba(245,158,11,.1);color:#f59e0b"><i class="fa-solid fa-spa"></i> {% trans "Beauty" %}</div>
-<h1 class="ec-hero-title">{% trans "Beauty &" %}<br><span style="color:#f59e0b">{% trans "Personal Care" %}</span></h1>
+<div class="ec-hero-label">{% trans "Beauty" %}</div>
+<h2 class="ec-hero-title">{% trans "Beauty &" %}<br><span>{% trans "Personal Care" %}</span></h2>
 <p class="ec-hero-desc">{% trans "Discover premium beauty products for a radiant you." %}</p>
-<div class="ec-hero-actions"><a href="{% url 'product_list' %}?category=beauty" class="btn btn-primary btn-lg" style="background:#f59e0b"><i class="fa-solid fa-spa"></i> {% trans "Shop Beauty" %} &rarr;</a></div>
+<div class="ec-hero-actions"><a href="{% url 'product_list' %}?category=beauty" class="btn btn-primary btn-lg">{% trans "Shop Beauty" %} &rarr;</a></div>
 </div><div class="ec-hero-visual ec-hero-visual--beauty"><img src="{% static 'images/beauty-hero-new.png' %}" alt="{% trans 'Premium beauty and skincare products collection' %}" loading="lazy"></div></div></div>
 {% endif %}
 
 {% if 'sports-outdoors' in hero_categories %}
 <div class="ec-hero-slide ec-hero-slide--sports"><div class="ec-hero-inner ec-hero-inner--sports"><div>
-<div class="ec-hero-label" style="background:rgba(6,182,212,.1);color:#06b6d4"><i class="fa-solid fa-futbol"></i> {% trans "Sports" %}</div>
-<h1 class="ec-hero-title">{% trans "Sports &" %}<br><span style="color:#06b6d4">{% trans "Outdoors" %}</span></h1>
+<div class="ec-hero-label">{% trans "Sports" %}</div>
+<h2 class="ec-hero-title">{% trans "Sports &" %}<br><span>{% trans "outdoors." %}</span></h2>
 <p class="ec-hero-desc">{% trans "Gear up for your active lifestyle with top-quality sports equipment." %}</p>
-<div class="ec-hero-actions"><a href="{% url 'product_list' %}?category=sports-outdoors" class="btn btn-primary btn-lg" style="background:#06b6d4"><i class="fa-solid fa-futbol"></i> {% trans "Shop Sports" %} &rarr;</a></div>
+<div class="ec-hero-actions"><a href="{% url 'product_list' %}?category=sports-outdoors" class="btn btn-primary btn-lg">{% trans "Shop Sports" %} &rarr;</a></div>
 </div><div class="ec-hero-visual ec-hero-visual--sports"><img src="{% static 'images/hero-sports.jpg' %}" alt="{% trans 'Fitness and sports equipment in a modern gym' %}" loading="lazy"></div></div></div>
 {% endif %}
 
 </div>
-<button class="ec-hero-arrow ec-hero-prev" id="ecHeroPrev" aria-label="Previous"><i class="fa-solid fa-chevron-left"></i></button>
-<button class="ec-hero-arrow ec-hero-next" id="ecHeroNext" aria-label="Next"><i class="fa-solid fa-chevron-right"></i></button>
-<div class="ec-hero-dots">{% for number in hero_steps %}<button type="button" aria-label="Slide {{ number }}" class="ec-hero-dot{% if forloop.first %} active{% endif %}"></button>{% endfor %}</div>
+{% if hero_categories %}
+<div class="hero-controls">
+  <button id="ecHeroPrev" aria-label="{% trans 'Previous slide' %}"><i class="fa-solid fa-chevron-left"></i></button>
+  <div class="ec-hero-dots">{% for number in hero_steps %}<button type="button" aria-label="{% trans 'Slide' %} {{ number }}" class="ec-hero-dot{% if forloop.first %} active{% endif %}"></button>{% endfor %}</div>
+  <button id="ecHeroNext" aria-label="{% trans 'Next slide' %}"><i class="fa-solid fa-chevron-right"></i></button>
+  <button id="hero-motion" aria-label="{% trans 'Pause slides' %}"><i class="fa-solid fa-pause"></i></button>
+</div>
+{% endif %}
 </section>

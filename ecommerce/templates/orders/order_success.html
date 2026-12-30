@@ -1,82 +1,64 @@
-{% extends 'base.html' %}
-{% load i18n %}
-{% block title %}{% trans "Order Placed Successfully!" %} - Cartify{% endblock %}
-{% block extra_css %}
-<style>
-.ec-chk{width:96px;height:96px;margin:0 auto 1.25rem;}
-.ec-ring{width:96px;height:96px;border-radius:50%;background:var(--success);display:flex;align-items:center;justify-content:center;animation:ec-rp .5s cubic-bezier(.17,.67,.47,1.28) both;}
-.ec-inn{width:80px;height:80px;border-radius:50%;background:var(--bg1);display:flex;align-items:center;justify-content:center;font-size:2.4rem;color:var(--success);}
-.ec-inn i{animation:ec-cd .4s .35s ease both;}
-@keyframes ec-rp{from{transform:scale(0);opacity:0;}to{transform:scale(1);opacity:1;}}
-@keyframes ec-cd{from{transform:scale(0) rotate(-45deg);opacity:0;}to{transform:scale(1) rotate(0);opacity:1;}}
-.ec-tl{display:flex;align-items:flex-start;justify-content:space-between;position:relative;margin:2rem 0 .5rem;}
-.ec-tl::before{content:'';position:absolute;top:18px;left:24px;right:24px;height:3px;background:var(--border);z-index:0;}
-.ec-ts{display:flex;flex-direction:column;align-items:center;gap:8px;position:relative;z-index:1;flex:1;}
-.ec-td{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.8rem;border:3px solid var(--border);background:var(--bg1);color:var(--text-light);}
-.ec-ts.on .ec-td{border-color:var(--success);background:var(--success);color:#fff;box-shadow:0 0 0 5px rgba(0,200,83,.15);}
-.ec-tll{font-size:.68rem;font-weight:600;color:var(--text-light);text-align:center;}
-.ec-ts.on .ec-tll{color:var(--success);font-weight:700;}
-.ec-it{display:flex;gap:14px;align-items:center;padding:12px 0;border-bottom:1px solid var(--border);}
-.ec-it:last-child{border-bottom:none;}
-.ec-img{width:52px;height:52px;border-radius:var(--radius-xs);object-fit:cover;background:var(--bg0);flex-shrink:0;}
-.ec-ph{width:52px;height:52px;border-radius:var(--radius-xs);background:var(--bg0);display:flex;align-items:center;justify-content:center;font-size:1.2rem;color:var(--text-light);flex-shrink:0;}
-.ec-sc{background:var(--bg1);border:1px solid var(--border);border-radius:var(--radius-sm);padding:1.5rem;margin-bottom:1rem;}
-.ec-st{font-size:.82rem;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text-light);margin-bottom:1rem;display:flex;align-items:center;gap:8px;}
-.ec-sr{display:flex;gap:12px;align-items:flex-start;margin-bottom:.85rem;}.ec-sr:last-child{margin-bottom:0;}
-.ec-sn{width:28px;height:28px;border-radius:50%;flex-shrink:0;background:rgba(255,45,85,.08);color:var(--accent);display:flex;align-items:center;justify-content:center;font-size:.72rem;font-weight:700;}
-@media(max-width:640px){.ec-tl{gap:2px;}.ec-td{width:30px;height:30px;font-size:.7rem;}.ec-tll{font-size:.6rem;}.ec-bg{flex-direction:column;}}
-</style>
-{% endblock %}
+{% extends "base.html" %}
+{% load i18n static %}
+{% block title %}{% if preview %}Checkout preview{% else %}{{ order.order_number }} · {{ order.get_status_display }}{% endif %} · Cartify{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/order_tracking.css' %}">{% endblock %}
 {% block content %}
-<div class="container page" style="max-width:720px;">
-  <div class="text-center" style="margin-bottom:2rem;" data-aos="fade-up">
-    <div class="ec-chk"><div class="ec-ring"><div class="ec-inn"><i class="fa-solid fa-check"></i></div></div></div>
-    <h1 style="font-size:1.7rem;font-weight:800;color:var(--text);margin:0 0 .35rem;">{% trans "Order Placed Successfully!" %}</h1>
-    <p style="color:var(--text-light);font-size:.92rem;margin:0;">{% blocktranslate with name=order.full_name %}Thank you, {{ name }}! Your order has been recorded.{% endblocktranslate %}</p>
-  </div>
-  <div class="ec-sc" data-aos="fade-up" data-aos-delay="50">
-    <div class="ec-st"><i class="fa-solid fa-receipt" style="color:var(--accent);"></i> {% trans "Order Summary" %}</div>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px 24px;">
-      <div><div style="font-size:.72rem;color:var(--text-light);text-transform:uppercase;">{% trans "Order Number" %}</div><div style="font-size:.95rem;font-weight:700;color:var(--accent);">{{ order.order_number }}</div></div>
-      <div><div style="font-size:.72rem;color:var(--text-light);text-transform:uppercase;">{% trans "Order Date" %}</div><div style="font-size:.95rem;font-weight:600;">{{ order.created_at|date:"d M Y, h:i A" }}</div></div>
-      <div><div style="font-size:.72rem;color:var(--text-light);text-transform:uppercase;">{% trans "Payment" %}</div><div style="font-size:.95rem;font-weight:600;">{% if order.payment_method == 'cod' %}<i class="fa-solid fa-money-bill-wave me-1" style="color:var(--success);"></i>{% trans "Cash on Delivery" %}{% else %}<i class="fa-regular fa-credit-card me-1" style="color:var(--info);"></i>{{ order.payment_method|upper }}{% endif %}</div></div>
-      <div><div style="font-size:.72rem;color:var(--text-light);text-transform:uppercase;">{% trans "Total" %}</div><div style="font-size:1.1rem;font-weight:800;color:var(--accent);">₹{{ order.total_amount }}</div></div>
+<div class="container page shipment">
+  <header>
+    <div>
+      <p class="eyebrow">{% if preview %}Demo order{% else %}{% trans "Order" %} {{ order.order_number }}{% endif %} · {{ order.get_status_display }}</p>
+      {% if order.status == "confirmed" %}
+        <h1><i class="fa-solid fa-circle-check order-tick" aria-hidden="true"></i> {% trans "Order confirmed" %}</h1>
+      {% else %}
+        <h1>{{ order.get_status_display }}</h1>
+      {% endif %}
+      {% if preview %}<p>Checkout preview with a sample date and destination. No order was placed.</p>
+      {% elif order.payment_demo %}<p>Demo payment · No shipment will be sent.</p>
+      {% elif order.status == "confirmed" %}<p>{% trans "Thank you for your order." %} {% if order.payment_method == "cod" and order.payment_status != "paid" %}₹{{ order.total_amount }} due on delivery.{% else %}Payment received · ₹{{ order.total_amount }}{% endif %}</p>
+      {% else %}<p>Updated {{ order.updated_at|date:"j M Y, g:i A T" }}</p>{% endif %}
     </div>
-    {% if order.discount_amount > 0 %}
-    <div style="margin-top:12px;padding:8px 12px;background:rgba(0,200,83,.06);border-radius:var(--radius-xs);display:flex;align-items:center;gap:8px;"><i class="fa-solid fa-tag" style="color:var(--success);font-size:.8rem;"></i><span style="font-size:.8rem;color:var(--success);font-weight:600;">{% trans "You saved" %} ₹{{ order.discount_amount }}{% if order.coupon_code %} ({{ order.coupon_code }}){% endif %}</span></div>
-    {% endif %}
-  </div>
-  <div class="ec-sc" data-aos="fade-up" data-aos-delay="100">
-    <div class="ec-st"><i class="fa-solid fa-route" style="color:var(--info);"></i> {% trans "Order Status" %}</div>
-    <p>{{ order.get_status_display }}</p>
-    {% if estimated_delivery and order.can_track and order.status != "delivered" %}<p>Estimated delivery {{ estimated_delivery|date:"j M Y" }}</p>{% endif %}
-  </div>
-  <div class="ec-sc" data-aos="fade-up" data-aos-delay="150">
-    <div class="ec-st"><i class="fa-solid fa-bag-shopping" style="color:var(--warning);"></i> {% trans "Items Ordered" %} ({{ receipt_items|length }})</div>
-    {% for item in receipt_items %}
-    <div class="ec-it">
-      {% if item.product %}{% with pimg=item.product.store_image %}{% if pimg %}<img class="ec-img" src="{{ pimg.url }}" alt="{{ item.product_name }}">{% else %}<div class="ec-ph"><i class="fa-solid fa-box-open"></i></div>{% endif %}{% endwith %}{% else %}<div class="ec-ph"><i class="fa-solid fa-box-open"></i></div>{% endif %}
-      <div style="flex:1;min-width:0;"><div style="font-size:.85rem;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ item.product_name }}</div><div style="font-size:.75rem;color:var(--text-light);">{% trans "Qty:" %} {{ item.quantity }} &times; ₹{{ item.price }}</div></div>
-      <div style="font-size:.88rem;font-weight:700;color:var(--text);">₹{{ item.subtotal }}</div>
+    {% if preview %}<a class="btn btn-outline" href="{% url 'tracking_preview' %}">Preview out for delivery</a>
+    {% else %}<a class="btn btn-outline" href="#receipt">{% trans "View receipt" %} <i class="fa-solid fa-arrow-down" aria-hidden="true"></i></a>{% endif %}
+  </header>
+  {% if order.can_track %}{% include "order_tracking/_panel.html" %}{% endif %}
+  {% if not preview %}
+  <section class="receipt-grid" id="receipt" tabindex="-1" aria-label="Order receipt">
+    <div class="card receipt-card">
+      <h2>{% trans "Items Ordered" %} ({{ receipt_items|length }})</h2>
+      {% for item in receipt_items %}
+        <div class="receipt-line">
+          {% with image=item.product.store_image %}
+            {% if image %}<img src="{{ image.url }}" width="52" height="52" alt="" loading="lazy">
+            {% else %}<i class="fa-solid fa-box-open" aria-hidden="true"></i>{% endif %}
+          {% endwith %}
+          <div><strong>{{ item.product_name }}</strong><p>{% trans "Qty:" %} {{ item.quantity }} × ₹{{ item.price }}</p></div>
+          <strong>₹{{ item.subtotal }}</strong>
+        </div>
+      {% empty %}<p>Item details are unavailable.</p>{% endfor %}
+      {% if order.discount_amount > 0 %}<p>{% trans "You saved" %} ₹{{ order.discount_amount }} {% if order.coupon_code %}({{ order.coupon_code }}){% endif %}</p>{% endif %}
+      <div class="receipt-total"><strong>{% trans "Total" %}</strong><strong>₹{{ order.total_amount }}</strong></div>
     </div>
-    {% endfor %}
-    <div style="display:flex;justify-content:flex-end;align-items:center;gap:8px;padding-top:12px;margin-top:4px;border-top:2px solid var(--border);"><span style="font-size:.85rem;color:var(--text-light);">{% trans "Total:" %}</span><span style="font-size:1.15rem;font-weight:800;color:var(--accent);">₹{{ order.total_amount }}</span></div>
-  </div>
-  <div class="ec-sc" data-aos="fade-up" data-aos-delay="200">
-    <div class="ec-st"><i class="fa-solid fa-location-dot" style="color:var(--error);"></i> {% trans "Delivery Address" %}</div>
-    <div style="font-size:.88rem;line-height:1.6;color:var(--text);"><strong>{{ order.full_name }}</strong><br>{{ order.address }}<br>{{ order.city }}, {{ order.state }} — {{ order.pincode }}<br><span style="color:var(--text-light);"><i class="fa-solid fa-phone me-1" style="font-size:.7rem;"></i>{{ order.phone }}</span></div>
-  </div>
-  <div class="ec-bg" style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:1.5rem;" data-aos="fade-up" data-aos-delay="250">
-    {% if not order.payment_demo %}<a href="{% url 'track_order' order.pk %}" class="btn btn-primary" style="flex:1;min-width:140px;padding:.75rem 1rem;"><i class="fa-solid fa-location-arrow me-2"></i>{% trans "Track Order" %}</a>
-    {% endif %}{% if order.user %}<a href="/orders/my-orders/" class="btn btn-outline" style="flex:1;min-width:140px;padding:.75rem 1rem;"><i class="fa-solid fa-box me-2"></i>{% trans "My Orders" %}</a>{% endif %}
-    <a href="/products/" class="btn btn-outline" style="flex:1;min-width:140px;padding:.75rem 1rem;"><i class="fa-solid fa-store me-2"></i>{% trans "Continue Shopping" %}</a>
-  </div>
-  <div class="ec-sc" data-aos="fade-up" data-aos-delay="300">
-    <div class="ec-st"><i class="fa-regular fa-lightbulb" style="color:var(--warning);"></i> {% trans "What's Next?" %}</div>
-    <p>Save your order number and this receipt for your records.</p>
-    {% if not order.user_id %}
-      <p>Guest tracking works in this checkout session. If you receive a confirmation email, its private status link works for 30 days.</p>
-    {% endif %}
-  </div>
+    <div class="card receipt-card">
+      <h2>{% trans "Order Summary" %}</h2>
+      <strong>{{ order.order_number }}</strong>
+      <p>{{ order.created_at|date:"j M Y, g:i A T" }}</p>
+      <p>{% if order.payment_method == 'cod' %}{% trans "Cash on Delivery" %}{% else %}{{ order.payment_method|upper }} · {{ order.payment_label }}{% endif %}</p>
+      <h2>{% trans "Delivery Address" %}</h2>
+      <strong>{{ order.full_name }}</strong>
+      <p>{{ order.address }}<br>{{ order.city }}, {{ order.state }} — {{ order.pincode }}<br>{{ order.phone }}</p>
+    </div>
+  </section>
+  <p>Save your order number and this receipt for your records.
+    {% if not order.user_id %}Guest tracking works in this checkout session. If you receive a confirmation email, its private status link works for 30 days.{% endif %}
+  </p>
+  <nav class="receipt-actions" aria-label="Order actions">
+    {% if order.can_track %}<a href="{% url 'track_order' order.pk %}" class="btn btn-primary">{% trans "Track Order" %}</a>{% endif %}
+    {% if order.user_id %}<a href="{% url 'my_orders' %}" class="btn btn-outline">{% trans "My Orders" %}</a>{% endif %}
+    <a href="{% url 'product_list' %}" class="btn btn-outline">{% trans "Continue Shopping" %}</a>
+  </nav>
+  {% endif %}
 </div>
+{% endblock %}
+{% block extra_js %}
+{% if show_map or overview_only %}<script defer src="{% static 'js/order_tracking.js' %}"></script>{% endif %}
 {% endblock %}

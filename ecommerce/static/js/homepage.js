@@ -16,6 +16,28 @@
     var slides = track.children;
     var total  = slides.length;
     var current = 0;
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const control = document.getElementById('hero-motion');
+    let paused = motion.matches;
+    function motionLabel() {
+      if (!control) return;
+      control.setAttribute('aria-label', paused ? 'Play slides' : 'Pause slides');
+      control.firstChild.className = paused ? 'fa-solid fa-play' : 'fa-solid fa-pause';
+    }
+    control?.addEventListener('click', () => {
+      paused = !paused;
+      motionLabel();
+      startAuto();
+    });
+    motion.addEventListener('change', () => {
+      paused = motion.matches;
+      motionLabel();
+      startAuto();
+    });
+    track.addEventListener('focusin', stopAuto);
+    track.addEventListener('focusout', () => queueMicrotask(startAuto));
+    document.addEventListener('visibilitychange', startAuto);
+    motionLabel();
     var autoTimer;
     var autoCycle = 0;
 
@@ -26,14 +48,16 @@
         track.style.transform = 'translateX(-' + (idx * 100) + '%)';
       }
       current = idx;
+      Array.from(slides).forEach((slide, i) => { slide.inert = i !== current; });
       dots.forEach(function(d, i) {
+        d.setAttribute('aria-current', String(i === current));
         d.classList.toggle('active', i === current);
       });
     }
 
     function startAuto() {
       stopAuto();
-      if (total < 2) return;
+      if (total < 2 || paused || document.hidden || track.contains(document.activeElement)) return;
 
       var cycle = autoCycle;
       var transition = track.getAnimations().find(function(animation) {
@@ -77,30 +101,6 @@
 
     goTo(0);
     startAuto();
-
-    /* ── Flash Sale Countdown ── */
-    document.querySelectorAll('[data-countdown]').forEach(function(el) {
-      var endTime = new Date(el.getAttribute('data-countdown')).getTime();
-      function update() {
-        var now = Date.now();
-        var diff = endTime - now;
-        if (diff <= 0) {
-          el.innerHTML = '<span class="ec-countdown-unit">0</span>';
-          return;
-        }
-        var h = Math.floor(diff / 3600000);
-        var m = Math.floor((diff % 3600000) / 60000);
-        var s = Math.floor((diff % 60000) / 1000);
-        el.innerHTML =
-          '<span class="ec-countdown-unit">' + String(h).padStart(2,'0') + '</span>' +
-          '<span class="ec-countdown-sep">:</span>' +
-          '<span class="ec-countdown-unit">' + String(m).padStart(2,'0') + '</span>' +
-          '<span class="ec-countdown-sep">:</span>' +
-          '<span class="ec-countdown-unit">' + String(s).padStart(2,'0') + '</span>';
-      }
-      update();
-      setInterval(update, 1000);
-    });
 
   });
 })();

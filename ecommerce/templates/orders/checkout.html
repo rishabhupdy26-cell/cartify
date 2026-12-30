@@ -1,17 +1,17 @@
 {% extends 'base.html' %}
-{% load i18n %}
+{% load i18n humanize %}
 {% block title %}{% trans "Checkout" %} - Cartify{% endblock %}
 {% block content %}
-<div class="container page">
-  <div style="max-width:960px;margin:0 auto;">
+<div class="container page checkout-page">
+  <div style="max-width:1100px;margin:0 auto;">
     <!-- Checkout Steps -->
     <div class="checkout-steps" data-aos="fade-up">
       <div class="checkout-step active">
         <span class="step-num">1</span>
-        <span>{% trans "Cart" %}</span>
+        <a href="{% url 'cart' %}">{% trans "Cart" %}</a>
       </div>
       <span class="checkout-step-divider"></span>
-      <div class="checkout-step active">
+      <div class="checkout-step active" aria-current="step">
         <span class="step-num">2</span>
         <span>{% trans "Checkout" %}</span>
       </div>
@@ -43,14 +43,14 @@
           <input type="hidden" name="checkout_token" value="{{ checkout_token }}">
           <input type="hidden" name="quote" id="checkoutQuote" value="{{ quote }}">
           <div class="grid-2">
-            <div class="form-group"><label>{% trans "Full Name" %} <span style="color:var(--error);">*</span></label><input type="text" name="full_name" class="form-control" value="{{ initial.full_name|default:'' }}" required placeholder="John Doe"></div>
-            <div class="form-group"><label>{% trans "Email" %} <span style="color:var(--error);">*</span></label><input type="email" name="email" class="form-control" value="{{ initial.email|default:'' }}" required placeholder="john@example.com"></div>
+            <div class="form-group"><label for="checkout-full_name">{% trans "Full Name" %} <span style="color:var(--error);">*</span></label><input type="text" name="full_name" autocomplete="name" id="checkout-full_name" class="form-control" value="{{ initial.full_name|default:'' }}" required placeholder="John Doe">{{ form.full_name.errors }}</div>
+            <div class="form-group"><label for="checkout-email">{% trans "Email" %} <span style="color:var(--error);">*</span></label><input type="email" name="email" autocomplete="email" id="checkout-email" class="form-control" value="{{ initial.email|default:'' }}" required placeholder="john@example.com">{{ form.email.errors }}</div>
           </div>
           <div class="form-group"><label for="checkout-phone">{% trans "Phone" %} <span style="color:var(--error);">*</span></label><input type="tel" autocomplete="tel" id="checkout-phone" name="phone" class="form-control" value="{{ initial.phone|default:'' }}" required placeholder="+91 9876543210">{{ form.phone.errors }}</div>
-          <div class="form-group"><label>{% trans "Address" %} <span style="color:var(--error);">*</span></label><textarea name="address" class="form-control" required placeholder="{% trans 'Street, building, area...' %}">{{ initial.address|default:'' }}</textarea></div>
+          <div class="form-group"><label for="checkout-address">{% trans "Address" %} <span style="color:var(--error);">*</span></label><textarea name="address" autocomplete="street-address" id="checkout-address" class="form-control" required placeholder="{% trans 'Street, building, area...' %}">{{ initial.address|default:'' }}</textarea>{{ form.address.errors }}</div>
           <div class="grid-3">
-            <div class="form-group"><label>{% trans "City" %} <span style="color:var(--error);">*</span></label><input type="text" name="city" class="form-control" value="{{ initial.city|default:'' }}" required placeholder="{% trans 'Mumbai' %}"></div>
-            <div class="form-group"><label>{% trans "State" %} <span style="color:var(--error);">*</span></label><input type="text" name="state" class="form-control" value="{{ initial.state|default:'' }}" required placeholder="{% trans 'Maharashtra' %}"></div>
+            <div class="form-group"><label for="checkout-city">{% trans "City" %} <span style="color:var(--error);">*</span></label><input type="text" name="city" autocomplete="address-level2" id="checkout-city" class="form-control" value="{{ initial.city|default:'' }}" required placeholder="{% trans 'Mumbai' %}">{{ form.city.errors }}</div>
+            <div class="form-group"><label for="checkout-state">{% trans "State" %} <span style="color:var(--error);">*</span></label><input type="text" name="state" autocomplete="address-level1" id="checkout-state" class="form-control" value="{{ initial.state|default:'' }}" required placeholder="{% trans 'Maharashtra' %}">{{ form.state.errors }}</div>
             <div class="form-group"><label for="checkout-pincode">{% trans "Pincode" %} <span style="color:var(--error);">*</span></label><input type="text" inputmode="numeric" autocomplete="postal-code" pattern="[1-9][0-9]{5}" maxlength="6" id="checkout-pincode" name="pincode" class="form-control" value="{{ initial.pincode|default:'' }}" required placeholder="400001">{{ form.pincode.errors }}</div>
           </div>
 
@@ -61,12 +61,12 @@
             <label class="payment-option">
                 <input type="radio" name="payment_method" value="cod" {% if initial.payment_method != 'card' and initial.payment_method != 'upi' and initial.payment_method != 'upi_demo' %}checked{% endif %}>
               <div>
-                <span style="font-weight:600;">💵 {% trans "Cash on Delivery" %}</span>
+                <span style="font-weight:600;">{% trans "Cash on Delivery" %}</span>
                 <div style="font-size:.8rem;color:var(--text-light);">{% trans "Pay when you receive your order" %}</div>
               </div>
             </label>
             {% if upi_available %}
-            <label class="d-flex align-items-center gap-3 mb-2 border rounded p-3">
+            <label class="payment-option">
               <input type="radio" name="payment_method" value="upi" {% if initial.payment_method == 'upi' %}checked{% endif %}>
               <span><strong>UPI Scan &amp; Pay</strong><br><small>Pay with a compatible UPI app. Cartify verifies the transfer before confirming your order.</small></span>
             </label>
@@ -74,7 +74,7 @@
               <p class="small"><a href="{% url 'login' %}?next={{ request.path|urlencode }}">Sign in</a> to use UPI when available.</p>
             {% endif %}
             {% if upi_demo_available %}
-            <label class="d-flex align-items-center gap-3 mb-2 border rounded p-3">
+            <label class="payment-option">
               <input type="radio" name="payment_method" value="upi_demo" {% if initial.payment_method == 'upi_demo' %}checked{% endif %}>
               <span><strong>UPI Demo Mode</strong><br><small>Simulate the workflow without transferring money.</small></span>
             </label>
@@ -90,14 +90,10 @@
             {% endif %}
           </div>
 
-          <div class="form-group"><label><i class="fa-regular fa-note-sticky me-1"></i>{% trans "Order Notes (optional)" %}</label><textarea name="notes" class="form-control" placeholder="{% trans 'Any special instructions for delivery...' %}">{{ initial.notes|default:'' }}</textarea></div>
+          <div class="form-group"><label for="checkout-notes"><i class="fa-regular fa-note-sticky me-1"></i>{% trans "Order Notes (optional)" %}</label><textarea name="notes" autocomplete="off" id="checkout-notes" class="form-control" placeholder="{% trans 'Any special instructions for delivery...' %}">{{ initial.notes|default:'' }}</textarea>{{ form.notes.errors }}</div>
           
-          <button type="submit" class="btn btn-primary btn-block" style="padding:.9rem;font-size:.95rem;">
-            <i class="fa-solid fa-check-circle me-2"></i> {% trans "Place Order" %} - <span id="checkoutButtonTotal">₹{{ total_after_discount }}</span>
-          </button>
-          <p style="font-size:.8rem;color:var(--text-light);margin-top:.75rem;text-align:center;">
-            <i class="fa-solid fa-lock me-1"></i>{% trans "Your information is secure and will not be shared." %}
-          </p>
+          {{ form.payment_method.errors }}
+          {{ form.non_field_errors }}
         </form>
       </div>
       </div>
@@ -111,8 +107,8 @@
         <div style="margin-bottom:1rem;">
           {% for item in cart %}
           <div class="d-flex justify-content-between align-items-center mb-2" style="font-size:.85rem;">
-            <span style="color:var(--text-light);">{{ item.product.name }} <span style="font-weight:600;">x{{ item.quantity }}</span></span>
-            <span style="font-weight:600;">₹{{ item.total }}</span>
+            <span style="color:var(--text-light);">{{ item.product.name }} <span style="font-weight:600;">× {{ item.quantity }}</span></span>
+            <span style="font-weight:600;">₹{{ item.total|intcomma }}</span>
           </div>
           {% endfor %}
         </div>
@@ -160,30 +156,31 @@
         </section>
         <div class="d-flex justify-content-between align-items-center mb-2">
           <span>{% trans "Product Subtotal" %}</span>
-          <span id="checkoutSubtotal">₹{{ subtotal }}</span>
+          <span id="checkoutSubtotal">₹{{ subtotal|intcomma }}</span>
         </div>
         <div id="checkoutDiscountRow" {% if not has_coupon %}hidden{% endif %}>
           <div class="d-flex justify-content-between align-items-center mb-2" style="font-size:.85rem;color:var(--success);">
             <span>{% trans "Coupon Discount" %} <span id="checkoutAppliedCode">{{ coupon_code }}</span></span>
-            <strong id="checkoutDiscount">-₹{{ discount_amount }}</strong>
+            <strong id="checkoutDiscount">-₹{{ discount_amount|intcomma }}</strong>
           </div>
         </div>
         <div class="d-flex justify-content-between align-items-center mb-2" style="font-size:.85rem;">
           <span style="color:var(--text-light);">{% trans "Delivery" %}</span>
-          <span id="checkoutDelivery">₹{{ delivery_charge }}</span>
+          <span id="checkoutDelivery">₹{{ delivery_charge|intcomma }}</span>
         </div>
         <div class="d-flex justify-content-between align-items-center mb-2" style="font-size:.85rem;">
           <span style="color:var(--text-light);">{% trans "Additional Taxes" %}</span>
-          <span id="checkoutTaxes">₹{{ tax_amount }}</span>
+          <span id="checkoutTaxes">₹{{ tax_amount|intcomma }}</span>
         </div>
         <hr style="border-color:var(--border);margin:1rem 0;">
         <div class="d-flex justify-content-between align-items-center">
           <span style="font-weight:700;font-size:1rem;">{% trans "Payable Amount" %}</span>
-          <span id="checkoutTotal" style="font-weight:700;font-size:1.15rem;color:var(--accent);">₹{{ total_after_discount }}</span>
+          <span id="checkoutTotal" style="font-weight:700;font-size:1.15rem;color:var(--accent);">₹{{ total_after_discount|intcomma }}</span>
         </div>
-        <div style="margin-top:1rem;padding:.75rem;background:rgba(0,200,83,.06);border-radius:var(--radius-xs);font-size:.82rem;color:var(--success);">
-          <i class="fa-solid fa-shield-halved me-1"></i> {% trans "Free shipping & easy returns" %}
-        </div>
+        <p class="checkout-hint">{% trans "Review your address, payment method and total before placing your order." %}</p>
+          <button type="submit" form="checkoutForm" id="place-order" class="btn btn-primary btn-block" style="padding:.9rem;font-size:.95rem;">
+            <i class="fa-solid fa-check-circle me-2"></i> {% trans "Place Order" %} - <span id="checkoutButtonTotal">₹{{ total_after_discount|intcomma }}</span>
+          </button>
       </div>
       </div>
     </div>

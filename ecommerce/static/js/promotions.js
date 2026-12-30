@@ -18,106 +18,88 @@ function bbGetCookie(name) {
 }
 const BB_CSRF = bbGetCookie('csrftoken');
 
+function displayRupees(value) {
+  // Keep the server's decimal string intact when a coupon refreshes totals.
+  const [whole, fraction] = String(value).split('.');
+  const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return '₹' + grouped + (fraction ? '.' + fraction : '');
+}
+
 function bbToast(msg, type) {
   if (window.showToast) { window.showToast(msg, type || 'success'); return; }
   console.log(msg);
 }
 
-/* ============================================================
-   FLOATING COMPARE BAR
-   ============================================================ */
-(function initCompareBar() {
+// Session selection is authoritative, including after a reload or a failed request.
+(function comparison() {
   const bar = document.getElementById('bbCompareBar');
   if (!bar) return;
+  const count = document.getElementById('bbCompareCount');
+  const items = document.getElementById('bbCompareItems');
+  const navCount = document.querySelector('.compare-total');
+  const initial = JSON.parse(document.getElementById('compare-selection').textContent);
+  let ids = new Set(Array.isArray(initial) ? initial.map(String) : []);
 
-  function render(ids, products) {
-    const itemsWrap = document.getElementById('bbCompareItems');
-    const countEl = document.getElementById('bbCompareCount');
-    if (countEl) countEl.textContent = ids.length;
-
-    if (ids.length === 0) {
-      bar.classList.remove('show');
-      return;
-    }
-    bar.classList.add('show');
-
-    if (itemsWrap && products) {
-      itemsWrap.innerHTML = products.map(p => `
-        <div class="bb-compare-chip" data-id="${p.id}">
-          <img src="${p.img || ''}" alt="${p.name}" onerror="this.style.display='none'">
-          <span>${p.name.length > 18 ? p.name.slice(0, 18) + '…' : p.name}</span>
-          <span class="remove-x" data-remove-id="${p.id}"><i class="fa-solid fa-xmark"></i></span>
-        </div>
-      `).join('');
-    }
+  function render() {
+    count.textContent = ids.size;
+    if (navCount) navCount.textContent = ids.size ? '(' + ids.size + ')' : '';
+    bar.classList.toggle('show', Boolean(ids.size));
+    items.replaceChildren();
+    const shown = new Set();
+    document.querySelectorAll('[data-compare-toggle]').forEach(button => {
+      const id = button.dataset.compareToggle;
+      const active = ids.has(id);
+      if (!button.classList.contains('bb-compare-remove-btn')) {
+        button.classList.toggle('active', active);
+        button.setAttribute('aria-pressed', String(active));
+        const label = button.querySelector('span');
+        if (label) {
+          button.dataset.label ||= label.textContent;
+          label.textContent = active ? 'Selected' : button.dataset.label;
+        }
+      }
+      if (!active || shown.has(id)) return;
+      shown.add(id);
+      const chip = document.createElement('button');
+      chip.className = 'bb-compare-chip';
+      chip.dataset.removeId = id;
+      chip.textContent = button.dataset.compareName + ' ×';
+      chip.setAttribute('aria-label', 'Remove ' + button.dataset.compareName + ' from comparison');
+      items.append(chip);
+    });
   }
-
-  window.bbRefreshCompareBar = function () {
-    const ids = window.__bbCompareIds || [];
-    const cached = window.__bbCompareProducts || [];
-    render(ids, cached);
-  };
-
-  bar.addEventListener('click', (e) => {
-    const removeId = e.target.closest('[data-remove-id]');
-    if (removeId) {
-      const id = removeId.getAttribute('data-remove-id');
-      fetch(`/promo/compare/remove/${id}/`, {
-        method: 'POST',
-        headers: { 'X-CSRFToken': BB_CSRF }
-      }).then(r => r.json()).then(data => {
-        window.__bbCompareIds = data.ids || [];
-        window.__bbCompareProducts = (window.__bbCompareProducts || []).filter(p => String(p.id) !== String(id));
-        window.bbRefreshCompareBar();
-        document.querySelectorAll(`[data-compare-toggle="${id}"]`).forEach(btn => btn.classList.remove('active'));
-      });
-    }
+  render();
+  document.addEventListener('click', event => {
+    const button = event.target.closest('[data-compare-toggle],[data-remove-id],#bbClearCompareBtn');
+    if (!button) return;
+    event.preventDefault();
+    if (button.disabled) return;
+    button.disabled = true;
+    const update = async () => {
+      const id = button.dataset.removeId || button.dataset.compareToggle;
+      const clear = button.id === 'bbClearCompareBtn';
+      const removing = ids.has(id) || button.dataset.removeId || button.classList.contains('bb-compare-remove-btn');
+      const route = clear ? 'clear/' : (removing ? 'remove/' : 'add/') + encodeURIComponent(id) + '/';
+      try {
+        const response = await fetch('/promo/compare/' + route, {
+          method: 'POST', headers: {'X-CSRFToken': BB_CSRF}, signal: AbortSignal.timeout(12000)
+        });
+        const data = await response.json();
+        if (!response.ok || !data.success) return bbToast(data.error || 'Comparison could not be updated.', 'error');
+        ids = new Set((data.ids || []).map(String));
+        if (document.querySelector('.bb-compare-table')) return location.reload();
+        render();
+        bbToast(removing ? 'Removed from comparison.' : 'Added to Compare. Open Compare to see your selection.', 'info');
+      } catch {
+        bbToast('Check your comparison before trying again.', 'error');
+      } finally {
+        button.disabled = false;
+      }
+    };
+    if (window.cartifyEnqueue) window.cartifyEnqueue(update);
+    else update();
   });
 })();
-
-/* Add-to-compare buttons on product cards / detail pages */
-document.addEventListener('click', function (e) {
-  const btn = e.target.closest('[data-compare-toggle]');
-  if (!btn) return;
-  e.preventDefault();
-
-  const id = btn.getAttribute('data-compare-toggle');
-  const isActive = btn.classList.contains('active');
-
-  if (isActive) {
-    fetch(`/promo/compare/remove/${id}/`, {
-      method: 'POST', headers: { 'X-CSRFToken': BB_CSRF }
-    }).then(r => r.json()).then(data => {
-      btn.classList.remove('active');
-      window.__bbCompareIds = data.ids || [];
-      window.__bbCompareProducts = (window.__bbCompareProducts || []).filter(p => String(p.id) !== String(id));
-      if (window.bbRefreshCompareBar) window.bbRefreshCompareBar();
-      bbToast('Removed from comparison', 'info');
-    });
-    return;
-  }
-
-  fetch(`/promo/compare/add/${id}/`, {
-    method: 'POST', headers: { 'X-CSRFToken': BB_CSRF }
-  }).then(r => r.json().then(data => ({ ok: r.ok, data }))).then(({ ok, data }) => {
-    if (!ok) {
-      bbToast(data.error || 'Could not add to comparison', 'error');
-      return;
-    }
-    btn.classList.add('active');
-    window.__bbCompareIds = data.ids || [];
-    window.__bbCompareProducts = window.__bbCompareProducts || [];
-    if (!window.__bbCompareProducts.find(p => String(p.id) === String(id))) {
-      window.__bbCompareProducts.push({
-        id: id,
-        name: btn.getAttribute('data-compare-name') || 'Product',
-        img: btn.getAttribute('data-compare-img') || '',
-      });
-    }
-    if (window.bbRefreshCompareBar) window.bbRefreshCompareBar();
-    bbToast('Added to comparison!', 'success');
-  }).catch(() => bbToast('Network error', 'error'));
-});
 
 /* ============================================================
    FLASH SALE / OFFER COUNTDOWN TIMERS
@@ -126,6 +108,7 @@ document.addEventListener('click', function (e) {
 (function initCountdowns() {
   function pad(n) { return String(n).padStart(2, '0'); }
 
+  if (!document.querySelector('[data-countdown]')) return;
   function tick() {
     document.querySelectorAll('[data-countdown]').forEach(el => {
       const end = new Date(el.getAttribute('data-countdown')).getTime();
@@ -210,7 +193,7 @@ document.addEventListener('click', function (e) {
   const message = document.getElementById('checkoutCouponMessage');
   const removeForm = document.getElementById('checkoutRemoveCoupon');
   const discountRow = document.getElementById('checkoutDiscountRow');
-  const submit = document.querySelector('#checkoutForm button[type="submit"]');
+  const submit = document.getElementById('place-order');
 
   function showMessage(text, failed) {
     message.className = 'alert mt-2 mb-0 ' + (failed ? 'alert-danger' : 'alert-success');
@@ -226,10 +209,10 @@ document.addEventListener('click', function (e) {
       checkoutButtonTotal: data.total_after_discount,
     };
     for (const [id, amount] of Object.entries(totals)) {
-      document.getElementById(id).textContent = '₹' + amount;
+      document.getElementById(id).textContent = displayRupees(amount);
     }
     document.getElementById('checkoutQuote').value = data.quote;
-    document.getElementById('checkoutDiscount').textContent = '-₹' + data.discount;
+    document.getElementById('checkoutDiscount').textContent = '-' + displayRupees(data.discount);
     document.getElementById('checkoutAppliedCode').textContent = data.code;
     input.value = data.code;
     discountRow.hidden = !data.has_coupon;
@@ -295,9 +278,9 @@ document.addEventListener('click', function (e) {
     appliedSection.style.display = data.has_coupon ? 'block' : 'none';
     appliedCode.textContent = data.code;
     discountRow.style.display = data.has_coupon ? 'flex' : 'none';
-    discountEl.textContent = '-₹' + data.discount;
-    totalEl.textContent = '₹' + data.total_after_discount;
-    subtotalEl.textContent = '₹' + data.subtotal;
+    discountEl.textContent = '-' + displayRupees(data.discount);
+    totalEl.textContent = displayRupees(data.total_after_discount);
+    subtotalEl.textContent = displayRupees(data.subtotal);
   }
 
   let couponChanged = false;

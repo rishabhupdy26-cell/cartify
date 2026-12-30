@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% load i18n static %}
+{% load i18n static humanize %}
 {% block extra_css %}<link rel="stylesheet" href="{% static 'css/recommendations.css' %}">{% endblock %}
 {% block title %}{% trans "Shopping Cart" %} - Cartify{% endblock %}
 {% block content %}
@@ -10,7 +10,7 @@
         <i class="fa-solid fa-bag-shopping me-2" style="color:var(--accent);"></i>{% trans "Shopping Cart" %}
       </h1>
       <p style="color:var(--text-light);margin:4px 0 0;font-size:.85rem;">
-        {{ cart_count }} {% trans "items in your cart" %}
+        {% blocktrans count quantity=cart_count %}{{ quantity }} item in your cart{% plural %}{{ quantity }} items in your cart{% endblocktrans %}
       </p>
     </div>
     <a href="/products/" class="btn btn-outline"><i class="fa-solid fa-arrow-left me-1"></i> {% trans "Continue Shopping" %}</a>
@@ -36,9 +36,9 @@
         <div class="cart-item-details">
           <div class="cart-item-name"><a href="/product/{{ item.product.slug }}/">{{ item.product.name }}</a></div>
           <div style="font-weight:600;font-size:.92rem;color:var(--text);">
-            ₹{{ item.price }}
+            ₹{{ item.price|intcomma }}
             {% if item.is_discounted %}
-              <span style="text-decoration:line-through;color:var(--text-light);font-weight:500;font-size:.8rem;margin-left:4px;">₹{{ item.original_price }}</span>
+              <span style="text-decoration:line-through;color:var(--text-light);font-weight:500;font-size:.8rem;margin-left:4px;">₹{{ item.original_price|intcomma }}</span>
               {% if item.price_source == 'flash_sale' %}
                 <span class="badge" style="background:#ff2d55;color:#fff;font-size:.65rem;margin-left:4px;"><i class="fa-solid fa-bolt me-1"></i>{% trans "Flash Sale" %} -{{ item.discount_percent }}%</span>
               {% else %}
@@ -51,17 +51,17 @@
           <form method="post" id="line-{{ item.product.pk }}" action="{% url 'cart_update' item.product.pk %}" class="d-flex align-items-center gap-1" style="margin:0;">
             {% csrf_token %}
             <input type="number" required aria-label="{% trans 'Quantity' %} · {{ item.product.name }}" name="quantity" value="{{ item.quantity }}" min="1" max="{{ item.max_quantity }}" class="form-control" style="width:54px;height:36px;padding:4px 2px;text-align:center;font-weight:600;font-size:.9rem;line-height:1;color:var(--text);">
-            <button type="submit" aria-label="{% trans 'Update quantity' %} · {{ item.product.name }}" class="btn btn-sm btn-secondary" style="height:36px;padding:0 10px;"><i class="fa-solid fa-arrows-rotate"></i></button>
+            <button type="submit" aria-label="{% trans 'Update quantity' %} · {{ item.product.name }}" class="btn btn-sm btn-outline" style="height:36px;padding:0 10px;">{% trans "Update" %}</button>
           </form>
           {% if item.product.is_active and item.max_quantity > 0 %}
           <button type="submit" class="bb-buy-now cart-line-buy" form="line-{{ item.product.pk }}"
                   formaction="{% url 'buy_now' item.product.pk %}">{% trans "Buy Now" %}</button>
           {% endif %}
         </div>
-        <div style="font-weight:700;font-size:.95rem;color:var(--text);min-width:70px;text-align:right;">₹{{ item.total }}</div>
+        <div style="font-weight:700;font-size:.95rem;color:var(--text);min-width:70px;text-align:right;">₹{{ item.total|intcomma }}</div>
         <form method="post" action="/cart/remove/{{ item.product.id }}/" style="margin:0;">
           {% csrf_token %}
-          <button type="submit" class="btn btn-sm btn-danger btn-icon" title="Remove item" style="width:36px;height:36px;">
+          <button type="submit" class="btn btn-sm btn-danger btn-icon" aria-label="{% trans 'Remove' %} {{ item.product.name }}" title="Remove item" style="width:36px;height:36px;">
             <i class="fa-solid fa-trash-can"></i>
           </button>
         </form>
@@ -77,8 +77,8 @@
       <div style="margin-bottom:1rem;">
         {% for item in cart %}
         <div class="d-flex justify-content-between align-items-center mb-2" style="font-size:.85rem;">
-          <span style="color:var(--text-light);">{{ item.product.name }} <span style="font-weight:600;">x{{ item.quantity }}</span></span>
-          <span style="font-weight:600;">₹{{ item.total }}</span>
+          <span style="color:var(--text-light);">{{ item.product.name }} <span style="font-weight:600;">× {{ item.quantity }}</span></span>
+          <span style="font-weight:600;">₹{{ item.total|intcomma }}</span>
         </div>
         {% endfor %}
       </div>
@@ -91,7 +91,7 @@
           <i class="fa-solid fa-ticket me-1" style="color:var(--accent);"></i>{% trans "Have a coupon?" %}
         </div>
         <div class="d-flex gap-2">
-          <input type="text" id="bbCouponInput" class="form-control" placeholder="{% trans 'Enter coupon code' %}" style="text-transform:uppercase;font-weight:600;font-size:.85rem;">
+          <input type="text" id="bbCouponInput" aria-label="{% trans 'Coupon code' %}" class="form-control" placeholder="{% trans 'Enter coupon code' %}" style="text-transform:uppercase;font-weight:600;font-size:.85rem;">
           <button id="bbApplyCouponBtn" class="btn btn-primary btn-sm" style="white-space:nowrap;">{% trans "Apply" %}</button>
         </div>
         <div id="bbCouponMessage" role="status" style="display:none;margin-top:8px;font-size:.82rem;"></div>
@@ -128,9 +128,9 @@
       {% endwith %}
       <div class="d-flex justify-content-between align-items-center mb-2">
         <span style="font-weight:500;">{% trans "Subtotal" %}</span>
-        <span style="font-weight:600;" id="bbCartSubtotal">₹{{ cart.get_total }}</span>
+        <span style="font-weight:600;" id="bbCartSubtotal">₹{{ cart.get_total|intcomma }}</span>
       </div>
-      <div class="d-flex justify-content-between align-items-center mb-2" id="bbDiscountRow" style="display:none;font-size:.85rem;">
+      <div class="justify-content-between align-items-center mb-2" id="bbDiscountRow" style="display:none;font-size:.85rem;">
         <span style="color:var(--success);">{% trans "Discount" %}</span>
         <span style="font-weight:600;color:var(--success);" id="bbCartDiscount">-₹0</span>
       </div>
@@ -141,15 +141,13 @@
       <hr style="border-color:var(--border);margin:1rem 0;">
       <div class="d-flex justify-content-between align-items-center mb-3">
         <span style="font-weight:700;font-size:1rem;">{% trans "Total" %}</span>
-        <span style="font-weight:700;font-size:1.15rem;color:var(--accent);" id="bbCartTotal">₹{{ cart.get_total }}</span>
+        <span style="font-weight:700;font-size:1.15rem;color:var(--accent);" id="bbCartTotal">₹{{ cart.get_total|intcomma }}</span>
       </div>
       
       <a href="/orders/checkout/" class="btn btn-primary btn-block" style="padding:.85rem;font-size:.95rem;">
         <i class="fa-solid fa-lock me-2"></i>{% trans "Proceed to Checkout" %}
       </a>
-      <a href="/products/" class="btn btn-outline btn-block mt-2">
-        <i class="fa-solid fa-arrow-left me-1"></i> {% trans "Continue Shopping" %}
-      </a>
+
     </div>
 
   </div>
