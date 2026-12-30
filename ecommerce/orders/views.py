@@ -19,7 +19,7 @@ from promotions.coupons import (
     COUPON_SESSION_KEY, ZERO, CouponError, active_coupons, pricing_summary, selected_coupon,
 )
 from promotions.models import Coupon, CouponUsage, DailyCoupon, FlashSale
-from promotions.pricing import get_effective_price
+from promotions.pricing import get_effective_price, with_store_prices
 from django.utils import timezone
 from .forms import CheckoutForm
 
@@ -174,9 +174,12 @@ def checkout_view(request):
             if previous:
                 return _order_destination(previous)
 
+            # Lock in a consistent order and reprice from fresh, batched promotion data.
+            locked = Product.objects.select_for_update().filter(pk__in=cart.cart).order_by('pk')
+            products = {p.pk: p for p in with_store_prices(locked, checkout=True)}
             line_items = []
             for item in sorted(cart, key=lambda item: item['product'].pk):
-                product = Product.objects.select_for_update().filter(pk=item['product'].pk).first()
+                product = products.get(item['product'].pk)
                 qty = item['quantity']
                 if product is None or not product.is_active:
                     messages.error(request, _('A product is no longer available. Please review your cart.'))

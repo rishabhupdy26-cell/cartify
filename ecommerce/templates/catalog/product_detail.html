@@ -51,7 +51,7 @@
         {% if product.category %}<span class="tag tag-accent">{{ product.category.name }}</span>{% endif %}
         {% if product.discount_percent > 0 %}<span class="badge badge-accent">-{{ product.discount_percent }}% {% trans "OFF" %}</span>{% endif %}
         {% if not product.in_stock %}<span class="badge badge-danger">{% trans "Out of Stock" %}</span>{% endif %}
-        {% if product.active_flash_sale %}<span class="badge" style="background:#ff2d55;color:#fff;"><i class="fa-solid fa-bolt me-1"></i>{% trans "Flash Sale" %}</span>{% endif %}
+        {% if purchase_sale %}<span class="badge" style="background:#ff2d55;color:#fff;"><i class="fa-solid fa-bolt me-1"></i>{% trans "Flash Sale" %}</span>{% endif %}
       </div>
       <h1 style="font-size:1.6rem;font-weight:700;margin:0 0 .5rem;line-height:1.2;letter-spacing:-.3px;">{{ product.name }}</h1>
       {% load aftercare %}{% return_policy product as policy %}
@@ -64,7 +64,7 @@
       {% endif %}
 
       <div style="margin-bottom:1rem;">
-        {% with dp=product.display_price %}
+        {% with dp=purchase_price %}
           <span style="font-size:1.8rem;font-weight:700;color:var(--text);">₹{{ dp }}</span>
           {% if dp != product.price %}
             <span style="font-size:1rem;color:var(--text-light);text-decoration:line-through;margin-left:.75rem;">₹{{ product.price }}</span>
@@ -73,6 +73,23 @@
           {% endif %}
         {% endwith %}
       </div>
+
+      {% if product.in_stock %}
+      <form class="pdp-purchase" method="post" action="{% url 'cart_add' product.pk %}">
+        {% csrf_token %}
+        <div class="pdp-quantity">
+          <label for="pdpQty">{% trans "Quantity" %}</label>
+          <div class="cart-qty">
+            <button type="button" aria-label="{% trans 'Decrease quantity' %}" onclick="this.form.elements.quantity.stepDown()">−</button>
+            <input type="number" name="quantity" id="pdpQty" min="1" max="{{ purchase_limit }}" value="1" required inputmode="numeric">
+            <button type="button" aria-label="{% trans 'Increase quantity' %}" onclick="this.form.elements.quantity.stepUp()">+</button>
+          </div>
+          <a href="{% url 'cart' %}">{% trans "View Cart" %}</a>
+        </div>
+        <button type="submit" class="btn btn-outline"><i class="fa-solid fa-cart-plus" aria-hidden="true"></i>{% trans "Add to Cart" %}</button>
+        <button type="submit" class="btn btn-primary" formaction="{% url 'buy_now' product.pk %}">{% trans "Buy Now" %}</button>
+      </form>
+      {% endif %}
 
       <!-- FEATURE 2: Compare Button -->
       <div style="margin-bottom:1.25rem;">
@@ -149,49 +166,7 @@
         <a href="/products/" class="btn btn-outline"><i class="fa-solid fa-arrow-left me-1"></i> {% trans "Continue Shopping" %}</a>
       </div>
 
-      {% if product.in_stock %}
-      <div id="pdpQtyGroup" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:.75rem;">
-        <div class="cart-qty glass-card" style="padding:4px 8px;display:flex;align-items:center;">
-          <button type="button" class="btn btn-sm btn-outline" style="border:none;padding:4px 8px;font-size:.9rem;" onclick="document.getElementById('pdpQty').stepDown();">−</button>
-          <input type="number" id="pdpQty" value="1" min="1" max="{{ product.stock }}" class="form-control" style="width:50px;height:38px;text-align:center;border:none;background:transparent;font-weight:600;font-size:.9rem;">
-          <button type="button" class="btn btn-sm btn-outline" style="border:none;padding:4px 8px;font-size:.9rem;" onclick="document.getElementById('pdpQty').stepUp();">+</button>
-        </div>
-      </div>
-      <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
-        <form method="post" action="/cart/add/{{ product.id }}/" style="flex:1;min-width:140px;margin:0;">
-          {% csrf_token %}
-          <input type="hidden" name="quantity" id="pdpAddCartQty" value="1">
-          <button type="submit" class="btn btn-primary btn-block" style="padding:.85rem 1.5rem;font-size:.95rem;">
-            <i class="fa-solid fa-cart-plus me-2"></i>{% trans "Add to Cart" %}
-          </button>
-        </form>
-        <form method="post" action="/cart/buy-now/{{ product.id }}/" style="flex:1;min-width:140px;margin:0;">
-          {% csrf_token %}
-          <input type="hidden" name="quantity" id="pdpBuyNowQty" value="1">
-          <button type="submit" class="btn btn-block" style="padding:.85rem 1.5rem;font-size:.95rem;border:1.5px solid var(--accent);background:transparent;color:var(--accent);font-weight:600;border-radius:var(--radius-sm);transition:all .2s;"
-                  onmouseover="this.style.background='var(--accent)';this.style.color='#fff'"
-                  onmouseout="this.style.background='transparent';this.style.color='var(--accent)'">
-            {% trans "Buy Now" %}
-          </button>
-        </form>
-        <a href="/cart/" class="btn btn-secondary" style="padding:.85rem 1.5rem;"><i class="fa-solid fa-eye me-1"></i> {% trans "View Cart" %}</a>
-      </div>
-      <script>
-        // Sync the shared quantity input with both hidden form fields
-        (function(){
-          var qty = document.getElementById('pdpQty');
-          var ac = document.getElementById('pdpAddCartQty');
-          var bn = document.getElementById('pdpBuyNowQty');
-          function sync(){ ac.value = qty.value; bn.value = qty.value; }
-          qty.addEventListener('input', sync);
-          qty.addEventListener('change', sync);
-          // Also sync on +/- button clicks (mutation via stepUp/stepDown)
-          new MutationObserver(sync).observe(qty, {attributes:true});
-          // Fallback: sync on any click in the quantity group
-          document.getElementById('pdpQtyGroup').addEventListener('click', function(){ setTimeout(sync, 50); });
-        })();
-      </script>
-      {% endif %}
+
     </div>
   </div>
 

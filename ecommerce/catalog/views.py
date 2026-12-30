@@ -258,6 +258,10 @@ def product_detail_view(request, slug):
     product = get_object_or_404(Product.objects.select_related('category').prefetch_related('images'),
                                 slug=slug, is_active=True)
 
+    from cart.cart import Cart
+    from promotions.pricing import get_effective_price
+
+    price = get_effective_price(product)
     record_product_view(request, product)
     recommendations = suggest(request, current=product)
 
@@ -281,6 +285,9 @@ def product_detail_view(request, slug):
 
     return render(request, 'catalog/product_detail.html', {
         'product': product,
+        'purchase_limit': Cart.quantity_limit(price),
+        'purchase_price': price.unit_price,
+        'purchase_sale': price.flash_sale,
         'history': product.price_history.aggregate(count=Count('pk'), high=Max('price'),
                                                    low=Min('price'), average=Avg('price')),
         'recommendations': recommendations,

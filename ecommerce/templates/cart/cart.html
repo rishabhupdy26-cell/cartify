@@ -3,8 +3,8 @@
 {% block extra_css %}<link rel="stylesheet" href="{% static 'css/recommendations.css' %}">{% endblock %}
 {% block title %}{% trans "Shopping Cart" %} - Cartify{% endblock %}
 {% block content %}
-<div class="container page">
-  <div class="flex-between" style="margin-bottom:1.5rem;" data-aos="fade-up">
+<div class="container page" data-cart-page>
+  <div class="flex-between" style="margin-bottom:1.5rem;">
     <div>
       <h1 style="font-size:1.5rem;font-weight:700;margin:0;letter-spacing:-.3px;">
         <i class="fa-solid fa-bag-shopping me-2" style="color:var(--accent);"></i>{% trans "Shopping Cart" %}
@@ -17,7 +17,7 @@
   </div>
 
   {% if cart_count > 0 %}
-  <div class="store-cart-grid" data-aos="fade-up">
+  <div class="store-cart-grid">
     <!-- Cart Items -->
     <div class="card" style="overflow:hidden;">
       {% for item in cart %}
@@ -48,11 +48,15 @@
           </div>
         </div>
         <div class="cart-qty">
-          <form method="post" action="/cart/update/{{ item.product.id }}/" class="d-flex align-items-center gap-1" style="margin:0;">
+          <form method="post" id="line-{{ item.product.pk }}" action="{% url 'cart_update' item.product.pk %}" class="d-flex align-items-center gap-1" style="margin:0;">
             {% csrf_token %}
-            <input type="number" name="quantity" value="{{ item.quantity }}" min="1" max="{{ item.max_quantity }}" class="form-control" style="width:54px;height:36px;padding:4px 2px;text-align:center;font-weight:600;font-size:.9rem;line-height:1;color:var(--text);">
-            <button type="submit" class="btn btn-sm btn-secondary" style="height:36px;padding:0 10px;"><i class="fa-solid fa-arrows-rotate"></i></button>
+            <input type="number" required aria-label="{% trans 'Quantity' %} · {{ item.product.name }}" name="quantity" value="{{ item.quantity }}" min="1" max="{{ item.max_quantity }}" class="form-control" style="width:54px;height:36px;padding:4px 2px;text-align:center;font-weight:600;font-size:.9rem;line-height:1;color:var(--text);">
+            <button type="submit" aria-label="{% trans 'Update quantity' %} · {{ item.product.name }}" class="btn btn-sm btn-secondary" style="height:36px;padding:0 10px;"><i class="fa-solid fa-arrows-rotate"></i></button>
           </form>
+          {% if item.product.is_active and item.max_quantity > 0 %}
+          <button type="submit" class="bb-buy-now cart-line-buy" form="line-{{ item.product.pk }}"
+                  formaction="{% url 'buy_now' item.product.pk %}">{% trans "Buy Now" %}</button>
+          {% endif %}
         </div>
         <div style="font-weight:700;font-size:.95rem;color:var(--text);min-width:70px;text-align:right;">₹{{ item.total }}</div>
         <form method="post" action="/cart/remove/{{ item.product.id }}/" style="margin:0;">

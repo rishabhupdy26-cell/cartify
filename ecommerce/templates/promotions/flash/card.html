@@ -36,6 +36,7 @@
       <button class="fs-button fs-outline" type="submit" data-fs-purchase {% if sale.is_sold_out %}disabled{% endif %}>{% trans "Add to Cart" %}</button>
     </form>
     <form method="post" action="{% url 'buy_now' product.pk %}">
+      <input type="hidden" name="quantity" value="1">
       {% csrf_token %}
       <input type="hidden" name="flash_sale" value="{{ sale.pk }}">
       <button class="fs-button fs-primary" type="submit" data-fs-purchase {% if sale.is_sold_out %}disabled{% endif %}>{% trans "Buy Now" %}</button>

@@ -95,7 +95,7 @@
       </div>
 
       {% if products %}
-      <div class="grid-3 catalog-grid"{% if not price_comparison %} data-skeleton="6"{% endif %}>
+      <div class="grid-3 catalog-grid">
         {% for p in products %}
         {% if price_comparison %}
         <a href="{% url 'market_compare' p.slug %}" class="product-card market-product-choice">

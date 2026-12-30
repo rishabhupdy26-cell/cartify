@@ -124,6 +124,7 @@
               <form method="post" action="/cart/add/{{ p.id }}/" style="margin:0;">
                 {% csrf_token %}<input type="hidden" name="quantity" value="1">
                 <button type="submit" class="btn btn-primary btn-sm"><i class="fa-solid fa-cart-plus me-1"></i>{% trans "Add" %}</button>
+                <button class="bb-buy-now" type="submit" formaction="{% url 'buy_now' p.pk %}">{% trans "Buy Now" %}</button>
               </form>
               {% else %}
                 <span class="badge badge-danger">{% trans "Unavailable" %}</span>

@@ -5,7 +5,7 @@
  * and shows an animated toast with the product thumbnail, name, View Cart
  * and Continue Shopping actions.  Updates the navbar cart badge live.
  *
- * Falls back to normal form submission if JS is disabled or the fetch fails.
+ * Native form submission works without JavaScript. Never replay an uncertain POST.
  */
 (function () {
   'use strict';
@@ -21,26 +21,39 @@
     return wrap;
   }
 
-  /* ---- debounce: ignore rapid duplicate clicks ---- */
-  var lastFired = 0;
-  var DEBOUNCE_MS = 800;
-
-  /* ---- CSRF helper ---- */
-  function getCSRF() {
-    var el = document.querySelector('[name=csrfmiddlewaretoken]');
-    if (el) return el.value;
-    var m = document.cookie.match(/csrftoken=([^;]+)/);
-    return m ? m[1] : '';
+  // Django stores the basket in one session. Serialize changes to avoid lost updates.
+  let tail = Promise.resolve();
+  let pending = 0;
+  let refreshCart = false;
+  let nextAction = null;
+  function enqueue(task) {
+    pending++;
+    const result = tail.then(task).finally(() => {
+      pending--;
+      if (pending) return;
+      const action = nextAction;
+      nextAction = null;
+      if (action) action();
+      else if (refreshCart) location.reload();
+      refreshCart = false;
+    });
+    tail = result.catch(() => {});
+    return result;
   }
+  window.cartifyEnqueue = enqueue;
 
   /* ---- show toast ---- */
-  function showToast(data) {
+  function showToast(data, buyUrl) {
     var w = getWrap();
 
     /* build image or placeholder */
     var imgHtml;
     if (data.image) {
-      imgHtml = '<img class="ec-toast-img" src="' + data.image + '" alt="">';
+      const image = new Image();
+      image.className = 'ec-toast-img';
+      image.alt = '';
+      image.src = data.image;
+      imgHtml = image.outerHTML;
     } else {
       imgHtml = '<div class="ec-toast-img-placeholder"><i class="fa-solid fa-box-open"></i></div>';
     }
@@ -48,6 +61,7 @@
     var toast = document.createElement('div');
     toast.className = 'ec-toast';
     toast.style.position = 'relative';
+    toast.setAttribute('role', 'status');
     toast.innerHTML =
       '<div class="ec-toast-bar"></div>' +
       '<button class="ec-toast-close" aria-label="Close">&times;</button>' +
@@ -62,8 +76,10 @@
       '</div>' +
       '<div class="ec-toast-actions">' +
         '<a href="/cart/">View Cart</a>' +
+        '<a data-buy>Buy Now</a>' +
         '<a href="#" data-dismiss="toast">Continue Shopping</a>' +
       '</div>';
+    toast.querySelector('[data-buy]').href = buyUrl;
 
     /* close handlers */
     function dismiss() {
@@ -115,46 +131,76 @@
     return d.innerHTML;
   }
 
-  /* ---- intercept all Add to Cart forms ---- */
-  document.addEventListener('submit', function (e) {
-    var form = e.target;
-    if (!form || !form.action || form.action.indexOf('/cart/add/') === -1) return;
+  function notify(message) {
+    if (window.showToast) window.showToast(message, 'error');
+    else window.alert(message);
+  }
 
-    /* debounce rapid clicks */
-    var now = Date.now();
-    if (now - lastFired < DEBOUNCE_MS) { e.preventDefault(); return; }
-    lastFired = now;
+  // Do not leave the page while a cart change is still being saved.
+  document.addEventListener('click', event => {
+    const link = event.target.closest('a[href]');
+    if (!pending || !link || event.defaultPrevented || event.ctrlKey || event.metaKey) return;
+    if (link.origin !== location.origin || !/^\/(cart\/|orders\/checkout\/)/.test(link.pathname)) return;
+    event.preventDefault();
+    const url = link.href;
+    nextAction = () => location.assign(url);
+  });
 
-    e.preventDefault();
-
-    /* collect form data */
-    var fd = new FormData(form);
-
-    fetch(form.action, {
-      method: 'POST',
-      headers: {
-        'X-Requested-With': 'XMLHttpRequest',
-        'X-CSRFToken': fd.get('csrfmiddlewaretoken') || getCSRF()
-      },
-      body: fd
-    })
-    .then(function (r) { return r.json(); })
-    .then(function (data) {
-      if (data.ok) {
-        showToast(data);
-        updateBadge(data.cart_count);
-      } else if (data && data.error) {
-        /* server-side validation (stock / sale limits) — show the reason */
-        if (window.showToast) window.showToast(data.error, 'error');
-        else alert(data.error);
-      } else {
-        /* unexpected response — fallback to normal submit */
-        form.submit();
+  document.addEventListener('submit', event => {
+    const form = event.target;
+    if (event.defaultPrevented || !(form instanceof HTMLFormElement)) return;
+    const button = event.submitter || form.querySelector('button[type="submit"]');
+    const url = new URL(button?.getAttribute('formaction') || form.action, location.href);
+    if (url.origin !== location.origin || !url.pathname.startsWith('/cart/')) return;
+    const add = url.pathname.match(/^\/cart\/add\/(\d+)\/$/);
+    if (!add) {
+      if (pending && event.submitter) {
+        event.preventDefault();
+        nextAction = () => form.requestSubmit(button);
       }
-    })
-    .catch(function () {
-      /* network error — fallback to normal submit */
-      form.submit();
+      return;
+    }
+    event.preventDefault();
+    if (form.dataset.busy === 'true') return;
+    const body = new FormData(form);
+    const original = button?.innerHTML;
+    form.dataset.busy = 'true';
+    if (button) {
+      button.disabled = true;
+      button.setAttribute('aria-busy', 'true');
+      button.textContent = 'Adding…';
+    }
+    enqueue(async () => {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 15000);
+      try {
+        const response = await fetch(url, {
+          method: 'POST', body, signal: controller.signal, credentials: 'same-origin',
+          headers: {'X-Requested-With': 'XMLHttpRequest'}
+        });
+        if (response.status === 403) return notify('Please refresh the page and try again.');
+        if (response.status === 404) return notify('This product is no longer available.');
+        const data = await response.json();
+        if (!response.ok || !data.ok) {
+          return notify(data.error || 'Could not confirm the update. Check your cart before retrying.');
+        }
+        updateBadge(data.cart_count);
+        const buy = new URL('/cart/buy-now/' + add[1] + '/', location.origin);
+        buy.searchParams.set('qty', data.quantity);
+        if (body.get('flash_sale')) buy.searchParams.set('flash_sale', body.get('flash_sale'));
+        showToast(data, buy.href);
+        if (document.querySelector('[data-cart-page]')) refreshCart = true;
+      } catch {
+        notify('Could not confirm the update. Check your cart before retrying.');
+      } finally {
+        clearTimeout(timer);
+        delete form.dataset.busy;
+        if (button) {
+          button.disabled = false;
+          button.removeAttribute('aria-busy');
+          button.innerHTML = original;
+        }
+      }
     });
   });
 })();

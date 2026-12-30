@@ -119,6 +119,12 @@
 
   root.addEventListener('submit', async event => {
     const form = event.target;
+    if (form.matches('form[action*="/cart/buy-now/"]')) {
+      const quantity = form.closest('.fs-card')?.querySelector('[data-fs-limit]');
+      if (quantity && !quantity.reportValidity()) event.preventDefault();
+      if (quantity && form.elements.quantity) form.elements.quantity.value = quantity.value;
+      return;
+    }
     if (!form.matches('.fs-add-form')) return;
     event.preventDefault();
     event.stopImmediatePropagation();
@@ -131,9 +137,10 @@
     button.disabled = true;
     message.textContent = 'Adding to cart…';
     try {
-      const response = await fetch(form.action, {
+      const send = () => fetch(form.action, {
         method: 'POST', body, headers: {'X-Requested-With': 'XMLHttpRequest'},
       });
+      const response = await (window.cartifyEnqueue ? window.cartifyEnqueue(send) : send());
       const result = await response.json();
       if (!response.ok || !result.ok) {
         message.textContent = result.error || 'Could not add this deal.';

@@ -4,23 +4,6 @@
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
 
-  // === PAGE LOADER ===
-  const loader = $('#bb-page-loader');
-  const hideLoader = () => {
-    if (!loader) return;
-    loader.style.opacity = '0';
-    loader.style.visibility = 'hidden';
-    window.setTimeout(() => {
-      if (loader && loader.parentNode) loader.parentNode.removeChild(loader);
-    }, 500);
-  };
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', hideLoader);
-  } else {
-    hideLoader();
-  }
-  window.addEventListener('load', hideLoader);
-
   // === NAVBAR SHRINK ON SCROLL ===
   const nav = $('.bb-nav');
   if (nav) {
@@ -159,8 +142,9 @@
           <span>${toastTitleByTag(tag)}</span>
           <button class="bb-toast-close" onclick="this.parentElement.parentElement.remove()"><i class="fa-solid fa-xmark"></i></button>
         </div>
-        <div class="bb-toast-body">${msgText}</div>
+        <div class="bb-toast-body"></div>
       `;
+      toast.querySelector('.bb-toast-body').textContent = msgText;
       toastHost.appendChild(toast);
 
       window.setTimeout(() => {
@@ -186,8 +170,9 @@
         <span>${toastTitleByTag(type)}</span>
         <button class="bb-toast-close" onclick="this.parentElement.parentElement.remove()"><i class="fa-solid fa-xmark"></i></button>
       </div>
-      <div class="bb-toast-body">${message}</div>
+      <div class="bb-toast-body"></div>
     `;
+    toast.querySelector('.bb-toast-body').textContent = message;
     host.appendChild(toast);
     window.setTimeout(() => {
       toast.style.transition = 'opacity .35s ease, transform .35s ease';
@@ -208,36 +193,6 @@
       if (e.key === 'Escape' && modal.style.display !== 'none') hide();
     });
   }
-
-  // === CART BOUNCE ON ADD ===
-  document.addEventListener('click', (e) => {
-    const btn = e.target.closest('form[action^="/cart/add/"] button[type="submit"]');
-    if (!btn) return;
-    const cartIcons = document.querySelectorAll('a[href="/cart/"] i.fa-bag-shopping');
-    cartIcons.forEach(icon => {
-      const parent = icon.closest('a');
-      if (parent) {
-        parent.classList.remove('bb-cart-bounce');
-        void parent.offsetWidth;
-        parent.classList.add('bb-cart-bounce');
-        window.setTimeout(() => parent.classList.remove('bb-cart-bounce'), 500);
-      }
-    });
-  });
-
-  // === ADD TO CART FEEDBACK (visual only - doesn't block form submission) ===
-  document.addEventListener('click', function(e) {
-    const addBtn = e.target.closest('form[action^="/cart/add/"] button[type="submit"]');
-    if (!addBtn || !addBtn.form) return;
-    if (!addBtn.form.querySelector('[name="csrfmiddlewaretoken"]')) return;
-    const originalText = addBtn.innerHTML;
-    addBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
-    // Do NOT disable the button - that would prevent form submission
-    // The form will navigate/redirect naturally, so the spinner is just instant feedback
-    window.setTimeout(() => {
-      addBtn.innerHTML = originalText;
-    }, 3000);
-  });
 
   // === WISHLIST TOGGLE UI ===
   document.addEventListener('click', function(e) {
@@ -260,42 +215,39 @@
     
     const titleEl = qvModal.querySelector('.bb-modal-title');
     const bodyEl = qvModal.querySelector('.bb-modal-body');
-    if (titleEl) titleEl.innerHTML = `<i class="fa-solid fa-eye"></i> Quick View - ${name}`;
+    if (titleEl) titleEl.textContent = 'Quick View';
     if (bodyEl) {
-      bodyEl.innerHTML = `
-        <div class="glass-card" style="padding:24px;text-align:center;">
-          ${img ? `<img src="${img}" alt="${name}" style="width:100%;max-height:300px;object-fit:contain;border-radius:12px;margin-bottom:16px;">` : ''}
-          <h3 style="font-weight:700;margin-bottom:8px;">${name}</h3>
-          <p style="font-size:1.5rem;font-weight:700;color:var(--accent);margin-bottom:16px;">₹${price}</p>
-          <a href="/product/${qvBtn.getAttribute('data-slug')}/" class="btn btn-primary">View Details</a>
-        </div>
-      `;
+      const panel = document.createElement('div');
+      panel.className = 'quick-product';
+      if (img) {
+        const photo = new Image();
+        photo.src = img;
+        photo.alt = name;
+        panel.append(photo);
+      }
+      const heading = document.createElement('h3');
+      heading.textContent = name;
+      const amount = document.createElement('strong');
+      amount.textContent = '₹' + price;
+      const details = document.createElement('a');
+      details.href = '/product/' + encodeURIComponent(qvBtn.dataset.slug) + '/';
+      details.textContent = 'View Details';
+      panel.append(heading, amount);
+      const addForm = qvBtn.closest('.product-card')?.querySelector('form[action^="/cart/add/"]');
+      if (addForm && productId) {
+        const buy = addForm.cloneNode(true);
+        buy.action = '/cart/buy-now/' + encodeURIComponent(productId) + '/';
+        const button = buy.querySelector('button');
+        button.textContent = 'Buy Now';
+        button.disabled = false;
+        button.removeAttribute('aria-busy');
+        panel.append(buy);
+      }
+      panel.append(details);
+      bodyEl.replaceChildren(panel);
     }
-    
+
     qvModal.style.display = 'flex';
     document.body.style.overflow = 'hidden';
   });
-
-  // === SKELETON LOADING ===
-  $$('[data-skeleton]').forEach(container => {
-    const count = parseInt(container.getAttribute('data-skeleton')) || 4;
-    for (let i = 0; i < count; i++) {
-      const skeleton = document.createElement('div');
-      skeleton.className = 'skeleton-card';
-      skeleton.innerHTML = `
-        <div class="skeleton-img bb-skeleton"></div>
-        <div class="skeleton-body">
-          <div class="skeleton-line bb-skeleton"></div>
-          <div class="skeleton-line bb-skeleton" style="width:75%;"></div>
-          <div class="skeleton-line bb-skeleton" style="width:40%;"></div>
-        </div>
-      `;
-      container.appendChild(skeleton);
-    }
-    window.setTimeout(() => {
-      container.querySelectorAll('.skeleton-card').forEach(s => s.remove());
-    }, 800);
-  });
-
-  console.log('✨ Cartify - Premium UI Active');
 })();

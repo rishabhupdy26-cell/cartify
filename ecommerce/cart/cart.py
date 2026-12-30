@@ -1,4 +1,3 @@
-import copy
 from decimal import Decimal
 
 from catalog.models import Product
@@ -31,6 +30,7 @@ class Cart:
             cart = self.session['cart'] = {}
         self.cart = cart
         self._priced_cache = None
+        self._products = {}
 
     # ------------------------------------------------------------------
     # Mutations
@@ -44,8 +44,11 @@ class Cart:
         current = self.cart.get(pid, {}).get('quantity', 0)
         new_qty = quantity if override else current + quantity
 
-        limit = self.max_quantity_for(product)
-        new_qty = min(new_qty, limit)
+        price = get_effective_price(product)
+        return self._set_line(product, min(new_qty, self.quantity_limit(price)), price)
+
+    def _set_line(self, product, new_qty, price):
+        pid = str(product.pk)
 
         if new_qty <= 0:
             self.remove(product)
@@ -54,12 +57,12 @@ class Cart:
         self.cart[pid] = {
             'quantity': new_qty,
             # display cache only — recomputed on every read
-            'price': str(get_effective_price(product).unit_price),
+            'price': str(price.unit_price),
         }
         self.save()
         return new_qty
 
-    def add_validated(self, product, quantity=1, override=False):
+    def add_validated(self, product, quantity=1, override=False, *, price=None):
         """Like ``add`` but raises ``CartError`` with a user-friendly message
         instead of clamping.  Returns the resulting line quantity."""
         try:
@@ -76,7 +79,8 @@ class Cart:
         pid = str(product.id)
         current = 0 if override else self.cart.get(pid, {}).get('quantity', 0)
         requested = current + quantity
-        limit = self.max_quantity_for(product)
+        price = price or get_effective_price(product)
+        limit = self.quantity_limit(price)
 
         if requested > limit:
             if current >= limit:
@@ -86,7 +90,7 @@ class Cart:
             raise CartError(
                 f'Only {limit} unit(s) of "{product.name}" can be purchased right now.'
             )
-        return self.add(product, quantity=quantity, override=override)
+        return self._set_line(product, requested, price)
 
     def remove(self, product):
         pid = str(product.id)
@@ -109,26 +113,31 @@ class Cart:
     def max_quantity_for(self, product):
         """Purchasable ceiling for one line: flash-sale cap / product stock,
         further capped by ``MAX_QTY_PER_LINE``."""
-        ep = get_effective_price(product)
-        return max(0, min(ep.max_quantity, self.MAX_QTY_PER_LINE))
+        return self.quantity_limit(get_effective_price(product))
+
+    @classmethod
+    def quantity_limit(cls, price):
+        return max(0, min(price.max_quantity, cls.MAX_QTY_PER_LINE))
 
     # ------------------------------------------------------------------
     # Reads (always re-priced from DB)
     # ------------------------------------------------------------------
+    def load_products(self, *extra_ids):
+        """Batch fresh prices and images for this request, including a proposed addition."""
+        ids = set(self.cart).union(map(str, extra_ids))
+        missing = ids.difference(self._products)
+        if missing:
+            products = with_store_prices(Product.objects.filter(pk__in=missing))
+            self._products.update((str(product.pk), product) for product in products)
+        return self._products
+
     def _priced_items(self):
         if self._priced_cache is not None:
             return self._priced_cache
 
-        product_ids = list(self.cart.keys())
-        products = {
-            str(p.id): p
-            for p in with_store_prices(Product.objects.filter(id__in=product_ids))
-        }
-
+        products = self.load_products()
         items = []
-        # Deep-copy so Decimal values never leak back into the session dict.
-        cart = copy.deepcopy(self.cart)
-        for pid, data in cart.items():
+        for pid, data in self.cart.items():
             product = products.get(pid)
             if product is None:
                 continue  # product deleted — skip without crashing

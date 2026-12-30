@@ -53,7 +53,10 @@
           <span>{% trans "Compare" %}</span>
         </button>
       </div>
-      {% if product %}<a class="pick-buy" href="{% url 'buy_now' item.pk %}">{% trans "Buy Now" %}</a>{% endif %}
+      <form method="post" action="{% url 'buy_now' item.pk %}" class="pick-buy">
+        {% csrf_token %}
+        <button type="submit" class="bb-buy-now">{% trans "Buy Now" %}</button>
+      </form>
       {% endwith %}
     </li>
     {% endfor %}

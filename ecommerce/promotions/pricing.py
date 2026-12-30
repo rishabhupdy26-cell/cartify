@@ -92,14 +92,20 @@ def get_live_flash_sale(product, now=None):
     )
 
 
-def with_store_prices(products, now=None):
+def with_store_prices(products, now=None, *, checkout=False):
     """Batch the live promotion candidates for one storefront render."""
     from .models import FlashSale, Offer
 
     now = now or timezone.now()
     offers = Offer.objects.filter(is_active=True, start_date__lte=now, end_date__gt=now).order_by('end_date', 'pk')
-    return products.select_related('category').prefetch_related(
-        'images', Prefetch('flash_sales', queryset=FlashSale.objects.live(now)),
+    # Checkout locks product rows. A nullable category JOIN cannot be locked on
+    # PostgreSQL, so fetch categories separately and skip unused gallery images.
+    if checkout:
+        products = products.prefetch_related('category')
+    else:
+        products = products.select_related('category').prefetch_related('images')
+    return products.prefetch_related(
+        Prefetch('flash_sales', queryset=FlashSale.objects.live(now)),
         Prefetch('offers', queryset=offers, to_attr='store_offers'),
         Prefetch('category__offers', queryset=offers, to_attr='store_offers'),
     )
